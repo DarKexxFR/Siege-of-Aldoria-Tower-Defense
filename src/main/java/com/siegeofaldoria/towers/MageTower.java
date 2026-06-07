@@ -21,9 +21,9 @@ public class MageTower extends Tower {
         name            = "Mage Tower";
         cost            = 100;
         range           = 160;
-        damage          = 30;
+        damage          = 55;
         fireRate        = 0.9;
-        projectileSpeed = 220;
+        projectileSpeed = 500;
         splashRadius    = 0;
         slowFactor      = 0.5;
         slowDuration    = 2.0;

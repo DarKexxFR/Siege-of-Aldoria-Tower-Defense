@@ -5,7 +5,8 @@ package com.siegeofaldoria;
  */
 public enum GameState {
     MENU,
-    LEVEL_SELECT,
+    CAMPAIGN_MAP,
+    SETTINGS,
     PREP,
     PLAYING,
     PAUSED,

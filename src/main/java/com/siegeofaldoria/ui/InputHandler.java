@@ -27,9 +27,7 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
     private String selectedTowerType = null;
     private Tower  selectedTower     = null;
 
-    public InputHandler(Game game) {
-        this.game = game;
-    }
+    public InputHandler(Game game) { this.game = game; }
 
     // ── Mouse ──────────────────────────────────────────────────────────────
     @Override
@@ -37,13 +35,17 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
         int mx = e.getX();
         int my = e.getY();
 
-        // Level select — clicks anywhere on the map area
-        if (game.getState() == GameState.LEVEL_SELECT) {
-            handleLevelSelectClick(mx, my);
+        if (game.getState() == GameState.CAMPAIGN_MAP) {
+            handleCampaignMapClick(mx, my);
             return;
         }
 
-        if (mx >= Game.TILE_SIZE * Game.MAP_COLS) return; // sidebar handled by TowerShop
+        if (game.getState() == GameState.SETTINGS) {
+            handleSettingsClick(mx, my);
+            return;
+        }
+
+        if (mx >= Game.TILE_SIZE * Game.MAP_COLS) return; // sidebar
         if (my >= Game.TILE_SIZE * Game.MAP_ROWS) return; // HUD bar
 
         int col = mx / Game.TILE_SIZE;
@@ -56,13 +58,31 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
         }
     }
 
-    private void handleLevelSelectClick(int mx, int my) {
-        for (int i = 0; i < 3; i++) {
-            int cx = Game.LEVEL_CARD_X0 + i * (Game.LEVEL_CARD_W + Game.LEVEL_CARD_GAP);
-            int cy = Game.LEVEL_CARD_Y;
-            if (mx >= cx && mx <= cx + Game.LEVEL_CARD_W
-                    && my >= cy && my <= cy + Game.LEVEL_CARD_H) {
-                game.selectLevel(i + 1);
+    private void handleSettingsClick(int mx, int my) {
+        // Bouton musique
+        if (mx >= Game.SET_MUS_X && mx <= Game.SET_MUS_X + Game.SET_MUS_W
+                && my >= Game.SET_MUS_Y && my <= Game.SET_MUS_Y + Game.SET_MUS_H) {
+            game.toggleMusic();
+            return;
+        }
+        // Bouton retour
+        if (mx >= Game.SET_BACK_X && mx <= Game.SET_BACK_X + Game.SET_BACK_W
+                && my >= Game.SET_BACK_Y && my <= Game.SET_BACK_Y + Game.SET_BACK_H) {
+            game.backFromSettings();
+        }
+    }
+
+    private void handleCampaignMapClick(int mx, int my) {
+        for (int i = 0; i < Game.MAX_LEVELS; i++) {
+            int nx = Game.MAP_NODE_X[i];
+            int ny = Game.MAP_NODE_Y[i];
+            int r  = Game.MAP_NODE_R;
+            int dx = mx - nx;
+            int dy = my - ny;
+            if (dx * dx + dy * dy <= r * r) {
+                if (game.isLevelUnlocked(i + 1)) {
+                    game.selectLevel(i + 1);
+                }
                 return;
             }
         }
@@ -72,7 +92,7 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
         if (selectedTowerType != null) {
             Tower t = createTower(selectedTowerType, col, row);
             if (t != null && game.placeTower(t)) {
-                selectedTowerType = null; // auto-deselect after placement
+                selectedTowerType = null;
             }
         } else {
             deselectAll();
@@ -109,8 +129,7 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
 
     @Override
     public void mouseMoved(MouseEvent e) {
-        int mx = e.getX();
-        int my = e.getY();
+        int mx = e.getX(), my = e.getY();
         if (mx < Game.TILE_SIZE * Game.MAP_COLS && my < Game.TILE_SIZE * Game.MAP_ROWS) {
             hoverCol = mx / Game.TILE_SIZE;
             hoverRow = my / Game.TILE_SIZE;
@@ -126,9 +145,10 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
         switch (e.getKeyCode()) {
             case KeyEvent.VK_SPACE -> {
                 switch (game.getState()) {
-                    case MENU          -> game.goToLevelSelect();
+                    case MENU            -> game.goToCampaignMap();
                     case PLAYING, PAUSED -> game.togglePause();
                     case PREP, WAVE_COMPLETE -> game.startNextWave();
+                    case VICTORY, GAME_OVER  -> game.goToCampaignMap();
                     default -> {}
                 }
             }
@@ -138,13 +158,19 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
             case KeyEvent.VK_4 -> selectedTowerType = "cannon";
             case KeyEvent.VK_5 -> selectedTowerType = "caserne";
             case KeyEvent.VK_ESCAPE -> {
-                if (game.getState() == GameState.LEVEL_SELECT) {
-                    game.setState(GameState.MENU);
-                } else {
-                    selectedTowerType = null;
-                    deselectAll();
+                switch (game.getState()) {
+                    case SETTINGS     -> game.backFromSettings();
+                    case CAMPAIGN_MAP -> game.setState(GameState.MENU);
+                    default           -> { selectedTowerType = null; deselectAll(); }
                 }
             }
+            case KeyEvent.VK_P -> {
+                if (game.getState() != GameState.PLAYING && game.getState() != GameState.PAUSED
+                        && game.getState() != GameState.MENU
+                        && game.getState() != GameState.CAMPAIGN_MAP) break;
+                game.goToSettings();
+            }
+            case KeyEvent.VK_M -> game.toggleMusic();
             case KeyEvent.VK_S -> {
                 if (selectedTower != null) {
                     game.sellTower(selectedTower);
@@ -159,16 +185,13 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
                     }
                 }
             }
-            case KeyEvent.VK_A -> {
-                if (selectedTower != null) game.buySpecial(selectedTower);
-            }
-            case KeyEvent.VK_X -> {
-                if (game.getState() == GameState.PLAYING) game.cycleSpeed();
-            }
+            case KeyEvent.VK_A -> { if (selectedTower != null) game.buySpecial(selectedTower); }
+            case KeyEvent.VK_X -> { if (game.getState() == GameState.PLAYING) game.cycleSpeed(); }
             case KeyEvent.VK_R -> {
-                if (game.getState() == GameState.GAME_OVER
-                        || game.getState() == GameState.VICTORY) {
-                    game.newGame();
+                switch (game.getState()) {
+                    case GAME_OVER -> game.retryLevel();
+                    case VICTORY   -> game.goToCampaignMap();
+                    default -> {}
                 }
             }
         }

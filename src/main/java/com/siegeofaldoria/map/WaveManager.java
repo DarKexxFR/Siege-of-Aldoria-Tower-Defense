@@ -14,19 +14,24 @@ import com.siegeofaldoria.enemies.Troll;
 
 /**
  * Manages enemy waves — schedules spawns and tracks wave state.
+ * Difficulty scales both with wave number and with level index.
  */
 public class WaveManager {
 
-    private final Game       game;
+    private final Game        game;
     private final List<int[]> path;
 
-    private int     currentWave   = 0;
+    private int  currentWave      = 0;
     private static final int TOTAL_WAVES = 10;
-
     private boolean waveInProgress = false;
     private double  spawnTimer     = 0;
-    private double  spawnInterval  = 0.6; // seconds between enemies
+    private double  spawnInterval  = 0.6;
     private Queue<SpawnEntry> spawnQueue = new LinkedList<>();
+
+    // Per-level base boost and per-wave step; index = level - 1
+    private static final double[] BASE_BOOST  = {1.0, 1.1, 1.25, 1.45, 1.70, 2.10};
+    private static final double[] BOOST_STEP  = {0.18, 0.19, 0.21, 0.23, 0.26, 0.30};
+    private static final double[] INTERVAL_DEC = {0.03, 0.03, 0.035, 0.04, 0.04, 0.045};
 
     public WaveManager(Game game) {
         this.game = game;
@@ -36,16 +41,12 @@ public class WaveManager {
     // ── Update ─────────────────────────────────────────────────────────────
     public void update(double dt) {
         if (!waveInProgress) return;
-
         spawnTimer -= dt;
         if (spawnTimer <= 0 && !spawnQueue.isEmpty()) {
             spawnEnemy(spawnQueue.poll());
             spawnTimer = spawnInterval;
         }
-
-        if (spawnQueue.isEmpty()) {
-            waveInProgress = false;
-        }
+        if (spawnQueue.isEmpty()) waveInProgress = false;
     }
 
     private void spawnEnemy(SpawnEntry entry) {
@@ -69,26 +70,24 @@ public class WaveManager {
         spawnTimer = 0;
     }
 
-    /**
-     * Defines enemy composition per wave.
-     * boost = HP/speed multiplier applied per wave for scaling difficulty.
-     */
     private void buildWave(int wave) {
-        double boost = 1.0 + (wave - 1) * 0.18;
-        spawnInterval = Math.max(0.25, 0.6 - wave * 0.03);
+        int lvl = game.getCurrentLevel();
+        int idx = Math.min(lvl - 1, BASE_BOOST.length - 1);
+        double boost = BASE_BOOST[idx] + (wave - 1) * BOOST_STEP[idx];
+        spawnInterval = Math.max(0.20, 0.6 - wave * INTERVAL_DEC[idx]);
 
         switch (wave) {
-            case 1  -> { enqueue("slim", 4, boost); enqueue("goblin", 2, boost); }
-            case 2  -> { enqueue("slim", 6, boost); enqueue("orc", 3, boost);  enqueue("orc", 3, boost);}
-            case 3  -> { enqueue("slim", 7, boost); enqueue("goblin", 5, boost); enqueue("orc", 5, boost); }
-            case 4  -> { enqueue("orc", 8, boost); enqueue("troll", 2, boost); }
-            case 5  -> { enqueue("goblin", 6, boost); enqueue("orc", 5, boost); enqueue("troll", 3, boost); }
-            case 6  -> { enqueue("orc", 6, boost); enqueue("troll", 5, boost); }
-            case 7  -> { enqueue("goblin", 8, boost); enqueue("troll", 5, boost); enqueue("dragon", 1, boost); }
-            case 8  -> { enqueue("orc", 8, boost); enqueue("troll", 4, boost); enqueue("dragon", 2, boost); }
-            case 9  -> { enqueue("orc", 6, boost); enqueue("troll", 6, boost); enqueue("dragon", 3, boost); }
-            case 10 -> { enqueue("goblin", 10, boost); enqueue("orc", 8, boost);
-                         enqueue("troll", 6, boost);   enqueue("dragon", 4, boost); }
+            case 1  -> { enqueue("slim",   4 + idx,      boost); enqueue("goblin", 2 + idx,      boost); }
+            case 2  -> { enqueue("slim",   6 + idx,      boost); enqueue("orc",    2 + idx,      boost); }
+            case 3  -> { enqueue("slim",   5 + idx,      boost); enqueue("goblin", 4 + idx, boost); enqueue("orc", 3 + idx, boost); }
+            case 4  -> { enqueue("orc",    6 + idx,      boost); enqueue("troll",  1 + idx,      boost); }
+            case 5  -> { enqueue("goblin", 5 + idx,      boost); enqueue("orc",    4 + idx, boost); enqueue("troll", 2 + idx, boost); }
+            case 6  -> { enqueue("orc",    5 + idx,      boost); enqueue("troll",  4 + idx,      boost); }
+            case 7  -> { enqueue("goblin", 6 + idx,      boost); enqueue("troll",  4 + idx, boost); enqueue("dragon", 1 + idx / 2, boost); }
+            case 8  -> { enqueue("orc",    6 + idx,      boost); enqueue("troll",  3 + idx, boost); enqueue("dragon", 2 + idx / 2, boost); }
+            case 9  -> { enqueue("orc",    5 + idx,      boost); enqueue("troll",  5 + idx, boost); enqueue("dragon", 3 + idx / 2, boost); }
+            case 10 -> { enqueue("goblin", 8 + idx * 2,  boost); enqueue("orc",    6 + idx * 2, boost);
+                         enqueue("troll",  5 + idx,      boost); enqueue("dragon", 3 + idx,     boost); }
         }
     }
 
@@ -102,6 +101,5 @@ public class WaveManager {
     public int getCurrentWave()       { return currentWave; }
     public int getTotalWaves()        { return TOTAL_WAVES; }
 
-    // ── Inner types ────────────────────────────────────────────────────────
     private record SpawnEntry(String type, double boost) {}
 }

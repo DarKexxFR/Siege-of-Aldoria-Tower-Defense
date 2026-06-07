@@ -1,12 +1,14 @@
 package com.siegeofaldoria.towers;
 
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.util.List;
+
 import com.siegeofaldoria.entities.Enemy;
 import com.siegeofaldoria.entities.Projectile;
 import com.siegeofaldoria.entities.Projectile.ProjectileType;
 import com.siegeofaldoria.entities.Tower;
-
-import java.awt.*;
-import java.util.List;
 
 /**
  * Cannon Tower — slow fire rate but deals AoE splash damage.
@@ -21,7 +23,7 @@ public class CannonTower extends Tower {
         range           = 176;
         damage          = 70;
         fireRate        = 0.5;
-        projectileSpeed = 180;
+        projectileSpeed = 500;
         splashRadius    = 64;
         slowFactor      = 1.0;
         slowDuration    = 0;

@@ -16,7 +16,7 @@ public class Goblin extends Enemy {
         maxHp       = (int)(55 * boost);
         hp          = maxHp;
         speed       = 110 * boost;
-        goldReward  = 8;
+        goldReward  = 11;
         scoreReward = 10;
         color       = new Color(120, 200, 70);
         size        = 22;

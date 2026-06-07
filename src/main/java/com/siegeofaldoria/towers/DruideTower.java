@@ -15,12 +15,12 @@ public class DruideTower extends Tower {
         name            = "Druide Tower";
         cost            = 90;
         range           = 150;
-        damage          = 10;
+        damage          = 25;
         fireRate        = 0.7;
-        projectileSpeed = 220;
-        splashRadius    = 60;
-        slowFactor      = 0.8;
-        slowDuration    = 0.8;
+        projectileSpeed = 500;
+        splashRadius    = 70;
+        slowFactor      = 0.75;
+        slowDuration    = 0.9;
         projType        = ProjectileType.DRUID_VINES;
         baseColor       = new Color(70, 250, 130);
         topColor        = new Color(90, 230, 20);

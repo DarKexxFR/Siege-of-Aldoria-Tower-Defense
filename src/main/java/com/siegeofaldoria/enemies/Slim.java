@@ -13,7 +13,7 @@ public class Slim extends Enemy{
         maxHp       = (int)(45 * boost);
         hp          = maxHp;
         speed       = 75 * boost;
-        goldReward  = 6;
+        goldReward  = 10;
         scoreReward = 7;
         color       = new Color(50, 125, 230);
         size        = 18;

@@ -1,12 +1,12 @@
 package com.siegeofaldoria.towers;
 
+import java.awt.Color;
+import java.util.List;
+
 import com.siegeofaldoria.entities.Enemy;
 import com.siegeofaldoria.entities.Projectile;
 import com.siegeofaldoria.entities.Projectile.ProjectileType;
 import com.siegeofaldoria.entities.Tower;
-
-import java.awt.*;
-import java.util.List;
 
 /**
  * Archer Tower — fast single-target. Good all-rounder, cheap.
@@ -20,9 +20,9 @@ public class ArcherTower extends Tower {
         name            = "Archer Tower";
         cost            = 60;
         range           = 192;
-        damage          = 20;
+        damage          = 30;
         fireRate        = 1.5;
-        projectileSpeed = 280;
+        projectileSpeed = 500;
         splashRadius    = 0;
         slowFactor      = 1.0;
         slowDuration    = 0;

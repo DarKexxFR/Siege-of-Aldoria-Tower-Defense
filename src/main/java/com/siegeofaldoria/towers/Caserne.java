@@ -1,6 +1,9 @@
 package com.siegeofaldoria.towers;
 
-import java.awt.*;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -19,9 +22,11 @@ import com.siegeofaldoria.entities.Tower;
  */
 public class Caserne extends Tower {
 
-    // Offsets des 5 slots autour du centre de la caserne (px)
-    private static final double[] OFF_X = {  0, -30,  30, -20,  20 };
-    private static final double[] OFF_Y = { 32,  22,  22, -26, -26 };
+    // Léger décalage visuel entre soldats pour ne pas s'empiler exactement
+    private static final double[] OFF_X = {  0,  -9,   9,  -5,   5 };
+    private static final double[] OFF_Y = {  0,  -7,  -7,   8,   8 };
+
+    private List<int[]> path; // fourni par Game.placeTower()
 
     private static final double RESPAWN_TIME = 15.0;
     private static final int    MAX_SQUAD    = 5;
@@ -35,7 +40,7 @@ public class Caserne extends Tower {
         name            = "Caserne";
         cost            = 110;
         range           = 55;          // portée d'attaque des unités (affichage)
-        damage          = 12;          // dégâts des unités
+        damage          = 25;          // dégâts des unités
         fireRate        = 0;
         projectileSpeed = 0;
         splashRadius    = 0;
@@ -74,10 +79,28 @@ public class Caserne extends Tower {
         return switch (level) { case 3 -> 5; case 2 -> 4; default -> 3; };
     }
 
+    public void setPath(List<int[]> path) { this.path = path; }
+
     private AlliedUnit spawnUnit(int slot) {
-        double ux = getCenterX() + OFF_X[slot];
-        double uy = getCenterY() + OFF_Y[slot];
+        double[] origin = nearestPathCenter();
+        double ux = origin[0] + OFF_X[slot];
+        double uy = origin[1] + OFF_Y[slot];
         return new AlliedUnit(ux, uy, specialUnlocked, damage, range);
+    }
+
+    private double[] nearestPathCenter() {
+        if (path == null || path.isEmpty())
+            return new double[]{getCenterX(), getCenterY()};
+        double bx = getCenterX(), by = getCenterY();
+        double bestDist = Double.MAX_VALUE;
+        double[] best = {bx, by};
+        for (int[] wp : path) {
+            double wx = wp[0] * Game.TILE_SIZE + Game.TILE_SIZE / 2.0;
+            double wy = wp[1] * Game.TILE_SIZE + Game.TILE_SIZE / 2.0;
+            double d  = (wx - bx) * (wx - bx) + (wy - by) * (wy - by);
+            if (d < bestDist) { bestDist = d; best = new double[]{wx, wy}; }
+        }
+        return best;
     }
 
     /** Game.updateTowers() appelle ceci chaque frame pour récupérer les nouveaux soldats. */

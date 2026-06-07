@@ -2,11 +2,12 @@ package com.siegeofaldoria.ui;
 
 import com.siegeofaldoria.Game;
 import com.siegeofaldoria.map.WaveManager;
+import com.siegeofaldoria.util.AudioManager;
 
 import java.awt.*;
 
 /**
- * Draws the HUD bar at the bottom and overlay screens (menu, level select, prep, pause, game over).
+ * Draws the HUD bar at the bottom and all overlay screens.
  */
 public class HUD {
 
@@ -20,20 +21,46 @@ public class HUD {
     private static final Font  LABEL_F = new Font("SansSerif", Font.BOLD, 13);
     private static final Font  VALUE_F = new Font("SansSerif", Font.PLAIN, 13);
 
-    // Level card metadata
-    private static final String[] LEVEL_NAMES = {"Foret d'Aldoria", "Desert Brulant", "Forteresse"};
-    private static final String[] LEVEL_DIFF  = {"Facile", "Moyen", "Difficile"};
-    private static final String[] LEVEL_DESC  = {"Chemin en S", "Serpentin vertical", "Zigzag complexe"};
-    private static final Color[]  LEVEL_COLOR = {
-        new Color(60, 130, 50),
-        new Color(190, 130, 40),
-        new Color(90, 90, 110)
+    // Campaign map level metadata
+    static final String[] LEVEL_NAMES = {
+        "Foret d'Aldoria", "Plaines du Roi", "Desert Brulant",
+        "Marecages Sombres", "Forteresse", "Mont du Dragon"
     };
-    private static final int[] DIFF_STARS = {1, 2, 3};
+    static final String[] LEVEL_DIFFS = {
+        "Facile", "Facile+", "Moyen", "Difficile", "Difficile+", "Expert"
+    };
+    static final String[] LEVEL_SUBTITLES = {
+        "Les premieres ombres",  "La maree monte",      "Les sables rougis",
+        "L'etreinte de l'oubli", "Le dernier rempart",  "L'aube ou les cendres"
+    };
+    // Short lore line shown in the prep banner at the start of each level
+    static final String[] LEVEL_INTROS = {
+        "Les esprits de la foret se sont corrompus. Les Rangers tiennent la ligne.",
+        "Les plaines brulent. Chaque tour batie est une famille sauvee.",
+        "Le desert cache des armees entieres. La chaleur est votre ennemie.",
+        "Les eaux noires dissimulent les Trolls. Chaque placement est irreversible.",
+        "La Forteresse n'a jamais ete assiege. Ce soir, tout change.",
+        "Mal'Karath attend au sommet. C'est ici que tout se termine."
+    };
+    // Short story line shown on the victory screen per level
+    static final String[] LEVEL_VICTORY_LINES = {
+        "La foret tient. Mais l'armee de Mal'Karath ne fait que commencer.",
+        "Les plaines sont sauvees. La horde recule — pour mieux se reformer.",
+        "Le desert est libre. Les survivants marchent vers la capitale.",
+        "Les marecages sont purifies. Les Druides pleurent leurs terres perdues.",
+        "La Forteresse tient ! La route vers la capitale est protegee.",
+        "Mal'Karath est vaincu. La Pierre de l'Aube est purifiee. Aldoria vit."
+    };
+    static final Color[] LEVEL_COLORS = {
+        new Color(60,  130, 50),
+        new Color(100, 160, 50),
+        new Color(190, 130, 40),
+        new Color(50,  100, 90),
+        new Color(90,   90, 110),
+        new Color(160,  50, 50)
+    };
 
-    public HUD(Game game) {
-        this.game = game;
-    }
+    public HUD(Game game) { this.game = game; }
 
     // ── Draw ───────────────────────────────────────────────────────────────
     public void draw(Graphics2D g2) {
@@ -55,24 +82,18 @@ public class HUD {
         WaveManager wm = game.getWaveManager();
         int col = 20;
 
-        drawStat(g2, "Gold", String.valueOf(game.getGold()), GOLD_C, col, barY + 22);
-        col += 140;
-        drawStat(g2, "Vies", String.valueOf(game.getLives()), LIFE_C, col, barY + 22);
-        col += 140;
-        drawStat(g2, "Vague", wm.getCurrentWave() + " / " + wm.getTotalWaves(), WAVE_C, col, barY + 22);
-        col += 160;
-        drawStat(g2, "Score", String.valueOf(game.getScore()), SCORE_C, col, barY + 22);
-        col += 140;
+        drawStat(g2, "Gold",  String.valueOf(game.getGold()),  GOLD_C,  col, barY + 22); col += 140;
+        drawStat(g2, "Vies",  String.valueOf(game.getLives()), LIFE_C,  col, barY + 22); col += 140;
+        drawStat(g2, "Vague", wm.getCurrentWave() + " / " + wm.getTotalWaves(), WAVE_C, col, barY + 22); col += 160;
+        drawStat(g2, "Score", String.valueOf(game.getScore()), SCORE_C, col, barY + 22); col += 140;
 
-        // Indicateur de vitesse
         int spd = game.getGameSpeed();
         Color spdColor = spd == 1 ? new Color(180, 180, 180)
                        : spd == 2 ? new Color(255, 200, 60)
                        : new Color(255, 90, 60);
         g2.setFont(new Font("SansSerif", Font.BOLD, 14));
         g2.setColor(spdColor);
-        g2.drawString("x" + spd, col, barY + 24);
-        col += 44;
+        g2.drawString("x" + spd, col, barY + 24); col += 44;
 
         g2.setColor(new Color(160, 140, 100));
         g2.setFont(new Font("SansSerif", Font.ITALIC, 11));
@@ -114,34 +135,38 @@ public class HUD {
 
     private String getStateHint() {
         return switch (game.getState()) {
+            case CAMPAIGN_MAP  -> "[CLIC] Choisir niveau  [ESC] Menu";
             case PREP          -> "[ESPACE] Demarrer  [ESC] Annuler";
-            case PLAYING       -> "[ESPACE] Pause  [X] Vitesse  [ESC] Annuler";
-            case PAUSED        -> "[ESPACE] Reprendre";
+            case PLAYING       -> "[ESPACE] Pause  [X] Vitesse  [M] Son";
+            case PAUSED        -> "[ESPACE] Reprendre  [P] Parametres  [M] Son";
             case WAVE_COMPLETE -> "[ESPACE] Prochaine vague";
-            case GAME_OVER     -> "[R] Recommencer";
-            case VICTORY       -> "Victoire ! [R] Rejouer";
-            default            -> "[ESPACE] Jouer";
+            case GAME_OVER     -> "[R] Rejouer  [ESPACE] Carte";
+            case VICTORY       -> "[ESPACE] Carte  [R] Rejouer";
+            case SETTINGS      -> "[ESC] Retour";
+            default            -> "[ESPACE] Jouer  [P] Parametres";
         };
     }
 
     // ── Overlays ───────────────────────────────────────────────────────────
     private void drawOverlay(Graphics2D g2) {
         switch (game.getState()) {
-            case MENU         -> drawMenuOverlay(g2);
-            case LEVEL_SELECT -> drawLevelSelectOverlay(g2);
-            case PREP         -> drawPrepBanner(g2);
-            case PAUSED       -> drawPauseOverlay(g2);
-            case GAME_OVER    -> drawGameOverOverlay(g2);
-            case VICTORY      -> drawVictoryOverlay(g2);
-            default           -> {}
+            case MENU          -> drawMenuOverlay(g2);
+            case CAMPAIGN_MAP  -> drawCampaignMapOverlay(g2);
+            case SETTINGS      -> drawSettingsOverlay(g2);
+            case PREP          -> drawPrepBanner(g2);
+            case PAUSED        -> drawPauseOverlay(g2);
+            case GAME_OVER     -> drawGameOverOverlay(g2);
+            case VICTORY       -> drawVictoryOverlay(g2);
+            default            -> {}
         }
     }
 
+    // ── Menu ───────────────────────────────────────────────────────────────
     private void drawMenuOverlay(Graphics2D g2) {
         int w = Game.TILE_SIZE * Game.MAP_COLS;
         int h = Game.TILE_SIZE * Game.MAP_ROWS;
 
-        g2.setColor(new Color(0, 0, 0, 160));
+        g2.setColor(new Color(0, 0, 0, 170));
         g2.fillRect(0, 0, w, h);
 
         g2.setFont(new Font("Serif", Font.BOLD, 52));
@@ -164,135 +189,420 @@ public class HUD {
         g2.drawString(prompt, (w - g2.getFontMetrics().stringWidth(prompt)) / 2, h / 2 + 60);
     }
 
-    private void drawLevelSelectOverlay(Graphics2D g2) {
+    // ── Campaign Map ───────────────────────────────────────────────────────
+    private void drawCampaignMapOverlay(Graphics2D g2) {
         int w = Game.TILE_SIZE * Game.MAP_COLS;
         int h = Game.TILE_SIZE * Game.MAP_ROWS;
 
-        g2.setColor(new Color(0, 0, 0, 190));
+        // Parchment background
+        g2.setColor(new Color(12, 8, 5, 230));
         g2.fillRect(0, 0, w, h);
+
+        // Decorative border
+        g2.setColor(new Color(120, 90, 50));
+        g2.setStroke(new BasicStroke(3f));
+        g2.drawRect(8, 8, w - 16, h - 16);
+        g2.setColor(new Color(80, 60, 35));
+        g2.setStroke(new BasicStroke(1f));
+        g2.drawRect(12, 12, w - 24, h - 24);
 
         // Title
         g2.setFont(new Font("Serif", Font.BOLD, 30));
-        String title = "Choisissez un niveau";
+        String title = "CARTE DE CAMPAGNE";
         FontMetrics fm = g2.getFontMetrics();
+        int tx = (w - fm.stringWidth(title)) / 2;
+        g2.setColor(new Color(60, 45, 25));
+        g2.drawString(title, tx + 2, 52);
         g2.setColor(new Color(230, 190, 80));
-        g2.drawString(title, (w - fm.stringWidth(title)) / 2, Game.LEVEL_CARD_Y - 30);
+        g2.drawString(title, tx, 50);
 
-        // Cards
-        for (int i = 0; i < 3; i++) {
-            int cx = Game.LEVEL_CARD_X0 + i * (Game.LEVEL_CARD_W + Game.LEVEL_CARD_GAP);
-            int cy = Game.LEVEL_CARD_Y;
-            drawLevelCard(g2, cx, cy, i);
+        // Subtitle: progression indicator
+        int unlocked = game.getUnlockedLevels();
+        g2.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        String prog = "Niveaux debloques : " + unlocked + " / " + Game.MAX_LEVELS;
+        g2.setColor(new Color(150, 130, 90));
+        fm = g2.getFontMetrics();
+        g2.drawString(prog, (w - fm.stringWidth(prog)) / 2, 72);
+
+        // Connection lines between nodes
+        g2.setStroke(new BasicStroke(5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        for (int i = 0; i < Game.MAX_LEVELS - 1; i++) {
+            int x1 = Game.MAP_NODE_X[i];
+            int y1 = Game.MAP_NODE_Y[i];
+            int x2 = Game.MAP_NODE_X[i + 1];
+            int y2 = Game.MAP_NODE_Y[i + 1];
+            boolean nextUnlocked = game.isLevelUnlocked(i + 2);
+            g2.setColor(nextUnlocked ? new Color(120, 95, 55) : new Color(55, 45, 35));
+            g2.drawLine(x1, y1, x2, y2);
+        }
+
+        // Nodes
+        for (int i = 0; i < Game.MAX_LEVELS; i++) {
+            drawMapNode(g2, i);
         }
 
         // Footer hint
         g2.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        String hint = "Cliquez sur une carte pour commencer  |  [ESC] Retour";
-        g2.setColor(new Color(140, 120, 90));
-        g2.drawString(hint, (w - g2.getFontMetrics().stringWidth(hint)) / 2,
-                Game.LEVEL_CARD_Y + Game.LEVEL_CARD_H + 30);
+        String hint = "Cliquez sur un niveau disponible pour commencer  |  [ESC] Menu principal";
+        g2.setColor(new Color(120, 100, 70));
+        FontMetrics fmFooter = g2.getFontMetrics();
+        g2.drawString(hint, (w - fmFooter.stringWidth(hint)) / 2, h - 22);
     }
 
-    private void drawLevelCard(Graphics2D g2, int x, int y, int index) {
-        int w = Game.LEVEL_CARD_W;
-        int h = Game.LEVEL_CARD_H;
-        Color accent = LEVEL_COLOR[index];
+    private void drawMapNode(Graphics2D g2, int idx) {
+        int cx = Game.MAP_NODE_X[idx];
+        int cy = Game.MAP_NODE_Y[idx];
+        int r  = Game.MAP_NODE_R;
+        int level = idx + 1;
 
-        // Card background
-        g2.setColor(new Color(30, 25, 20, 230));
-        g2.fillRoundRect(x, y, w, h, 14, 14);
+        boolean unlocked  = game.isLevelUnlocked(level);
+        boolean completed = game.getLevelStars(level) > 0;
+        Color accent = LEVEL_COLORS[idx];
 
-        // Accent border
-        g2.setColor(accent);
-        g2.setStroke(new BasicStroke(2.5f));
-        g2.drawRoundRect(x, y, w, h, 14, 14);
+        // Glow for available levels
+        if (unlocked && !completed) {
+            g2.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 40));
+            g2.fillOval(cx - r - 10, cy - r - 10, (r + 10) * 2, (r + 10) * 2);
+        }
 
-        // Color band at top
-        g2.setColor(new Color(accent.getRed(), accent.getGreen(), accent.getBlue(), 180));
-        g2.fillRoundRect(x, y, w, 44, 14, 14);
-        g2.fillRect(x, y + 26, w, 18);
+        // Shadow
+        g2.setColor(new Color(0, 0, 0, 100));
+        g2.fillOval(cx - r + 3, cy - r + 4, r * 2, r * 2);
+
+        // Node fill
+        Color fillColor = unlocked
+                ? (completed ? accent.brighter() : accent)
+                : new Color(40, 35, 30);
+        g2.setColor(fillColor);
+        g2.fillOval(cx - r, cy - r, r * 2, r * 2);
+
+        // Node border
+        Color borderColor = unlocked
+                ? (completed ? new Color(255, 230, 120) : accent.brighter())
+                : new Color(70, 60, 50);
+        g2.setColor(borderColor);
+        g2.setStroke(new BasicStroke(completed ? 3f : 2f));
+        g2.drawOval(cx - r, cy - r, r * 2, r * 2);
+
+        // Inner highlight ring for completed
+        if (completed) {
+            g2.setColor(new Color(255, 255, 255, 40));
+            g2.setStroke(new BasicStroke(4f));
+            g2.drawOval(cx - r + 5, cy - r + 5, r * 2 - 10, r * 2 - 10);
+        }
 
         // Level number
         g2.setFont(new Font("Serif", Font.BOLD, 22));
-        g2.setColor(Color.WHITE);
-        String num = "Niveau " + (index + 1);
-        FontMetrics fm = g2.getFontMetrics();
-        g2.drawString(num, x + (w - fm.stringWidth(num)) / 2, y + 30);
+        FontMetrics fm = g2.getFontMetrics(g2.getFont());
+        String numStr = String.valueOf(level);
+        g2.setColor(unlocked ? Color.WHITE : new Color(80, 70, 60));
+        g2.drawString(numStr, cx - fm.stringWidth(numStr) / 2, cy + fm.getAscent() / 2 - 2);
 
-        // Name
-        g2.setFont(new Font("SansSerif", Font.BOLD, 13));
-        g2.setColor(new Color(230, 210, 160));
-        fm = g2.getFontMetrics();
-        g2.drawString(LEVEL_NAMES[index], x + (w - fm.stringWidth(LEVEL_NAMES[index])) / 2, y + 68);
+        // Lock icon for locked nodes
+        if (!unlocked) {
+            g2.setFont(new Font("SansSerif", Font.BOLD, 11));
+            g2.setColor(new Color(90, 80, 70));
+            String lock = "[verr.]";
+            fm = g2.getFontMetrics();
+            g2.drawString(lock, cx - fm.stringWidth(lock) / 2, cy + r + 15);
+        }
 
-        // Difficulty stars
-        g2.setFont(new Font("SansSerif", Font.PLAIN, 20));
-        StringBuilder stars = new StringBuilder();
-        for (int s = 0; s < DIFF_STARS[index]; s++) stars.append("*");
-        for (int s = DIFF_STARS[index]; s < 3; s++) stars.append(".");
-        g2.setColor(new Color(255, 200, 50));
+        // Level name
+        g2.setFont(new Font("SansSerif", Font.BOLD, 11));
         fm = g2.getFontMetrics();
-        g2.drawString(stars.toString(), x + (w - fm.stringWidth(stars.toString())) / 2, y + 100);
+        g2.setColor(unlocked ? new Color(220, 200, 160) : new Color(80, 70, 60));
+        g2.drawString(LEVEL_NAMES[idx], cx - fm.stringWidth(LEVEL_NAMES[idx]) / 2, cy - r - 22);
+
+        // Chapter subtitle (lore)
+        g2.setFont(new Font("SansSerif", Font.ITALIC, 9));
+        fm = g2.getFontMetrics();
+        g2.setColor(unlocked ? new Color(160, 145, 110) : new Color(65, 58, 48));
+        g2.drawString("\"" + LEVEL_SUBTITLES[idx] + "\"",
+                cx - fm.stringWidth("\"" + LEVEL_SUBTITLES[idx] + "\"") / 2, cy - r - 10);
 
         // Difficulty label
-        g2.setFont(new Font("SansSerif", Font.BOLD, 12));
-        Color diffColor = switch (index) {
-            case 0 -> new Color(80, 200, 80);
-            case 1 -> new Color(220, 160, 40);
-            default -> new Color(220, 60, 60);
-        };
+        g2.setFont(new Font("SansSerif", Font.PLAIN, 10));
+        fm = g2.getFontMetrics();
+        Color diffColor = unlocked ? getDiffColor(idx) : new Color(70, 60, 50);
         g2.setColor(diffColor);
-        fm = g2.getFontMetrics();
-        g2.drawString(LEVEL_DIFF[index], x + (w - fm.stringWidth(LEVEL_DIFF[index])) / 2, y + 122);
+        g2.drawString(LEVEL_DIFFS[idx], cx - fm.stringWidth(LEVEL_DIFFS[idx]) / 2, cy - r - 1);
 
-        // Separator
-        g2.setColor(new Color(80, 65, 45));
-        g2.setStroke(new BasicStroke(1f));
-        g2.drawLine(x + 16, y + 136, x + w - 16, y + 136);
+        // Stars for completed levels
+        if (completed) {
+            int stars = game.getLevelStars(level);
+            drawStars(g2, cx, cy + r + 14, stars);
+        }
 
-        // Description
-        g2.setFont(new Font("SansSerif", Font.PLAIN, 11));
-        g2.setColor(new Color(160, 145, 120));
-        fm = g2.getFontMetrics();
-        g2.drawString(LEVEL_DESC[index], x + (w - fm.stringWidth(LEVEL_DESC[index])) / 2, y + 158);
-
-        // Start prompt
-        g2.setFont(new Font("SansSerif", Font.BOLD, 11));
-        g2.setColor(new Color(100, 200, 100));
-        String start = "Cliquer pour jouer";
-        fm = g2.getFontMetrics();
-        g2.drawString(start, x + (w - fm.stringWidth(start)) / 2, y + h - 16);
+        // Best score for completed levels
+        if (completed) {
+            int best = game.getBestScore(level);
+            g2.setFont(new Font("SansSerif", Font.PLAIN, 10));
+            fm = g2.getFontMetrics();
+            String scoreStr = "Rec: " + best;
+            g2.setColor(new Color(180, 255, 180));
+            g2.drawString(scoreStr, cx - fm.stringWidth(scoreStr) / 2, cy + r + 34);
+        }
     }
 
-    private void drawPrepBanner(Graphics2D g2) {
-        int w = Game.TILE_SIZE * Game.MAP_COLS;
-        int bh = 36;
+    private Color getDiffColor(int idx) {
+        return switch (idx) {
+            case 0, 1 -> new Color(80, 200, 80);
+            case 2, 3 -> new Color(220, 160, 40);
+            default   -> new Color(220, 60, 60);
+        };
+    }
 
-        g2.setColor(new Color(20, 50, 20, 210));
+    // ── Stars helper ───────────────────────────────────────────────────────
+    private void drawStars(Graphics2D g2, int cx, int topY, int earnedStars) {
+        int spacing = 18;
+        int r = 7;
+        int startX = cx - spacing;
+        for (int i = 0; i < 3; i++) {
+            int sx = startX + i * spacing;
+            boolean filled = i < earnedStars;
+            g2.setColor(filled ? new Color(255, 215, 0) : new Color(70, 60, 40));
+            drawStarShape(g2, sx, topY + r, r, filled);
+        }
+    }
+
+    private void drawStarShape(Graphics2D g2, int cx, int cy, int r, boolean filled) {
+        int n = 5;
+        int[] px = new int[n * 2];
+        int[] py = new int[n * 2];
+        for (int i = 0; i < n * 2; i++) {
+            double angle = -Math.PI / 2.0 + i * Math.PI / n;
+            double radius = (i % 2 == 0) ? r : r * 0.42;
+            px[i] = cx + (int) Math.round(radius * Math.cos(angle));
+            py[i] = cy + (int) Math.round(radius * Math.sin(angle));
+        }
+        if (filled) g2.fillPolygon(px, py, n * 2);
+        else        g2.drawPolygon(px, py, n * 2);
+    }
+
+    // ── Prep banner ────────────────────────────────────────────────────────
+    private void drawPrepBanner(Graphics2D g2) {
+        int w  = Game.TILE_SIZE * Game.MAP_COLS;
+        int bh = 52;
+        int lv = game.getCurrentLevel();
+        int idx = Math.min(lv - 1, LEVEL_NAMES.length - 1);
+
+        g2.setColor(new Color(15, 40, 15, 220));
         g2.fillRect(0, 0, w, bh);
         g2.setColor(new Color(60, 160, 60));
         g2.setStroke(new BasicStroke(2f));
         g2.drawLine(0, bh, w, bh);
 
-        g2.setFont(new Font("SansSerif", Font.BOLD, 14));
-        String msg = "Phase de preparation  —  Posez vos tours  |  ESPACE pour demarrer";
+        // Chapter title
+        g2.setFont(new Font("Serif", Font.BOLD, 15));
+        String chap = "Chapitre " + lv + "  —  " + LEVEL_NAMES[idx]
+                    + "  :  \"" + LEVEL_SUBTITLES[idx] + "\"";
         FontMetrics fm = g2.getFontMetrics();
-        g2.setColor(new Color(150, 230, 150));
-        g2.drawString(msg, (w - fm.stringWidth(msg)) / 2, 23);
+        g2.setColor(new Color(230, 190, 80));
+        g2.drawString(chap, (w - fm.stringWidth(chap)) / 2, 18);
+
+        // Lore intro line
+        g2.setFont(new Font("SansSerif", Font.ITALIC, 11));
+        fm = g2.getFontMetrics();
+        g2.setColor(new Color(180, 220, 160));
+        String intro = LEVEL_INTROS[idx] + "   |   ESPACE pour demarrer";
+        g2.drawString(intro, (w - fm.stringWidth(intro)) / 2, 35);
+
+        // Subtle instruction
+        g2.setFont(new Font("SansSerif", Font.PLAIN, 10));
+        fm = g2.getFontMetrics();
+        g2.setColor(new Color(100, 150, 100));
+        String hint = "Placez vos defenses avant que les vagues n'arrivent";
+        g2.drawString(hint, (w - fm.stringWidth(hint)) / 2, 48);
     }
 
+    // ── Pause ──────────────────────────────────────────────────────────────
     private void drawPauseOverlay(Graphics2D g2) {
         drawDimOverlay(g2, "PAUSE", new Color(200, 200, 255), "[ESPACE] Reprendre");
     }
 
+    // ── Game Over ──────────────────────────────────────────────────────────
     private void drawGameOverOverlay(Graphics2D g2) {
-        drawDimOverlay(g2, "GAME OVER", new Color(220, 60, 60),
-                "Score: " + game.getScore() + "   [R] Recommencer");
+        int w = Game.TILE_SIZE * Game.MAP_COLS;
+        int h = Game.TILE_SIZE * Game.MAP_ROWS;
+        g2.setColor(new Color(0, 0, 0, 150));
+        g2.fillRect(0, 0, w, h);
+
+        drawCenteredTitle(g2, "GAME OVER", new Color(220, 60, 60), w, h / 2 - 30);
+
+        g2.setFont(new Font("SansSerif", Font.PLAIN, 16));
+        g2.setColor(new Color(200, 180, 140));
+        String scoreStr = "Score : " + game.getScore();
+        FontMetrics fm = g2.getFontMetrics();
+        g2.drawString(scoreStr, (w - fm.stringWidth(scoreStr)) / 2, h / 2 + 20);
+
+        g2.setFont(new Font("SansSerif", Font.BOLD, 14));
+        g2.setColor(new Color(150, 200, 150));
+        String hint = "[R] Rejouer ce niveau   |   [ESPACE] Carte de campagne";
+        fm = g2.getFontMetrics();
+        g2.drawString(hint, (w - fm.stringWidth(hint)) / 2, h / 2 + 55);
     }
 
+    // ── Settings ───────────────────────────────────────────────────────────
+    private void drawSettingsOverlay(Graphics2D g2) {
+        int w = Game.TILE_SIZE * Game.MAP_COLS;
+        int h = Game.TILE_SIZE * Game.MAP_ROWS;
+
+        // Fond semi-transparent
+        g2.setColor(new Color(0, 0, 0, 170));
+        g2.fillRect(0, 0, w, h);
+
+        int px = Game.SET_PNL_X, py = Game.SET_PNL_Y;
+        int pw = Game.SET_PNL_W, ph = Game.SET_PNL_H;
+
+        // Panneau
+        g2.setColor(new Color(22, 17, 12));
+        g2.fillRoundRect(px, py, pw, ph, 18, 18);
+        g2.setColor(new Color(120, 90, 50));
+        g2.setStroke(new BasicStroke(2.5f));
+        g2.drawRoundRect(px, py, pw, ph, 18, 18);
+
+        // Titre
+        g2.setFont(new Font("Serif", Font.BOLD, 26));
+        FontMetrics fm = g2.getFontMetrics();
+        String title = "PARAMETRES";
+        g2.setColor(new Color(230, 190, 80));
+        g2.drawString(title, px + (pw - fm.stringWidth(title)) / 2, py + 46);
+
+        // Séparateur
+        g2.setColor(new Color(80, 60, 35));
+        g2.setStroke(new BasicStroke(1f));
+        g2.drawLine(px + 20, py + 60, px + pw - 20, py + 60);
+
+        // Bouton musique
+        boolean musicOn = AudioManager.isEnabled();
+        int bx = Game.SET_MUS_X, by = Game.SET_MUS_Y;
+        int bw = Game.SET_MUS_W, bh = Game.SET_MUS_H;
+
+        g2.setColor(musicOn ? new Color(35, 65, 30) : new Color(60, 25, 20));
+        g2.fillRoundRect(bx, by, bw, bh, 10, 10);
+        g2.setColor(musicOn ? new Color(80, 180, 70) : new Color(180, 60, 50));
+        g2.setStroke(new BasicStroke(2f));
+        g2.drawRoundRect(bx, by, bw, bh, 10, 10);
+
+        // Icône + label musique
+        g2.setFont(new Font("SansSerif", Font.BOLD, 15));
+        fm = g2.getFontMetrics();
+        String musLabel = musicOn ? "♪  Musique  :  ON" : "♪  Musique  :  OFF";
+        g2.setColor(musicOn ? new Color(150, 230, 130) : new Color(200, 100, 90));
+        g2.drawString(musLabel, bx + (bw - fm.stringWidth(musLabel)) / 2, by + bh / 2 + 6);
+
+        // Hint clic
+        g2.setFont(new Font("SansSerif", Font.ITALIC, 10));
+        fm = g2.getFontMetrics();
+        g2.setColor(new Color(120, 100, 70));
+        String clickHint = "Cliquez ou appuyez sur M pour basculer";
+        g2.drawString(clickHint, bx + (bw - fm.stringWidth(clickHint)) / 2, by + bh + 16);
+
+        // Bouton Retour
+        int rx = Game.SET_BACK_X, ry = Game.SET_BACK_Y;
+        int rw = Game.SET_BACK_W, rh = Game.SET_BACK_H;
+        g2.setColor(new Color(45, 38, 28));
+        g2.fillRoundRect(rx, ry, rw, rh, 8, 8);
+        g2.setColor(new Color(120, 90, 50));
+        g2.setStroke(new BasicStroke(1.5f));
+        g2.drawRoundRect(rx, ry, rw, rh, 8, 8);
+        g2.setFont(new Font("SansSerif", Font.BOLD, 13));
+        fm = g2.getFontMetrics();
+        String back = "[ESC]  Retour";
+        g2.setColor(new Color(200, 175, 130));
+        g2.drawString(back, rx + (rw - fm.stringWidth(back)) / 2, ry + rh / 2 + 5);
+    }
+
+    // ── Victory ────────────────────────────────────────────────────────────
     private void drawVictoryOverlay(Graphics2D g2) {
-        drawDimOverlay(g2, "VICTOIRE !", new Color(255, 215, 0),
-                "Score: " + game.getScore() + "   [R] Rejouer");
+        int w = Game.TILE_SIZE * Game.MAP_COLS;
+        int h = Game.TILE_SIZE * Game.MAP_ROWS;
+        g2.setColor(new Color(0, 0, 0, 145));
+        g2.fillRect(0, 0, w, h);
+
+        int lv = game.getCurrentLevel();
+        int stars = game.getLevelStars(lv);
+        int bestScore = game.getBestScore(lv);
+        boolean isLast = (lv == Game.MAX_LEVELS);
+
+        String heading = isLast ? "CAMPAGNE TERMINEE !" : "VICTOIRE !";
+        drawCenteredTitle(g2, heading, new Color(255, 215, 0), w, h / 2 - 70);
+
+        // Level name
+        String lvName = (lv <= LEVEL_NAMES.length) ? LEVEL_NAMES[lv - 1] : "Niveau " + lv;
+        g2.setFont(new Font("SansSerif", Font.BOLD, 15));
+        g2.setColor(new Color(200, 180, 130));
+        FontMetrics fm = g2.getFontMetrics();
+        String lvLabel = "Niveau " + lv + " - " + lvName;
+        g2.drawString(lvLabel, (w - fm.stringWidth(lvLabel)) / 2, h / 2 - 30);
+
+        // Stars (big)
+        drawStarsLarge(g2, w / 2, h / 2 - 5, stars);
+
+        // Score line
+        g2.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        g2.setColor(new Color(180, 255, 180));
+        fm = g2.getFontMetrics();
+        String scoreStr = "Score : " + game.getScore()
+                + (game.getScore() >= bestScore ? "  (Record !)" : "   Meilleur : " + bestScore);
+        g2.drawString(scoreStr, (w - fm.stringWidth(scoreStr)) / 2, h / 2 + 45);
+
+        // Lore victory line
+        int lvIdx = Math.min(lv - 1, LEVEL_VICTORY_LINES.length - 1);
+        g2.setFont(new Font("SansSerif", Font.ITALIC, 12));
+        g2.setColor(new Color(200, 185, 145));
+        fm = g2.getFontMetrics();
+        String loreLine = "\"" + LEVEL_VICTORY_LINES[lvIdx] + "\"";
+        g2.drawString(loreLine, (w - fm.stringWidth(loreLine)) / 2, h / 2 + 65);
+
+        // Gold bonus hint for next level
+        if (!isLast && stars >= 2) {
+            int bonus = stars >= 3 ? 50 : 25;
+            g2.setFont(new Font("SansSerif", Font.BOLD, 11));
+            g2.setColor(new Color(255, 215, 0));
+            fm = g2.getFontMetrics();
+            String bonusStr = "+" + bonus + " or de depart au prochain niveau !";
+            g2.drawString(bonusStr, (w - fm.stringWidth(bonusStr)) / 2, h / 2 + 83);
+        }
+
+        // Navigation hint
+        g2.setFont(new Font("SansSerif", Font.BOLD, 14));
+        g2.setColor(new Color(150, 200, 150));
+        fm = g2.getFontMetrics();
+        String nav = "[ESPACE] Carte de campagne   |   [R] Rejouer";
+        g2.drawString(nav, (w - fm.stringWidth(nav)) / 2, h / 2 + 90);
+    }
+
+    private void drawStarsLarge(Graphics2D g2, int cx, int topY, int earnedStars) {
+        int spacing = 36;
+        int r = 14;
+        int startX = cx - spacing;
+        for (int i = 0; i < 3; i++) {
+            int sx = startX + i * spacing;
+            boolean filled = i < earnedStars;
+            // Outer glow for earned stars
+            if (filled) {
+                g2.setColor(new Color(255, 215, 0, 60));
+                g2.fillOval(sx - r - 4, topY - 4, (r + 4) * 2, (r + 4) * 2);
+            }
+            g2.setColor(filled ? new Color(255, 215, 0) : new Color(60, 55, 40));
+            drawStarShape(g2, sx, topY + r, r, filled);
+            if (filled) {
+                g2.setColor(new Color(255, 240, 180, 120));
+                drawStarShape(g2, sx - 1, topY + r - 1, r / 2, true);
+            }
+        }
+    }
+
+    // ── Shared helpers ─────────────────────────────────────────────────────
+    private void drawCenteredTitle(Graphics2D g2, String text, Color color, int w, int y) {
+        g2.setFont(new Font("Serif", Font.BOLD, 42));
+        FontMetrics fm = g2.getFontMetrics();
+        int x = (w - fm.stringWidth(text)) / 2;
+        g2.setColor(Color.BLACK);
+        g2.drawString(text, x + 2, y + 2);
+        g2.setColor(color);
+        g2.drawString(text, x, y);
     }
 
     private void drawDimOverlay(Graphics2D g2, String heading, Color headColor, String sub) {
@@ -301,17 +611,11 @@ public class HUD {
         g2.setColor(new Color(0, 0, 0, 140));
         g2.fillRect(0, 0, w, h);
 
-        g2.setFont(new Font("Serif", Font.BOLD, 42));
-        FontMetrics fm = g2.getFontMetrics();
-        int hx = (w - fm.stringWidth(heading)) / 2;
-        g2.setColor(Color.BLACK);
-        g2.drawString(heading, hx + 2, h / 2 - 20 + 2);
-        g2.setColor(headColor);
-        g2.drawString(heading, hx, h / 2 - 20);
+        drawCenteredTitle(g2, heading, headColor, w, h / 2 - 20);
 
         g2.setFont(new Font("SansSerif", Font.PLAIN, 16));
         g2.setColor(new Color(200, 180, 140));
-        int sx = (w - g2.getFontMetrics().stringWidth(sub)) / 2;
-        g2.drawString(sub, sx, h / 2 + 30);
+        FontMetrics fm = g2.getFontMetrics();
+        g2.drawString(sub, (w - fm.stringWidth(sub)) / 2, h / 2 + 30);
     }
 }
