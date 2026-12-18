@@ -111,6 +111,10 @@ def chroma_key(img, tol=90):
             r, g, b, a = px[x, y]
             if abs(r - 255) + g + abs(b - 255) < tol or (r > 180 and b > 180 and g < 90):
                 px[x, y] = (0, 0, 0, 0)
+            elif r > g + 40 and b > g + 40 and abs(r - b) < 60:
+                # liseré rosé d'anticrénelage : on le ramène vers une teinte neutre
+                m = (r + b) // 2
+                px[x, y] = (min(r, g + (m - g) // 3), g, min(b, g + (m - g) // 3), a)
     return img
 
 
@@ -120,18 +124,91 @@ def crop_to_content(img, clear_corner=True):
         w, h = img.size
         cw, ch = int(w * 0.09), int(h * 0.09)
         px = img.load()
-        for y in range(h - ch, h):
+        # On n'efface que si rien ne déborde du coin : un sprite qui touche le bord du coin n'est pas un filigrane
+        touches = any(px[w - cw, y][3] for y in range(h - ch, h)) or any(px[x, h - ch][3] for x in range(w - cw, w))
+        for y in range(h - ch, h) if not touches else ():
             for x in range(w - cw, w):
                 px[x, y] = (0, 0, 0, 0)
     box = img.getbbox()
     return img.crop(box) if box else img
 
 
+# Grille (colonnes, lignes) des assets découpés en cases : les sprites y sont recentrés un par un
+GRIDS = {n: (8, 4) for n, (rel, _, _) in CATALOG.items() if rel.endswith(("_walk.png", "_fly.png"))
+         or n in ("ignaros", "malkarath")}
+GRIDS.update({n: (3, 1) for n in CATALOG if n.startswith("tower_")})
+
+
+def _runs(profile, min_gap):
+    """Segments [début, fin) où profile > 0, en fusionnant les trous plus petits que min_gap."""
+    runs, start, gap = [], None, 0
+    for i, v in enumerate(profile):
+        if v:
+            if start is None:
+                start = i
+            gap = 0
+        elif start is not None:
+            gap += 1
+            if gap >= min_gap:
+                runs.append([start, i - gap + 1])
+                start, gap = None, 0
+    if start is not None:
+        runs.append([start, len(profile) - gap])
+    return runs
+
+
+def _fit_runs(runs, n):
+    """Réduit à n segments en fusionnant les plus proches (bouts d'épée, gouttes isolées…)."""
+    runs = [list(r) for r in runs]
+    while len(runs) > n:
+        i = min(range(len(runs) - 1), key=lambda k: runs[k + 1][0] - runs[k][1])
+        runs[i][1] = runs[i + 1][1]
+        del runs[i + 1]
+    return runs if len(runs) == n else None
+
+
+def repack_grid(img, cols, rows, size):
+    """Découpe chaque sprite et le replace centré (aligné en bas) dans une grille régulière."""
+    from PIL import Image
+    alpha = img.getchannel("A")
+    w, h = img.size
+    ap = alpha.load()
+    row_prof = [sum(1 for x in range(w) if ap[x, y]) for y in range(h)]
+    row_runs = _fit_runs(_runs(row_prof, max(2, h // 60)), rows)
+    if not row_runs:
+        return None
+    cells = []
+    for (y0, y1) in row_runs:
+        col_prof = [sum(1 for y in range(y0, y1) if ap[x, y]) for x in range(w)]
+        col_runs = _fit_runs(_runs(col_prof, max(2, w // 150)), cols)
+        if not col_runs:
+            return None
+        for (x0, x1) in col_runs:
+            sub = img.crop((x0, y0, x1, y1))
+            box = sub.getbbox()
+            cells.append(sub.crop(box) if box else sub)
+    cw, ch = size[0] // cols, size[1] // rows
+    # Même échelle pour toutes les cases (le personnage garde sa taille d'une image à l'autre)
+    maxw = max(c.width for c in cells)
+    maxh = max(c.height for c in cells)
+    scale = min((cw - 4) / maxw, (ch - 4) / maxh)
+    out = Image.new("RGBA", size, (0, 0, 0, 0))
+    for i, c in enumerate(cells):
+        cx, cy = (i % cols) * cw, (i // cols) * ch
+        sc = c.resize((max(1, round(c.width * scale)), max(1, round(c.height * scale))), Image.LANCZOS)
+        out.alpha_composite(sc, (cx + (cw - sc.width) // 2, cy + ch - 2 - sc.height))
+    return out
+
+
 def process(raw, name, clear_corner=True):
     """Image brute → asset final transparent, à la taille exacte attendue par le jeu."""
     from PIL import Image
     rel, size, _ = CATALOG[name]
-    img = crop_to_content(chroma_key(raw), clear_corner).resize(size, Image.LANCZOS)
+    img = crop_to_content(chroma_key(raw), clear_corner)
+    packed = repack_grid(img, *GRIDS[name], size) if name in GRIDS else None
+    if name in GRIDS and packed is None:
+        print(f"  ⚠  {name} : grille {GRIDS[name][0]}x{GRIDS[name][1]} non détectée, image simplement redimensionnée")
+    img = packed if packed is not None else img.resize(size, Image.LANCZOS)
     # Pixels semi-transparents résiduels : tout ou rien, pour un rendu pixel art propre
     img.putalpha(img.getchannel("A").point(lambda a: 255 if a > 110 else 0))
     out = ASSETS / rel

@@ -54,11 +54,17 @@ public class Troll extends Enemy {
         g2.setColor(new Color(100, 95, 90));
         g2.fillOval(cx - 12, cy - 12, 7, 6);
         g2.fillOval(cx + 6, cy - 10, 6, 5);
-        // Indicateur de régénération
-        if (timeSinceHit > REGEN_DELAY && hp < maxHp) {
-            g2.setColor(new Color(90, 230, 90, 150));
-            g2.setFont(new Font("SansSerif", Font.BOLD, 11));
-            g2.drawString("+", cx + size / 2 - 2, cy - size / 2 + 2);
+    }
+
+    @Override
+    public void draw(Graphics2D g2) {
+        super.draw(g2);
+        // Indicateur de régénération (sprite ou dessin vectoriel)
+        if (isAlive() && timeSinceHit > REGEN_DELAY && hp < maxHp) {
+            int r = getSize() / 2;
+            g2.setColor(new Color(90, 230, 90, 200));
+            g2.setFont(new Font("SansSerif", Font.BOLD, 13));
+            g2.drawString("+", (int) x + r - 4, (int) y - r + 6);
         }
     }
 }
