@@ -393,7 +393,10 @@ public class GameMap {
                     if (horizontal) g2.rotate(Math.PI / 2);
                     g2.drawImage(pool2, (int) (-wid / 2), (int) (-len / 2), (int) wid, (int) len, null);
                 } else {
+                    // Étirement limité : un bassin de 2 cases reste un bassin, pas une ellipse aplatie
                     double dw = bw * 1.75, dh = bh * 1.75;
+                    if (dw > dh * 1.35) dh = dw / 1.35;
+                    if (dh > dw * 1.35) dw = dh / 1.35;
                     g2.drawImage(pool1, (int) (cx - dw / 2), (int) (cy - dh / 2), (int) dw, (int) dh, null);
                 }
                 g2.setTransform(old);
