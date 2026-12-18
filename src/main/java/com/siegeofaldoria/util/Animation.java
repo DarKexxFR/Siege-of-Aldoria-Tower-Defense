@@ -52,4 +52,7 @@ public class Animation {
     public boolean isFinished() { return finished; }
     public void reset()         { currentIndex = 0; timer = 0; finished = false; }
     public void setLoop(boolean loop) { this.loop = loop; }
+
+    /** Jeu de frames pré-mises à l'échelle, partagé entre plusieurs instances. */
+    public record Frames(BufferedImage[] frames, int w, int h) {}
 }

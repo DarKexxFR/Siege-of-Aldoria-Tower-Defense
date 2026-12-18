@@ -193,61 +193,159 @@ public class GameMap {
     }
 
     // ── Draw ───────────────────────────────────────────────────────────────
+    /** Palette d'un niveau. */
+    private record Theme(Color ground1, Color ground2, Color path1, Color path2,
+                         Color stone, Color water, Color deco) {}
+
+    private static Theme themeFor(int lvl) {
+        return switch (lvl) {
+            case 2 -> new Theme(new Color(118, 150, 64), new Color(128, 160, 70), C_PATH, C_PATH2,
+                                C_STONE, C_WATER, new Color(225, 205, 90));
+            case 3 -> new Theme(new Color(214, 180, 112), new Color(205, 170, 104), new Color(170, 120, 70), new Color(160, 112, 64),
+                                new Color(165, 120, 80), new Color(60, 150, 170), new Color(90, 140, 60));
+            case 4 -> new Theme(C_SWAMP, C_SWAMP2, new Color(120, 105, 75), new Color(110, 96, 68),
+                                new Color(90, 95, 85), new Color(50, 80, 60), new Color(150, 170, 90));
+            case 5 -> new Theme(new Color(105, 110, 100), new Color(112, 118, 106), new Color(150, 145, 135), new Color(140, 135, 125),
+                                new Color(80, 80, 90), new Color(70, 110, 150), new Color(130, 135, 120));
+            case 6 -> new Theme(new Color(65, 55, 45), new Color(75, 62, 50), new Color(140, 80, 50), new Color(120, 68, 40),
+                                C_LAVA, new Color(230, 90, 30), new Color(255, 140, 40));
+            default -> new Theme(C_GRASS, C_GRASS2, C_PATH, C_PATH2, C_STONE, C_WATER, new Color(40, 90, 35));
+        };
+    }
+
+    private java.awt.image.BufferedImage cache;
+
     public void draw(Graphics2D g2) {
+        if (cache == null) cache = renderStatic();
+        g2.drawImage(cache, 0, 0, null);
+        drawAnimatedWater(g2);
+    }
+
+    private java.awt.image.BufferedImage renderStatic() {
         int ts = Game.TILE_SIZE;
-        boolean isSwamp   = (level == 4);
-        boolean isVolcano = (level == 6);
+        java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(
+                Game.MAP_COLS * ts, Game.MAP_ROWS * ts, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2 = img.createGraphics();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        Theme th = themeFor(level);
+        java.util.Random rnd = new java.util.Random(level * 7919L);
 
         for (int r = 0; r < Game.MAP_ROWS; r++) {
             for (int c = 0; c < Game.MAP_COLS; c++) {
                 int px = c * ts, py = r * ts;
                 Tile tile = grid[r][c];
                 boolean checker = (r + c) % 2 == 0;
+                Color ground = checker ? th.ground1() : th.ground2();
 
                 switch (tile.getType()) {
                     case GRASS -> {
-                        Color base = isSwamp   ? (checker ? C_SWAMP : C_SWAMP2)
-                                   : isVolcano ? (checker ? new Color(65,55,45) : new Color(75,62,50))
-                                   : (checker ? C_GRASS : C_GRASS2);
-                        g2.setColor(base);
+                        g2.setColor(ground);
                         g2.fillRect(px, py, ts, ts);
-                    }
-                    case PATH -> {
-                        Color pc = (isVolcano) ? (checker ? new Color(140,80,50) : new Color(120,68,40))
-                                               : (checker ? C_PATH : C_PATH2);
-                        g2.setColor(pc);
-                        g2.fillRect(px, py, ts, ts);
-                        g2.setColor(new Color(0, 0, 0, 20));
+                        // Petits décors (touffes, cailloux) purement visuels
+                        int n = rnd.nextInt(3);
+                        for (int i = 0; i < n; i++) {
+                            int dx = 6 + rnd.nextInt(ts - 12), dy = 6 + rnd.nextInt(ts - 12);
+                            g2.setColor(new Color(th.deco().getRed(), th.deco().getGreen(), th.deco().getBlue(), 120));
+                            if (level == 3 || level == 5) g2.fillOval(px + dx, py + dy, 3, 2);
+                            else {
+                                g2.drawLine(px + dx, py + dy, px + dx - 2, py + dy - 4);
+                                g2.drawLine(px + dx, py + dy, px + dx + 2, py + dy - 4);
+                            }
+                        }
+                        g2.setColor(new Color(0, 0, 0, 18));
                         g2.drawRect(px, py, ts - 1, ts - 1);
                     }
-                    case STONE -> {
-                        Color baseG = isSwamp   ? (checker ? C_SWAMP : C_SWAMP2)
-                                    : isVolcano ? new Color(65, 55, 45)
-                                    : (checker ? C_GRASS : C_GRASS2);
-                        g2.setColor(baseG);
+                    case PATH -> {
+                        g2.setColor(checker ? th.path1() : th.path2());
                         g2.fillRect(px, py, ts, ts);
-                        Color sc = isVolcano ? C_LAVA : C_STONE;
-                        g2.setColor(sc);
-                        g2.fillRoundRect(px + 6, py + 6, ts - 12, ts - 12, 8, 8);
-                        g2.setColor(sc.darker());
-                        g2.drawRoundRect(px + 6, py + 6, ts - 12, ts - 12, 8, 8);
+                        g2.setColor(new Color(0, 0, 0, 25));
+                        for (int i = 0; i < 4; i++)
+                            g2.fillOval(px + 4 + rnd.nextInt(ts - 10), py + 4 + rnd.nextInt(ts - 10), 3, 3);
+                        // Bordures du chemin côté terrain
+                        g2.setColor(new Color(0, 0, 0, 45));
+                        if (!isPath(c, r - 1)) g2.fillRect(px, py, ts, 3);
+                        if (!isPath(c, r + 1)) g2.fillRect(px, py + ts - 3, ts, 3);
+                        if (!isPath(c - 1, r)) g2.fillRect(px, py, 3, ts);
+                        if (!isPath(c + 1, r)) g2.fillRect(px + ts - 3, py, 3, ts);
+                    }
+                    case STONE -> {
+                        g2.setColor(ground);
+                        g2.fillRect(px, py, ts, ts);
+                        if (level == 1 || level == 2 || level == 4) {
+                            // Arbre
+                            g2.setColor(new Color(0, 0, 0, 50));
+                            g2.fillOval(px + 8, py + 30, ts - 16, 12);
+                            g2.setColor(new Color(90, 60, 30));
+                            g2.fillRect(px + ts / 2 - 3, py + 24, 6, 14);
+                            Color leaf = level == 4 ? new Color(60, 90, 55) : new Color(40, 105, 40);
+                            g2.setColor(leaf);
+                            g2.fillOval(px + 6, py + 4, ts - 12, ts - 18);
+                            g2.setColor(leaf.brighter());
+                            g2.fillOval(px + 12, py + 8, 12, 10);
+                        } else {
+                            Color sc = th.stone();
+                            g2.setColor(new Color(0, 0, 0, 50));
+                            g2.fillRoundRect(px + 8, py + 10, ts - 12, ts - 12, 10, 10);
+                            g2.setColor(sc);
+                            g2.fillRoundRect(px + 6, py + 6, ts - 12, ts - 12, 10, 10);
+                            g2.setColor(sc.brighter());
+                            g2.fillRoundRect(px + 10, py + 9, ts - 26, 8, 6, 6);
+                            g2.setColor(sc.darker());
+                            g2.drawRoundRect(px + 6, py + 6, ts - 12, ts - 12, 10, 10);
+                        }
                     }
                     case WATER -> {
-                        Color wc = isSwamp ? new Color(50, 80, 60) : C_WATER;
-                        g2.setColor(wc);
+                        g2.setColor(th.water());
                         g2.fillRect(px, py, ts, ts);
-                        g2.setColor(wc.brighter());
-                        g2.drawLine(px + 4, py + ts / 3, px + ts - 4, py + ts / 3);
-                        g2.drawLine(px + 4, py + 2 * ts / 3, px + ts - 4, py + 2 * ts / 3);
                     }
-                }
-
-                if (tile.getType() == TileType.GRASS) {
-                    g2.setColor(new Color(0, 0, 0, 18));
-                    g2.drawRect(px, py, ts - 1, ts - 1);
                 }
             }
         }
+
+        // Entrée / sortie du chemin
+        if (!path.isEmpty()) {
+            int[] start = path.get(0), end = path.get(path.size() - 1);
+            drawGate(g2, start[0] * ts, start[1] * ts, new Color(150, 40, 40), "Entree");
+            drawGate(g2, end[0] * ts, end[1] * ts, new Color(60, 90, 170), "Sortie");
+        }
+        g2.dispose();
+        return img;
+    }
+
+    private void drawGate(Graphics2D g2, int px, int py, Color c, String label) {
+        int ts = Game.TILE_SIZE;
+        g2.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 90));
+        g2.fillRect(px, py, ts, ts);
+        g2.setColor(c.brighter());
+        g2.setStroke(new BasicStroke(2f));
+        g2.drawRect(px + 1, py + 1, ts - 3, ts - 3);
+        g2.setFont(new Font("SansSerif", Font.BOLD, 9));
+        g2.setColor(Color.WHITE);
+        FontMetrics fm = g2.getFontMetrics();
+        g2.drawString(label, px + (ts - fm.stringWidth(label)) / 2, py + ts / 2 + 3);
+    }
+
+    private boolean isPath(int c, int r) {
+        if (c < 0 || c >= Game.MAP_COLS || r < 0 || r >= Game.MAP_ROWS) return true; // bord de carte
+        return grid[r][c].getType() == TileType.PATH;
+    }
+
+    private void drawAnimatedWater(Graphics2D g2) {
+        int ts = Game.TILE_SIZE;
+        double t = System.currentTimeMillis() / 1000.0;
+        Color wc = themeFor(level).water().brighter();
+        g2.setColor(new Color(wc.getRed(), wc.getGreen(), wc.getBlue(), 150));
+        g2.setStroke(new BasicStroke(1.5f));
+        for (int r = 0; r < Game.MAP_ROWS; r++)
+            for (int c = 0; c < Game.MAP_COLS; c++) {
+                if (grid[r][c].getType() != TileType.WATER) continue;
+                int px = c * ts, py = r * ts;
+                for (int i = 1; i <= 2; i++) {
+                    int off = (int) ((t * 10 + c * 7 + i * 13) % (ts - 16));
+                    int ly = py + i * ts / 3;
+                    g2.drawLine(px + 4 + off, ly, px + 14 + off, ly);
+                }
+            }
     }
 
     // ── Queries ────────────────────────────────────────────────────────────

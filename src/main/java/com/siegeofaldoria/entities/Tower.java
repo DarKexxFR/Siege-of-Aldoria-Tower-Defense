@@ -32,6 +32,16 @@ public abstract class Tower {
     // ── Internal ───────────────────────────────────────────────────────────
     protected double fireCooldown = 0;
     protected boolean selected = false;
+    protected double  recoil   = 0;
+
+    // ── Targeting ──────────────────────────────────────────────────────────
+    public enum TargetMode {
+        FIRST("Premier"), LAST("Dernier"), STRONGEST("Plus fort"), CLOSEST("Plus proche");
+        public final String label;
+        TargetMode(String label) { this.label = label; }
+        public TargetMode next() { return values()[(ordinal() + 1) % values().length]; }
+    }
+    protected TargetMode targetMode = TargetMode.FIRST;
 
     // ── Special ability ────────────────────────────────────────────────────
     protected double  specialCooldown    = 0;   // 0 = pas de timer (passif)
@@ -50,11 +60,15 @@ public abstract class Tower {
     // ── Update ─────────────────────────────────────────────────────────────
     public void update(double dt, List<Enemy> enemies, List<Projectile> projectiles) {
         if (fireCooldown > 0) fireCooldown -= dt;
+        if (recoil > 0) recoil -= dt;
 
-        Enemy target = acquireTarget(enemies);
-        if (target != null && fireCooldown <= 0) {
-            shoot(target, enemies, projectiles);
-            fireCooldown = 1.0 / fireRate;
+        if (fireRate > 0 && fireCooldown <= 0) {
+            Enemy target = acquireTarget(enemies);
+            if (target != null) {
+                shoot(target, enemies, projectiles);
+                fireCooldown = 1.0 / fireRate;
+                recoil = 0.12;
+            }
         }
 
         if (specialCooldown > 0 && specialUnlocked) {
@@ -79,20 +93,27 @@ public abstract class Tower {
         double cx = getCenterX();
         double cy = getCenterY();
         Enemy best = null;
+        double bestScore = 0;
 
         for (Enemy e : enemies) {
-            if (!e.isAlive()) continue;
+            if (!e.isAlive() || !canTarget(e)) continue;
             double dx = e.getX() - cx;
             double dy = e.getY() - cy;
-            if (Math.sqrt(dx * dx + dy * dy) > range) continue;
-            // Prefer the enemy furthest along the path (highest waypoint index)
-            // Enemy doesn't expose waypoint — use a proxy: distance already traveled
-            // We just pick the first in range for simplicity (enemies list is ordered by spawn)
-            best = e;
-            break;
+            double d2 = dx * dx + dy * dy;
+            if (d2 > range * range) continue;
+            double score = switch (targetMode) {
+                case FIRST     -> e.getProgress();
+                case LAST      -> -e.getProgress();
+                case STRONGEST -> e.getHp();
+                case CLOSEST   -> -d2;
+            };
+            if (best == null || score > bestScore) { best = e; bestScore = score; }
         }
         return best;
     }
+
+    /** Certaines tours ne peuvent pas viser certains ennemis (ex : volants). */
+    protected boolean canTarget(Enemy e) { return true; }
 
     protected void shoot(Enemy target, List<Enemy> enemies, List<Projectile> projectiles) {
         Projectile p = new Projectile(
@@ -118,9 +139,10 @@ public abstract class Tower {
         g2.setColor(baseColor);
         g2.fillRoundRect(px + 8, py + 8, ts - 16, ts - 16, 6, 6);
 
-        // Tower top
-        g2.setColor(topColor);
-        g2.fillOval(px + 14, py + 14, ts - 28, ts - 28);
+        // Tower top (léger « pulse » au tir)
+        int pulse = recoil > 0 ? 2 : 0;
+        g2.setColor(recoil > 0 ? topColor.brighter() : topColor);
+        g2.fillOval(px + 14 - pulse, py + 14 - pulse, ts - 28 + pulse * 2, ts - 28 + pulse * 2);
 
         // Border
         g2.setColor(baseColor.darker());
@@ -223,6 +245,10 @@ public abstract class Tower {
     public String getName()         { return name; }
     public boolean isSelected()     { return selected; }
     public void setSelected(boolean s) { this.selected = s; }
+    public TargetMode getTargetMode()  { return targetMode; }
+    public void cycleTargetMode()      { targetMode = targetMode.next(); }
+    /** false pour les tours sans tir (Caserne) : pas de mode de ciblage. */
+    public boolean usesTargeting()     { return fireRate > 0; }
 
     public double  getSpecialCooldown()  { return specialCooldown; }
     public double  getSpecialTimer()     { return Math.max(0, specialTimer); }

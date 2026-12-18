@@ -18,7 +18,7 @@ import com.siegeofaldoria.entities.Tower;
  * Caserne — maintient une escouade permanente de soldats mêlée.
  *   Lvl1: 3 soldats  |  Lvl2: 4  |  Lvl3: 5
  *   Capacité Fureur (80g): soldats renforcés (2× HP, 1.5× dégâts).
- *   Respawn automatique après 5s.
+ *   Respawn automatique après 15s. Les soldats ne peuvent ni bloquer ni frapper les volants.
  */
 public class Caserne extends Tower {
 
@@ -124,6 +124,31 @@ public class Caserne extends Tower {
         }
     }
 
+    /** Renvoie l'escouade (vente de la Caserne). */
+    public void disband() {
+        for (int i = 0; i < MAX_SQUAD; i++) {
+            if (squad[i] != null) squad[i].kill();
+            squad[i] = null;
+        }
+        pendingUnits.clear();
+    }
+
+    /** Secondes avant le prochain renfort (0 si escouade complète). */
+    public double getNextRespawn() {
+        double best = 0;
+        for (int i = 0; i < squadSize(); i++)
+            if (squad[i] == null && (best == 0 || respawnTimers[i] < best)) best = Math.max(0.01, respawnTimers[i]);
+        return best;
+    }
+
+    public int getAliveCount() {
+        int n = 0;
+        for (int i = 0; i < squadSize(); i++) if (squad[i] != null && squad[i].isAlive()) n++;
+        return n;
+    }
+
+    public int getSquadSize() { return squadSize(); }
+
     // ── Fureur : remplace immédiatement tous les soldats ─────────────────
     @Override
     public void unlockSpecial() {
@@ -189,5 +214,5 @@ public class Caserne extends Tower {
 
     // ── Popup : stat labels adaptés ───────────────────────────────────────
     @Override public double getFireRate()     { return 1.0 / RESPAWN_TIME; } // respawn/s pour affichage
-    @Override public int    getSellValue()    { return (int)(cost * 0.6); }
+    @Override public int    getSellValue()    { return (int)(cost * 0.6 * level); }
 }

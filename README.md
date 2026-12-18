@@ -13,27 +13,31 @@ run.bat
 
 ### Build from source
 ```bash
-bash build.sh
+bash build.sh          # → SiegeOfAldoria.jar (utilise JAVA_HOME ou le JDK du PATH)
+bash build.sh --exe    # + application native via jpackage
+mvn package            # → target/SiegeOfAldoria.jar
 ```
 
 ### Controls
 
 | Touche / Action | Effet |
 |---|---|
-| `ESPACE` | Démarrer la vague / Pause / Reprendre |
-| `1` | Sélectionner Archer Tower (60 or) |
-| `2` | Sélectionner Druide Tower (90 or) |
-| `3` | Sélectionner Mage Tower (100 or) |
-| `4` | Sélectionner Cannon Tower (130 or) |
-| `5` | Sélectionner Caserne (110 or) |
+| `ESPACE` / `ENTREE` | Démarrer la vague / Pause / Reprendre |
+| `1` … `5` | Sélectionner Archer, Druide, Mage, Canon, Caserne |
 | `Clic gauche` (carte) | Poser la tour sélectionnée |
-| `Clic gauche` (tour) | Sélectionner une tour posée |
+| `Maj` + `Clic gauche` | Poser plusieurs tours du même type à la suite |
+| `Clic gauche` (tour) | Ouvrir la fiche de la tour (boutons cliquables) |
+| `Clic droit` / `ESC` | Annuler le placement / Fermer la fiche |
 | `U` | Améliorer la tour sélectionnée |
 | `S` | Vendre la tour sélectionnée |
 | `A` | Acheter la capacité spéciale de la tour sélectionnée |
+| `T` | Changer le mode de ciblage (Premier → Dernier → Plus fort → Plus proche) |
+| `N` | Appeler la vague suivante en avance (or bonus) |
 | `X` | Changer la vitesse de jeu (x1 → x2 → x3) |
-| `ESC` | Annuler le placement / Désélectionner |
-| `R` | Recommencer (Game Over / Victoire) |
+| `P` | Paramètres (musique, réinitialisation de la progression) |
+| `M` | Musique on/off |
+| `Q` | Quitter le niveau (en pause, en préparation ou entre deux vagues) |
+| `R` | Rejouer le niveau (Game Over / Victoire) |
 
 ## 🗼 Tours
 
@@ -45,8 +49,13 @@ bash build.sh
 | **Cannon** | 130 | 176 px | 70 | 0.5/s | **Barrage** (70 or) — 3 boulets AoE 2× dégâts, toutes les 15s |
 | **Caserne** | 110 | — | — | — | **Fureur** (80 or) — soldats renforcés (2× HP, 1.5× dégâts) |
 
+- Les projectiles du **Mage ignorent l'armure** (et le bouclier de Mal'Karath).
+- Les lianes du **Druide** n'atteignent pas les volants (sauf la cible directe).
+- La fiche de tour affiche l'aperçu des statistiques après amélioration (`30 > 42`).
+
 ### Améliorations
-Chaque tour peut être améliorée **jusqu'au niveau 3** (+40 % dégâts, +10 % portée, +15 % cadence par niveau).  
+Chaque tour peut être améliorée **jusqu'au niveau 3** (+40 % dégâts, +10 % portée, +15 % cadence par niveau).
+La revente rapporte 60 % de l'investissement.  
 Les capacités spéciales s'achètent séparément avec `[A]` et s'activent automatiquement une fois achetées.
 
 ### Barre de recharge
@@ -56,26 +65,35 @@ Une barre colorée sous chaque tour de niveau 3 indique le temps restant avant l
 
 La Caserne invoque une escouade permanente de soldats mêlée autour d'elle :
 - **Niveau 1** : 3 soldats | **Niveau 2** : 4 soldats | **Niveau 3** : 5 soldats
-- Les soldats attaquent automatiquement les ennemis en portée (55 px)
+- Les soldats attaquent automatiquement les ennemis terrestres en portée (55 px)
+- Ils se **régénèrent** hors combat, mais ne peuvent ni bloquer ni frapper les **volants**
 - **Les ennemis s'arrêtent** dès qu'ils entrent au contact d'un soldat et se battent jusqu'à ce que le soldat meure
 - Un soldat tué repop après **15 secondes**
 - **Fureur** (80 or) : remplace immédiatement toute l'escouade par des soldats améliorés (HP orange)
 
 ## 👹 Ennemis
 
-| Ennemi | HP | Vitesse | Récompense |
-|---|---|---|---|
-| **Slim** | 30 | Rapide | 4 or, 5 pts |
-| **Goblin** | 60 | Rapide | 8 or, 10 pts |
-| **Orc** | 180 | Moyen | 15 or, 20 pts |
-| **Troll** | 450 | Lent | 30 or, 50 pts |
-| **Dragon** | 900 | Moyen | 80 or, 150 pts |
+| Ennemi | HP | Vitesse | Récompense | Particularité | Vies perdues |
+|---|---|---|---|---|---|
+| **Slime** | 45 | Moyenne | 10 or | — | 1 |
+| **Goblin** | 55 | Rapide | 11 or | — | 1 |
+| **Orc** | 180 | Moyenne | 15 or | Armure 10 % | 1 |
+| **Troll** | 450 | Lente | 30 or | Armure 20 %, se régénère après 2 s sans dégâts | 2 |
+| **Dragon** | 900 | Moyenne | 80 or | **Volant** : ignore les soldats | 3 |
+| **Ignaros** (boss) | 4500 | Lente | 300 or | Volant, accès de rage (vitesse ×1.6) | 10 |
+| **Mal'Karath** (boss final) | 6000 | Très lente | 500 or | Invoque des Slimes, bouclier de Cristal Noir | 20 |
 
-Les ennemis gagnent +18 % de HP et de vitesse à chaque vague.
+Les PV augmentent à chaque vague et à chaque chapitre ; la vitesse progresse plus doucement (plafonnée à ×1.6).
+Les boss résistent aux ralentissements et disposent d'une barre de vie dédiée en haut de l'écran.
 
 ## 🌊 Vagues
 
-10 vagues au total. La composition monte en puissance : Slims et Goblins en début de partie, Trolls et Dragons à partir de la vague 7.
+10 vagues par niveau. La composition monte en puissance : Slims et Goblins en début de partie, Trolls et Dragons à partir de la vague 7.
+Au chapitre VI, **Ignaros** surgit à la vague 9 et **Mal'Karath** en personne à la vague 10.
+
+- **Aperçu** : la composition de la prochaine vague est affichée dans la barre latérale.
+- **Bonus de fin de vague** : `20 + 5 × n° de vague` pièces d'or.
+- **Vague anticipée** (`N`) : dès que tous les ennemis d'une vague sont sortis, appelez la suivante pour `10 + 3 × ennemis restants` pièces d'or.
 
 ## ⚡ Vitesse de jeu
 
@@ -86,13 +104,42 @@ Appuyez sur `[X]` pendant une vague pour cycler entre les vitesses :
 
 ## 🗺️ Niveaux
 
-| Niveau | Nom | Difficulté | Chemin |
+| Niveau | Nom | Difficulté | Or de départ |
 |---|---|---|---|
-| 1 | Forêt d'Aldoria | ★☆☆ Facile | Chemin en S |
-| 2 | Désert Brûlant | ★★☆ Moyen | Serpentin vertical |
-| 3 | Forteresse | ★★★ Difficile | Zigzag complexe |
+| 1 | Forêt d'Aldoria | Facile | 150 |
+| 2 | Plaines du Roi | Facile+ | 190 |
+| 3 | Désert Brûlant | Moyen | 230 |
+| 4 | Marécages Sombres | Difficile | 270 |
+| 5 | Forteresse | Difficile+ | 310 |
+| 6 | Mont du Dragon | Expert (boss) | 350 |
+
+Chaque niveau a son propre décor. Terminer un niveau avec 2 ou 3 étoiles donne +25 / +50 or au départ du suivant.
+Étoiles : 3 ★ avec 15 vies ou plus, 2 ★ avec 8 vies ou plus, 1 ★ sinon.
+
+## 💾 Sauvegarde
+
+La progression (niveaux débloqués, étoiles, records) et le réglage de la musique sont sauvegardés automatiquement dans
+`~/.siegeofaldoria/save.properties`. Elle peut être réinitialisée depuis les **Paramètres** (`P`).
+
+## 🎨 Générer des assets avec Gemini
+
+`tools/gemini_assets.py` demande à Gemini les sprites du jeu (ennemis, tours, soldats, tuiles) avec des prompts
+calibrés sur le format attendu par le code, rend le fond transparent et place les fichiers dans `src/main/resources/assets/`.
+
+```bash
+pip install google-genai pillow
+export GEMINI_API_KEY="ta_cle"        # https://aistudio.google.com/apikey
+python tools/gemini_assets.py --list
+python tools/gemini_assets.py goblin_walk troll_walk
+bash build.sh
+```
+
+Sans clé API : `python tools/gemini_assets.py --prompts` affiche les prompts à coller dans gemini.google.com.
+Les planches de marche font 8 colonnes × 4 lignes (bas, haut, gauche, droite). Aujourd'hui le jeu charge
+automatiquement `goblin_walk.png` et `troll_walk.png` (en plus de l'Orc et du Slime) ; les autres fichiers
+sont prêts pour une intégration future.
 
 ## 🔧 Prérequis
 
-- Java 17+ (testé sur Java 26)
-- Aucune dépendance externe — Java Swing pur
+- Java 17+ (testé sur Java 21 et 26)
+- Java Swing pur ; seule dépendance : JLayer (lecture MP3), incluse dans le JAR

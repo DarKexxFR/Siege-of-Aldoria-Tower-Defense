@@ -82,10 +82,26 @@ public class HUD {
         WaveManager wm = game.getWaveManager();
         int col = 20;
 
-        drawStat(g2, "Gold",  String.valueOf(game.getGold()),  GOLD_C,  col, barY + 22); col += 140;
-        drawStat(g2, "Vies",  String.valueOf(game.getLives()), LIFE_C,  col, barY + 22); col += 140;
+        if (!game.isInSession()) {
+            g2.setFont(new Font("Serif", Font.BOLD, 15));
+            g2.setColor(new Color(230, 190, 80));
+            g2.drawString("Siege of Aldoria", 20, barY + 26);
+            g2.setFont(new Font("SansSerif", Font.PLAIN, 12));
+            g2.setColor(new Color(200, 180, 130));
+            g2.drawString("Etoiles : " + game.getTotalStars() + " / " + Game.MAX_LEVELS * 3
+                          + "   |   Chapitres debloques : " + game.getUnlockedLevels() + " / " + Game.MAX_LEVELS, 20, barY + 46);
+            g2.setColor(new Color(160, 140, 100));
+            g2.setFont(new Font("SansSerif", Font.ITALIC, 11));
+            String hint = getStateHint();
+            g2.drawString(hint, barW - g2.getFontMetrics().stringWidth(hint) - 20, barY + 36);
+            return;
+        }
+
+        drawStat(g2, "Or",  String.valueOf(game.getGold()),  GOLD_C,  col, barY + 22); col += 140;
+        boolean flash = game.getLifeFlash() > 0 && ((int)(game.getLifeFlash() * 10) % 2 == 0);
+        drawStat(g2, "Vies",  game.getLives() + " / " + Game.START_LIVES, flash ? Color.WHITE : LIFE_C, col, barY + 22); col += 140;
         drawStat(g2, "Vague", wm.getCurrentWave() + " / " + wm.getTotalWaves(), WAVE_C, col, barY + 22); col += 160;
-        drawStat(g2, "Score", String.valueOf(game.getScore()), SCORE_C, col, barY + 22); col += 140;
+        drawStat(g2, "Score", String.valueOf(game.getScore()), SCORE_C, col, barY + 22); col += 120;
 
         int spd = game.getGameSpeed();
         Color spdColor = spd == 1 ? new Color(180, 180, 180)
@@ -100,12 +116,18 @@ public class HUD {
         g2.drawString(getStateHint(), col, barY + 22);
 
         if (wm.isWaveInProgress()) {
-            drawWaveProgressBar(g2, barY + 38, barW);
+            drawWaveProgressBar(g2, barY + 38, barW, wm.getSpawnProgress(), wm.getRemainingToSpawn());
+        } else if (game.canCallEarly()) {
+            g2.setColor(new Color(255, 200, 60));
+            g2.setFont(new Font("SansSerif", Font.BOLD, 11));
+            g2.drawString("Tous les ennemis sont sortis  |  [N] Appeler la vague " + (wm.getCurrentWave() + 1)
+                          + " en avance pour de l'or bonus", 20, barY + 50);
         } else {
             g2.setColor(new Color(100, 180, 100));
             g2.setFont(new Font("SansSerif", Font.BOLD, 11));
             String msg = switch (game.getState()) {
                 case PREP          -> "Posez vos tours  |  ESPACE pour demarrer la vague 1";
+                case PAUSED        -> "Jeu en pause  |  ESPACE pour reprendre  |  Q pour quitter le niveau";
                 case WAVE_COMPLETE -> wm.hasMoreWaves()
                         ? "Vague terminee !  |  ESPACE pour la vague " + (wm.getCurrentWave() + 1)
                         : "Toutes les vagues sont terminees !";
@@ -124,13 +146,18 @@ public class HUD {
         g2.drawString(value, x + 10, y + 16);
     }
 
-    private void drawWaveProgressBar(Graphics2D g2, int y, int barW) {
+    private void drawWaveProgressBar(Graphics2D g2, int y, int barW, double progress, int remaining) {
+        int w = barW - 160;
         g2.setColor(new Color(40, 30, 20));
-        g2.fillRect(20, y + 4, barW - 40, 10);
+        g2.fillRect(20, y + 4, w, 10);
         g2.setColor(new Color(100, 180, 255, 160));
-        g2.fillRect(20, y + 4, (int)((barW - 40) * 0.5), 10);
+        g2.fillRect(20, y + 4, (int)(w * Math.min(1, progress)), 10);
         g2.setColor(new Color(60, 100, 140));
-        g2.drawRect(20, y + 4, barW - 40, 10);
+        g2.setStroke(new BasicStroke(1f));
+        g2.drawRect(20, y + 4, w, 10);
+        g2.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        g2.setColor(new Color(150, 190, 220));
+        g2.drawString("Encore " + remaining + " en approche", 30 + w, y + 13);
     }
 
     private String getStateHint() {
@@ -138,7 +165,7 @@ public class HUD {
             case CAMPAIGN_MAP  -> "[CLIC] Choisir niveau  [ESC] Menu";
             case PREP          -> "[ESPACE] Demarrer  [ESC] Annuler";
             case PLAYING       -> "[ESPACE] Pause  [X] Vitesse  [M] Son";
-            case PAUSED        -> "[ESPACE] Reprendre  [P] Parametres  [M] Son";
+            case PAUSED        -> "[ESPACE] Reprendre  [Q] Quitter";
             case WAVE_COMPLETE -> "[ESPACE] Prochaine vague";
             case GAME_OVER     -> "[R] Rejouer  [ESPACE] Carte";
             case VICTORY       -> "[ESPACE] Carte  [R] Rejouer";
@@ -184,9 +211,26 @@ public class HUD {
         g2.drawString(sub, (w - g2.getFontMetrics().stringWidth(sub)) / 2, h / 2 + 10);
 
         g2.setFont(new Font("SansSerif", Font.BOLD, 16));
-        String prompt = "ESPACE pour selectionner un niveau";
-        g2.setColor(new Color(100, 200, 100));
+        boolean started = game.getUnlockedLevels() > 1 || game.getLevelStars(1) > 0;
+        String prompt = started ? "ESPACE ou clic pour continuer la campagne" : "ESPACE ou clic pour commencer la campagne";
+        int blink = (int) (System.currentTimeMillis() / 600) % 2;
+        g2.setColor(blink == 0 ? new Color(100, 200, 100) : new Color(140, 230, 140));
         g2.drawString(prompt, (w - g2.getFontMetrics().stringWidth(prompt)) / 2, h / 2 + 60);
+
+        if (started) {
+            int total = 0;
+            for (int i = 1; i <= Game.MAX_LEVELS; i++) total += game.getLevelStars(i);
+            g2.setFont(new Font("SansSerif", Font.PLAIN, 13));
+            String prog = "Progression : chapitre " + game.getUnlockedLevels() + " / " + Game.MAX_LEVELS
+                        + "   |   Etoiles : " + total + " / " + (Game.MAX_LEVELS * 3);
+            g2.setColor(new Color(200, 180, 130));
+            g2.drawString(prog, (w - g2.getFontMetrics().stringWidth(prog)) / 2, h / 2 + 90);
+        }
+
+        g2.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        String opts = "[P] Parametres   |   [M] Musique on/off";
+        g2.setColor(new Color(140, 120, 90));
+        g2.drawString(opts, (w - g2.getFontMetrics().stringWidth(opts)) / 2, h - 40);
     }
 
     // ── Campaign Map ───────────────────────────────────────────────────────
@@ -417,7 +461,14 @@ public class HUD {
 
     // ── Pause ──────────────────────────────────────────────────────────────
     private void drawPauseOverlay(Graphics2D g2) {
-        drawDimOverlay(g2, "PAUSE", new Color(200, 200, 255), "[ESPACE] Reprendre");
+        drawDimOverlay(g2, "PAUSE", new Color(200, 200, 255),
+                       "[ESPACE] Reprendre   |   [P] Parametres   |   [Q] Quitter le niveau");
+        int w = Game.TILE_SIZE * Game.MAP_COLS;
+        int h = Game.TILE_SIZE * Game.MAP_ROWS;
+        g2.setFont(new Font("SansSerif", Font.ITALIC, 12));
+        g2.setColor(new Color(170, 160, 140));
+        String tip = "Astuce : vous pouvez poser, ameliorer et vendre des tours pendant la pause.";
+        g2.drawString(tip, (w - g2.getFontMetrics().stringWidth(tip)) / 2, h / 2 + 60);
     }
 
     // ── Game Over ──────────────────────────────────────────────────────────
@@ -431,7 +482,9 @@ public class HUD {
 
         g2.setFont(new Font("SansSerif", Font.PLAIN, 16));
         g2.setColor(new Color(200, 180, 140));
-        String scoreStr = "Score : " + game.getScore();
+        String scoreStr = "Score : " + game.getScore() + "   |   Vague atteinte : "
+                        + game.getWaveManager().getCurrentWave() + " / " + game.getWaveManager().getTotalWaves()
+                        + "   |   Ennemis vaincus : " + game.getKills();
         FontMetrics fm = g2.getFontMetrics();
         g2.drawString(scoreStr, (w - fm.stringWidth(scoreStr)) / 2, h / 2 + 20);
 
@@ -498,6 +551,20 @@ public class HUD {
         String clickHint = "Cliquez ou appuyez sur M pour basculer";
         g2.drawString(clickHint, bx + (bw - fm.stringWidth(clickHint)) / 2, by + bh + 16);
 
+        // Bouton réinitialisation
+        boolean confirm = game.isConfirmingReset();
+        int sx = Game.SET_RST_X, sy = Game.SET_RST_Y;
+        g2.setColor(confirm ? new Color(110, 30, 25) : new Color(45, 30, 25));
+        g2.fillRoundRect(sx, sy, Game.SET_RST_W, Game.SET_RST_H, 8, 8);
+        g2.setColor(new Color(170, 70, 55));
+        g2.setStroke(new BasicStroke(1.5f));
+        g2.drawRoundRect(sx, sy, Game.SET_RST_W, Game.SET_RST_H, 8, 8);
+        g2.setFont(new Font("SansSerif", Font.BOLD, 13));
+        fm = g2.getFontMetrics();
+        String rst = confirm ? "Cliquez encore pour CONFIRMER" : "Reinitialiser la progression";
+        g2.setColor(confirm ? new Color(255, 200, 180) : new Color(210, 130, 110));
+        g2.drawString(rst, sx + (Game.SET_RST_W - fm.stringWidth(rst)) / 2, sy + Game.SET_RST_H / 2 + 5);
+
         // Bouton Retour
         int rx = Game.SET_BACK_X, ry = Game.SET_BACK_Y;
         int rw = Game.SET_BACK_W, rh = Game.SET_BACK_H;
@@ -544,8 +611,10 @@ public class HUD {
         g2.setColor(new Color(180, 255, 180));
         fm = g2.getFontMetrics();
         String scoreStr = "Score : " + game.getScore()
-                + (game.getScore() >= bestScore ? "  (Record !)" : "   Meilleur : " + bestScore);
-        g2.drawString(scoreStr, (w - fm.stringWidth(scoreStr)) / 2, h / 2 + 45);
+                + (game.getScore() >= bestScore ? "  (Record !)" : "   Meilleur : " + bestScore)
+                + "   |   Vies : " + game.getLives() + " / " + Game.START_LIVES
+                + "   |   Ennemis vaincus : " + game.getKills();
+        g2.drawString(scoreStr, (w - fm.stringWidth(scoreStr)) / 2, h / 2 + 52);
 
         // Lore victory line
         int lvIdx = Math.min(lv - 1, LEVEL_VICTORY_LINES.length - 1);
@@ -553,7 +622,7 @@ public class HUD {
         g2.setColor(new Color(200, 185, 145));
         fm = g2.getFontMetrics();
         String loreLine = "\"" + LEVEL_VICTORY_LINES[lvIdx] + "\"";
-        g2.drawString(loreLine, (w - fm.stringWidth(loreLine)) / 2, h / 2 + 65);
+        g2.drawString(loreLine, (w - fm.stringWidth(loreLine)) / 2, h / 2 + 74);
 
         // Gold bonus hint for next level
         if (!isLast && stars >= 2) {
@@ -562,7 +631,7 @@ public class HUD {
             g2.setColor(new Color(255, 215, 0));
             fm = g2.getFontMetrics();
             String bonusStr = "+" + bonus + " or de depart au prochain niveau !";
-            g2.drawString(bonusStr, (w - fm.stringWidth(bonusStr)) / 2, h / 2 + 83);
+            g2.drawString(bonusStr, (w - fm.stringWidth(bonusStr)) / 2, h / 2 + 92);
         }
 
         // Navigation hint
@@ -570,7 +639,15 @@ public class HUD {
         g2.setColor(new Color(150, 200, 150));
         fm = g2.getFontMetrics();
         String nav = "[ESPACE] Carte de campagne   |   [R] Rejouer";
-        g2.drawString(nav, (w - fm.stringWidth(nav)) / 2, h / 2 + 90);
+        g2.drawString(nav, (w - fm.stringWidth(nav)) / 2, h / 2 + 120);
+
+        if (isLast) {
+            g2.setFont(new Font("Serif", Font.ITALIC, 14));
+            g2.setColor(new Color(255, 230, 160));
+            fm = g2.getFontMetrics();
+            String epi = "Ignaros s'envole, libere. Le Roi Edric III rebatit. Aldoria vit.";
+            g2.drawString(epi, (w - fm.stringWidth(epi)) / 2, h / 2 + 148);
+        }
     }
 
     private void drawStarsLarge(Graphics2D g2, int cx, int topY, int earnedStars) {

@@ -7,20 +7,25 @@ import java.awt.geom.GeneralPath;
 import java.util.List;
 
 /**
- * Dragon — boss-tier enemy. High HP, fast, and drawn with wings.
+ * Dragon — ennemi volant : ignore les soldats de la Caserne (non bloqué, non attaqué au corps-à-corps).
+ * Coûte 3 vies s'il atteint la sortie.
  */
 public class Dragon extends Enemy {
 
-    private double wingAnim = 0; // wing flap angle
+    protected double wingAnim = 0; // wing flap angle
+    protected Color  wingColor = new Color(180, 30, 20, 180);
+    protected double wingScale = 1.0;
 
     public Dragon(List<int[]> path, double boost) {
         super(path);
         name        = "Dragon";
         maxHp       = (int)(900 * boost);
         hp          = maxHp;
-        speed       = 80 * boost;
+        speed       = scaledSpeed(80, boost);
         goldReward  = 80;
         scoreReward = 150;
+        livesCost   = 3;
+        flying      = true;
         color       = new Color(200, 50, 30);
         size        = 36;
     }
@@ -34,29 +39,30 @@ public class Dragon extends Enemy {
     @Override
     public void draw(Graphics2D g2) {
         int px = (int) x;
-        int py = (int) y;
+        int py = (int) y - 6; // en vol : légèrement au-dessus de son ombre
+
+        // Ombre au sol
+        g2.setColor(new Color(0, 0, 0, 50));
+        g2.fillOval(px - size / 2, (int) y + size / 2 - 4, size, 10);
 
         // Wings
-        double wFlap = Math.sin(wingAnim) * 12;
-        g2.setColor(new Color(180, 30, 20, 180));
-        // Left wing
+        double ws = wingScale;
+        double wFlap = Math.sin(wingAnim) * 12 * ws;
+        g2.setColor(wingColor);
         GeneralPath leftWing = new GeneralPath();
         leftWing.moveTo(px, py);
-        leftWing.curveTo(px - 28, py - 20 + wFlap, px - 22, py + 10, px - 8, py + 6);
+        leftWing.curveTo(px - 28 * ws, py - 20 * ws + wFlap, px - 22 * ws, py + 10 * ws, px - 8 * ws, py + 6 * ws);
         leftWing.closePath();
         g2.fill(leftWing);
-        // Right wing
         GeneralPath rightWing = new GeneralPath();
         rightWing.moveTo(px, py);
-        rightWing.curveTo(px + 28, py - 20 + wFlap, px + 22, py + 10, px + 8, py + 6);
+        rightWing.curveTo(px + 28 * ws, py - 20 * ws + wFlap, px + 22 * ws, py + 10 * ws, px + 8 * ws, py + 6 * ws);
         rightWing.closePath();
         g2.fill(rightWing);
 
-        // Body (calls super draw logic via manual replication)
+        // Body
         int half = size / 2;
-        g2.setColor(new Color(0, 0, 0, 60));
-        g2.fillOval(px - half + 3, py - half + 3, size, size);
-        g2.setColor(color);
+        g2.setColor(hitFlash > 0 ? color.brighter() : color);
         g2.fillOval(px - half, py - half, size, size);
         g2.setColor(color.darker());
         g2.setStroke(new BasicStroke(2f));
@@ -70,19 +76,7 @@ public class Dragon extends Enemy {
         g2.fillOval(px - 6, py - 5, 3, 3);
         g2.fillOval(px + 4, py - 5, 3, 3);
 
-        // HP bar
-        int barW = size + 8;
-        int barH = 6;
-        int bx = px - barW / 2;
-        int by = py - half - 14;
-        double ratio = hp / maxHp;
-        g2.setColor(new Color(60, 0, 0));
-        g2.fillRect(bx, by, barW, barH);
-        g2.setColor(ratio > 0.5 ? new Color(50, 200, 50) :
-                    ratio > 0.25 ? new Color(220, 180, 0) : new Color(200, 40, 40));
-        g2.fillRect(bx, by, (int)(barW * ratio), barH);
-        g2.setColor(Color.BLACK);
-        g2.setStroke(new BasicStroke(1f));
-        g2.drawRect(bx, by, barW, barH);
+        drawHpBar(g2);
+        drawSlowRing(g2);
     }
 }

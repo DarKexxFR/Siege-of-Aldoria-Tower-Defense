@@ -15,12 +15,15 @@ public class AlliedUnit {
     private final double attackRange;
     private double attackCooldown = 0;
     private static final double ATTACK_RATE   = 1.2;  // attaques/s
-    private static final double CONTACT_DPS   = 20.0;
+    private static final double CONTACT_DPS   = 12.0; // + 8 par « vie » que coûte l'ennemi
+    private static final double REGEN_RATE    = 6.0;  // PV/s hors combat
     public  static final double BLOCK_RANGE   = 45.0; // ennemi bloqué ET prend des dégâts de contact
     private static final double CONTACT_RANGE = BLOCK_RANGE;
 
     private boolean alive = true;
     private final boolean fury;
+    private double  swing = 0;      // animation d'attaque
+    private boolean inCombat = false;
 
     public AlliedUnit(double x, double y, boolean fury, double baseDamage, double baseRange) {
         this.x           = x;
@@ -37,11 +40,13 @@ public class AlliedUnit {
 
         if (attackCooldown > 0) attackCooldown -= dt;
 
-        // Attaque l'ennemi le plus proche en portée
+        if (swing > 0) swing -= dt;
+
+        // Attaque l'ennemi terrestre le plus proche en portée
         Enemy nearest = null;
         double nearestDist = Double.MAX_VALUE;
         for (Enemy e : enemies) {
-            if (!e.isAlive()) continue;
+            if (!e.isAlive() || e.isFlying()) continue;
             double dx = e.getX() - x, dy = e.getY() - y;
             double dist = Math.sqrt(dx * dx + dy * dy);
             if (dist < attackRange && dist < nearestDist) {
@@ -52,17 +57,22 @@ public class AlliedUnit {
         if (nearest != null && attackCooldown <= 0) {
             nearest.takeDamage(damage);
             attackCooldown = 1.0 / ATTACK_RATE;
+            swing = 0.18;
         }
 
-        // Dégâts de contact des ennemis proches
+        // Dégâts de contact de l'ennemi terrestre le plus menaçant
+        inCombat = false;
+        double worstDps = 0;
         for (Enemy e : enemies) {
-            if (!e.isAlive()) continue;
+            if (!e.isAlive() || e.isFlying()) continue;
             double dx = e.getX() - x, dy = e.getY() - y;
             if (Math.sqrt(dx * dx + dy * dy) < CONTACT_RANGE) {
-                hp -= CONTACT_DPS * dt;
-                break;
+                worstDps = Math.max(worstDps, CONTACT_DPS + 8.0 * e.getLivesCost());
+                inCombat = true;
             }
         }
+        hp -= worstDps * dt;
+        if (!inCombat && nearest == null) hp = Math.min(maxHp, hp + REGEN_RATE * dt);
         if (hp <= 0) alive = false;
     }
 
@@ -81,8 +91,13 @@ public class AlliedUnit {
         // Épée
         g2.setColor(Color.WHITE);
         g2.setStroke(new BasicStroke(2f));
-        g2.drawLine(cx - 4, cy + 5, cx + 4, cy - 5);
-        g2.drawLine(cx - 4, cy - 2, cx + 4, cy - 2);
+        if (swing > 0) {
+            g2.drawLine(cx - 2, cy + 6, cx + 9, cy - 1);
+            g2.drawLine(cx + 1, cy - 1, cx + 5, cy + 4);
+        } else {
+            g2.drawLine(cx - 4, cy + 5, cx + 4, cy - 5);
+            g2.drawLine(cx - 4, cy - 2, cx + 4, cy - 2);
+        }
 
         // Barre de vie
         int barW = 20, bx = cx - barW / 2, by = cy - 16;

@@ -3,6 +3,7 @@ out/
 target/
 dist/
 _pkg_input/
+lib/
 
 # Build artifacts
 *.jar
@@ -18,3 +19,7 @@ sources.txt
 # OS
 .DS_Store
 Thumbs.db
+
+# Images brutes Gemini
+tools/raw/
+__pycache__/
