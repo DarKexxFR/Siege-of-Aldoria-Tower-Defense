@@ -28,6 +28,20 @@ public class Dragon extends Enemy {
         flying      = true;
         color       = new Color(200, 50, 30);
         size        = 36;
+        loadSprite(spritePath(), 58);
+    }
+
+    /** Planche 8×4 de vol ; les sous-classes (boss) utilisent la leur. */
+    protected String spritePath() { return "/assets/enemies/dragon_fly.png"; }
+
+    protected void loadSprite(String path, int displayH) {
+        dirAnims = null; sprite = null;
+        com.siegeofaldoria.util.Animation.Frames[] fr =
+            com.siegeofaldoria.util.DirectionalSprites.load(path, 8, displayH);
+        if (fr != null) {
+            spriteW = fr[0].w(); spriteH = fr[0].h();
+            dirAnims = com.siegeofaldoria.util.DirectionalSprites.animations(fr, 12.0);
+        }
     }
 
     @Override
@@ -38,6 +52,7 @@ public class Dragon extends Enemy {
 
     @Override
     public void draw(Graphics2D g2) {
+        if (dirAnims != null) { drawSpriteFlying(g2); return; }
         int px = (int) x;
         int py = (int) y - 6; // en vol : légèrement au-dessus de son ombre
 
@@ -76,6 +91,31 @@ public class Dragon extends Enemy {
         g2.fillOval(px - 6, py - 5, 3, 3);
         g2.fillOval(px + 4, py - 5, 3, 3);
 
+        drawHpBar(g2);
+        drawSlowRing(g2);
+    }
+
+    /** Sprite en vol : ombre au sol décalée, l'animation de la direction courante. */
+    private void drawSpriteFlying(Graphics2D g2) {
+        java.awt.image.BufferedImage frame = dirAnims[moveDir.ordinal()].getCurrentFrame();
+        if (frame == null) return;
+        sprite = frame;
+        int bob = (int) (Math.sin(wingAnim * 0.5) * 2);
+        int px = (int) x - spriteW / 2;
+        int py = (int) y - spriteH / 2 - 8 + bob;
+
+        g2.setColor(new Color(0, 0, 0, 55));
+        g2.fillOval((int) x - spriteW / 3, (int) y + spriteH / 2 - 8, spriteW * 2 / 3, 9);
+
+        Object prev = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        g2.drawImage(frame, px, py, spriteW, spriteH, null);
+        if (prev != null) g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, prev);
+
+        if (hitFlash > 0) {
+            g2.setColor(new Color(255, 255, 255, 60));
+            g2.fillOval(px + spriteW / 4, py + spriteH / 4, spriteW / 2, spriteH / 2);
+        }
         drawHpBar(g2);
         drawSlowRing(g2);
     }

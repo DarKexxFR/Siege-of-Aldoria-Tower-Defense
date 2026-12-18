@@ -31,7 +31,10 @@ public class Ignaros extends Dragon {
         wingColor   = new Color(90, 10, 20, 200);
         wingScale   = 1.8;
         size        = 54;
+        loadSprite("/assets/enemies/ignaros.png", 72); // absent → dessin vectoriel du boss
     }
+
+    @Override protected String spritePath() { return "/assets/enemies/ignaros.png"; }
 
     @Override
     public void update(double dt) {

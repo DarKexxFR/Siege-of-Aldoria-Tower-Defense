@@ -143,7 +143,7 @@ python tools/gemini_assets.py goblin_walk troll_walk
 ```
 
 Les planches de marche font 8 colonnes × 4 lignes (bas, haut, gauche, droite). Le jeu charge automatiquement
-`goblin_walk.png` et `troll_walk.png` (en plus de l'Orc et du Slime) ; les autres fichiers sont prêts pour une
+`goblin_walk.png`, `troll_walk.png`, `dragon_fly.png` et `ignaros.png` (en plus de l'Orc et du Slime) ; les autres fichiers sont prêts pour une
 intégration future.
 
 ## 🔧 Prérequis

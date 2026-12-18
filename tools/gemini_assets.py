@@ -167,6 +167,26 @@ def _fit_runs(runs, n):
     return runs if len(runs) == n else None
 
 
+def _split_even(profile, n):
+    """Secours quand des sprites se touchent : coupe au creux le plus proche de chaque frontière régulière."""
+    nz = [i for i, v in enumerate(profile) if v]
+    if not nz:
+        return None
+    a, b = nz[0], nz[-1] + 1
+    step = (b - a) / n
+    cuts = [a]
+    for k in range(1, n):
+        target = int(a + k * step)
+        lo, hi = max(cuts[-1] + 1, int(target - step * 0.3)), min(b - 1, int(target + step * 0.3))
+        cuts.append(min(range(lo, hi + 1), key=lambda i: (profile[i], abs(i - target))))
+    cuts.append(b)
+    return [[cuts[i], cuts[i + 1]] for i in range(n)]
+
+
+def _segments(profile, n, min_gap):
+    return _fit_runs(_runs(profile, min_gap), n) or _split_even(profile, n)
+
+
 def repack_grid(img, cols, rows, size):
     """Découpe chaque sprite et le replace centré (aligné en bas) dans une grille régulière."""
     from PIL import Image
@@ -174,13 +194,13 @@ def repack_grid(img, cols, rows, size):
     w, h = img.size
     ap = alpha.load()
     row_prof = [sum(1 for x in range(w) if ap[x, y]) for y in range(h)]
-    row_runs = _fit_runs(_runs(row_prof, max(2, h // 60)), rows)
+    row_runs = _segments(row_prof, rows, max(2, h // 60))
     if not row_runs:
         return None
     cells = []
     for (y0, y1) in row_runs:
         col_prof = [sum(1 for y in range(y0, y1) if ap[x, y]) for x in range(w)]
-        col_runs = _fit_runs(_runs(col_prof, max(2, w // 150)), cols)
+        col_runs = _segments(col_prof, cols, max(2, w // 150))
         if not col_runs:
             return None
         for (x0, x1) in col_runs:
