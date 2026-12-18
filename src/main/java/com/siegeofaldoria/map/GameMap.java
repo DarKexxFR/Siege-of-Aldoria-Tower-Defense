@@ -390,8 +390,13 @@ public class GameMap {
                 boolean n = same(c, r - 1, TileType.PATH), so = same(c, r + 1, TileType.PATH);
                 boolean w = same(c - 1, r, TileType.PATH), e = same(c + 1, r, TileType.PATH);
                 int arms = (n ? 1 : 0) + (so ? 1 : 0) + (w ? 1 : 0) + (e ? 1 : 0);
+                if (arms == 3 && road.getWidth() >= 10 * cell) {
+                    // Tuile en T dédiée : 6 N-S-E, 7 N-S-O, 8 E-O-N, 9 E-O-S
+                    drawRoad(g, road, n && so ? (e ? 6 : 7) : (n ? 8 : 9), c, r, null);
+                    continue;
+                }
                 if (arms >= 3) {
-                    // Embranchement : la droite de l'axe principal, puis le bras perpendiculaire par-dessus
+                    // Embranchement (planche sans tuiles en T) : la droite de l'axe principal, puis le bras perpendiculaire par-dessus
                     boolean vertical = n && so;
                     drawRoad(g, road, vertical ? 1 : 0, c, r, null);
                     int a = (int) (ts * 0.12), b = ts - 2 * a, h = ts / 2;
@@ -683,6 +688,11 @@ public class GameMap {
         return out;
     }
 
+    private static boolean nearGate(List<int[]> gates, int x, int y) {
+        for (int[] g : gates) if (Math.hypot(x - g[0], y - g[1]) < 80) return true;
+        return false;
+    }
+
     private static java.awt.image.BufferedImage tint(java.awt.image.BufferedImage src, double kr, double kg, double kb) {
         int w = src.getWidth(), h = src.getHeight();
         java.awt.image.BufferedImage out = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
@@ -707,6 +717,9 @@ public class GameMap {
         List<java.awt.image.BufferedImage> decos = new ArrayList<>();
         List<java.awt.image.BufferedImage> decals = optTile(tileThemeFor(level) + "_groundvar") != null
                 ? new ArrayList<>() : loadVariants(level, "decal", 1);
+        // Débris au sol (rochers moussus, rondins, fougères…) : <thème>_litter1.png, 2…
+        List<java.awt.image.BufferedImage> litter = tiles != null ? loadVariants(level, "litter", 1) : List.of();
+        List<int[]> gates = gateCenters();
         if (tiles != null) {
             List<java.awt.image.BufferedImage> base = new ArrayList<>();
             base.add(tiles[2]);
@@ -735,6 +748,14 @@ public class GameMap {
                             java.awt.image.BufferedImage d = decals.get(rnd.nextInt(decals.size()));
                             int dx = rnd.nextInt(Math.max(1, ts - d.getWidth() + 8)) - 4;
                             int dy = rnd.nextInt(Math.max(1, ts - d.getHeight() + 8)) - 4;
+                            if (rnd.nextBoolean()) g2.drawImage(d, px + dx, py + dy, null);
+                            else g2.drawImage(d, px + dx + d.getWidth(), py + dy, -d.getWidth(), d.getHeight(), null);
+                        }
+                        if (!litter.isEmpty() && rnd.nextInt(100) < 13 && !(spritePools && nearWater(c, r))
+                                && !nearGate(gates, px + ts / 2, py + ts / 2)) {
+                            java.awt.image.BufferedImage d = litter.get(rnd.nextInt(litter.size()));
+                            int dx = 2 + rnd.nextInt(Math.max(1, ts - d.getWidth() - 3));
+                            int dy = 2 + rnd.nextInt(Math.max(1, ts - d.getHeight() - 3));
                             if (rnd.nextBoolean()) g2.drawImage(d, px + dx, py + dy, null);
                             else g2.drawImage(d, px + dx + d.getWidth(), py + dy, -d.getWidth(), d.getHeight(), null);
                         }
@@ -841,8 +862,9 @@ public class GameMap {
             int ts = Game.TILE_SIZE, W = Game.MAP_COLS * ts;
             int h = (int) (ts * 1.45), w = h * spr.getWidth() / spr.getHeight();
             // Entièrement dans l'écran : la tour du bord n'est plus coupée
-            int x = Math.max(0, Math.min(W - w, px + ts / 2 - w / 2));
-            int y = Math.max(-4, py + ts + 4 - h);
+            int pad = 6; // marge pour que la porte « respire » au bord de l'écran
+            int x = Math.max(pad, Math.min(W - w - pad, px + ts / 2 - w / 2));
+            int y = Math.max(pad, py + ts + 4 - h);
             g2.setColor(new Color(0, 0, 0, 70));
             g2.fillOval(x + 4, py + ts - 8, w - 8, 12);
             g2.drawImage(spr, x, y, w, h, null);

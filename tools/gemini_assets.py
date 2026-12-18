@@ -422,6 +422,68 @@ def process_road(raw):
         if i >= 2:
             tile = _orient_corner(tile, {2: "NE", 3: "NW", 4: "SE", 5: "SW"}[i])
         out.paste(tile, (i * 96, 0))
+    return add_junctions(out)
+
+
+def _band_classes(tile, axis):
+    """Profil en travers d'une tuile droite : 0 sol, 1 bordure, 2 chemin (axis 0 = horizontale)."""
+    import numpy as np
+    a = np.asarray(tile.convert("RGB")).astype(float)
+    if axis == 1:
+        a = a.transpose(1, 0, 2)
+    n = a.shape[0]
+    prof = a.mean(axis=1)
+    pg = np.concatenate([prof[: n // 16], prof[-n // 16:]]).mean(0)
+    spread = np.linalg.norm(prof[int(n * .4):int(n * .6)].mean(0) - pg)
+    ground = np.linalg.norm(prof - pg, axis=1) < max(6.0, 0.35 * spread)
+    # bord extérieur : premier rang hors sol (3 de suite) depuis chaque côté
+    lo = next((i for i in range(n - 3) if not ground[i:i + 3].any()), int(n * .18))
+    hi = next((i for i in range(n - 1, 2, -1) if not ground[i - 2:i + 1].any()), int(n * .82))
+    lo, hi = min(lo, int(n * .3)), max(hi, int(n * .7))
+    bw = max(3, n // 10)
+    cls = np.zeros(n, dtype=int)
+    cls[lo:hi + 1] = 1
+    cls[lo + bw:hi - bw + 1] = 2
+    return cls
+
+
+def add_junctions(sheet):
+    """Ajoute 4 tuiles en T (N-S-E, N-S-O, E-O-N, E-O-S) composées à partir des deux droites :
+    chaque pixel vient de la tuile qui y a du chemin, sinon de sa bordure, sinon du sol."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+    c = sheet.height
+    sheet = sheet.crop((0, 0, 6 * c, c))
+    hor = np.asarray(sheet.crop((0, 0, c, c)).convert("RGBA"))
+    ver = np.asarray(sheet.crop((c, 0, 2 * c, c)).convert("RGBA"))
+    ch, cv = _band_classes(Image.fromarray(hor), 0), _band_classes(Image.fromarray(ver), 1)
+    ys, xs = np.mgrid[0:c, 0:c]
+    out = Image.new("RGBA", (10 * c, c))
+    out.paste(sheet, (0, 0))
+    half = c // 2
+    for k, (main, arm) in enumerate((("v", xs >= half), ("v", xs < half), ("h", ys < half), ("h", ys >= half))):
+        if main == "v":
+            base, other, kb, ko = ver, hor, cv[xs], np.where(arm, ch[ys], 0)
+        else:
+            base, other, kb, ko = hor, ver, ch[ys], np.where(arm, cv[xs], 0)
+        # Décision adoucie (flou) pour éviter les encoches carrées entre les deux textures
+        d = ko > kb
+        # le bras gagne quelques pixels vers le chemin principal (là, les deux sont du chemin) pour
+        # que le flou ne fasse pas réapparaître la bordure de la droite principale
+        ax = 1 if main == "v" else 0
+        grown = d.copy()
+        for sft in range(1, c // 10 + 1):
+            if ax == 1:
+                grown[:, sft:] |= d[:, :-sft]
+                grown[:, :-sft] |= d[:, sft:]
+            else:
+                grown[sft:] |= d[:-sft]
+                grown[:-sft] |= d[sft:]
+        d = grown
+        m = Image.fromarray((d * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(c / 24))
+        wgt = np.asarray(m).astype(float)[..., None] / 255
+        t = base * (1 - wgt) + other * wgt
+        out.paste(Image.fromarray(t.astype(np.uint8)), ((6 + k) * c, 0))
     return out
 
 

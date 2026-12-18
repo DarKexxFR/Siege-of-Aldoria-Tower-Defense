@@ -153,13 +153,17 @@ aussi d'icône dans la boutique.
 Les cartes (forêt : niveaux 1-2, désert : 3, marais `swamp` : 4, forteresse `fortress` : 5, volcan : 6) utilisent, par thème, dans `assets/tiles/` :
 - `<thème>_ground/_path/_deco/_water.png` : textures de base (sol, chemin, décor, eau), import de `tiles_<thème>`
   (4 carrés) — à faire en premier pour un nouveau thème ;
-- `<thème>_road.png` : chemin auto-raccordé (horizontal, vertical, 4 virages), import de `<thème>_road` (planche 3 × 2) ;
+- `<thème>_road.png` : chemin auto-raccordé (horizontal, vertical, 4 virages, puis 4 embranchements en T composés
+  automatiquement par le script), import de `<thème>_road` (planche 3 × 2) ;
+- `<thème>_litter1.png, 2…` (optionnel) : débris posés sur ~13 % des cases libres ; ceux de la forêt (rochers moussus,
+  fougère, cailloux, rondins) sont générés par `tools/forest_litter.py` à partir de l'image `forest_eau` ;
 - `<thème>_groundvar.png` : variantes de sol carrées posées par taches (planche horizontale, côté = hauteur),
   import de `<thème>_sol` (planche 2 × 2) ;
 - `<thème>_pool1/2.png` : bassins (étang, oasis, cratère de lave…), import de `<thème>_eau` (`volcano_lave` pour le volcan) ;
 - `<thème>_gate_entry/exit.png` : portail d'entrée et porte du royaume, import de `<thème>_portes` (fond magenta).
 Le script recadre les tuiles, recale la largeur du chemin, nettoie les bords des droites (touffes en dents de scie)
-et retourne un virage mal orienté par Gemini. Les embranchements en T sont composés à partir des deux droites.
+et retourne un virage mal orienté par Gemini.
+Les tuiles en T sont composées à partir des deux droites : chaque pixel vient de celle qui y a du chemin.
 
 ## 🔧 Prérequis
 
