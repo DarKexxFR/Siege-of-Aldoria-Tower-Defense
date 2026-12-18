@@ -147,10 +147,12 @@ Les planches de marche font 8 colonnes × 4 lignes (bas, haut, gauche, droite). 
 Les tours utilisent une planche 3 × 1 (niveaux 1, 2, 3) en vue de trois-quarts : `towers/archer.png`, `mage.png`,
 `cannon.png`, `caserne.png`, `druide.png` (une tour sans image garde son dessin vectoriel). Le sprite du niveau 1 sert
 aussi d'icône dans la boutique.
-Les cartes (forêt : niveaux 1-2, désert : 3, volcan : 6) utilisent, par thème, dans `assets/tiles/` :
+Les cartes (forêt : niveaux 1-2, désert : 3, marais `swamp` : 4, forteresse `fortress` : 5, volcan : 6) utilisent, par thème, dans `assets/tiles/` :
+- `<thème>_ground/_path/_deco/_water.png` : textures de base (sol, chemin, décor, eau), import de `tiles_<thème>`
+  (4 carrés) — à faire en premier pour un nouveau thème ;
 - `<thème>_road.png` : chemin auto-raccordé (horizontal, vertical, 4 virages), import de `<thème>_road` (planche 3 × 2) ;
 - `<thème>_groundvar.png` : 4 variantes de sol posées par taches, import de `<thème>_sol` (planche 2 × 2) ;
-- `<thème>_pool1/2.png` : bassins (étang, oasis, cratère de lave…), import de `forest_eau`, `desert_eau`, `volcano_lave` ;
+- `<thème>_pool1/2.png` : bassins (étang, oasis, cratère de lave…), import de `<thème>_eau` (`volcano_lave` pour le volcan) ;
 - `<thème>_gate_entry/exit.png` : portail d'entrée et porte du royaume, import de `<thème>_portes` (fond magenta).
 Le script recadre les tuiles, recale la largeur du chemin et retourne un virage mal orienté par Gemini.
 

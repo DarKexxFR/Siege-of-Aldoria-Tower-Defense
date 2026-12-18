@@ -89,39 +89,77 @@ CATALOG = {
         "étendard bleu et or du royaume. "),
     "soldier": ("units/soldier_walk.png", (512, 256),
         WALK_SHEET + "Personnage : soldat de la Garde du Roi, armure bleue et or, bouclier rond, épée courte. "),
-    "tiles_forest": ("tiles/forest.png", (384, 96),
-        "Quatre carrés côte à côte, chacun rempli entièrement d'une texture unie sans bord ni virage (le jeu dessine lui-même les angles), pas de fond magenta : herbe, chemin de terre, arbre, eau. "
-        "Thème forêt luxuriante. "),
-    "tiles_desert": ("tiles/desert.png", (384, 96),
-        "Quatre carrés côte à côte, chacun rempli entièrement d'une texture unie sans bord ni virage (le jeu dessine lui-même les angles), pas de fond magenta : sable doré, chemin de terre ocre, "
-        "rocher de grès, oasis d'eau turquoise. "),
-    "tiles_volcano": ("tiles/volcano.png", (384, 96),
-        "Quatre carrés côte à côte, chacun rempli entièrement d'une texture unie sans bord ni virage (le jeu dessine lui-même les angles), pas de fond magenta : roche volcanique sombre, chemin de basalte, "
-        "rocher rouge, lave en fusion. "),
 }
 
-# Planches de carte « pack complet » : chemin auto-raccordé, variantes de sol, bassins, portes.
-ROAD = ("Planche de 3 colonnes × 2 lignes de tuiles carrées opaques (sans fond magenta), vue de dessus, "
-        "le chemin occupe le centre de chaque tuile sur 40 % de sa largeur et touche les bords au milieu : "
-        "ligne 1 : horizontal (gauche-droite), vertical (haut-bas), virage haut→droite ; "
-        "ligne 2 : virage haut→gauche, virage bas→droite, virage bas→gauche. ")
-SOL = ("Planche de 2 × 2 carrés opaques (sans fond magenta) du même sol, vue de dessus, chacun avec quelques "
-       "détails discrets et dispersés (variantes de sol), raccordables. ")
-for theme, road, sol in (
-        ("forest", "chemin de terre battue bordé d'herbe", "herbe : fleurs, cailloux, souche, champignons"),
-        ("desert", "piste de terre ocre dans le sable", "sable : buissons secs, cailloux, ossements, poterie brisée"),
-        ("volcano", "chemin pavé de basalte avec bordures", "roche volcanique : fissures de lave, crânes, ruines, souche calcinée")):
-    CATALOG[f"{theme}_road"] = (f"tiles/{theme}_road.png", (576, 96), ROAD + f"Thème : {road}. ")
-    CATALOG[f"{theme}_sol"] = (f"tiles/{theme}_groundvar.png", (816, 204), SOL + f"Thème : {sol}. ")
-POOLS = {"forest": ("forest_eau", "un étang aux berges herbeuses, un ruisseau vertical"),
-         "desert": ("desert_eau", "une oasis entourée de palmiers, un oued vertical"),
-         "volcano": ("volcano_lave", "un cratère rocheux rempli de lave, une crevasse de magma verticale")}
-for theme, (name, what) in POOLS.items():
-    CATALOG[name] = (f"tiles/{theme}_pool1.png", (0, 0),
-        f"Deux carrés opaques côte à côte (sans fond magenta), vue de dessus, entourés de sol : {what}. ")
+# ── Cartes : un « pack » par thème ─────────────────────────────────────────
+# Style des planches de carte : opaques, vue de dessus, sans magenta (sauf les portes).
+MAP_STYLE = (
+    " Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus "
+    "légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. "
+    "Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible."
+)
+MAP_THEMES = {
+    # thème: (niveaux, sol, chemin, décor, eau, variantes de sol, bassins, portail d'entrée, porte de sortie)
+    "forest": ("1-2", "herbe verte luxuriante", "chemin de terre battue bordé d'herbe", "un arbre feuillu",
+               "eau d'étang claire", "fleurs, cailloux, souche, champignons",
+               "un étang aux berges herbeuses, un ruisseau vertical",
+               "une arche de pierres runiques envahie de racines avec un vortex vert",
+               "une porte fortifiée en pierre grise avec tourelles et bannières bleues"),
+    "desert": ("3", "sable doré ondulé", "piste de terre ocre dans le sable", "un rocher de grès",
+               "eau turquoise d'oasis", "ossements, ruines de colonnes, cactus, buissons secs",
+               "une oasis entourée de palmiers, un oued vertical",
+               "un portail de grès gravé de hiéroglyphes avec un vortex doré",
+               "une porte fortifiée en grès avec tourelles et bannières bleues"),
+    "swamp": ("4", "boue et herbes de marais sombres", "chemin de planches et de terre détrempée",
+              "un arbre mort tordu couvert de mousse", "eau de marais verdâtre",
+              "nénuphars fanés, champignons phosphorescents, souches pourries, ossements",
+              "une mare boueuse aux roseaux, un bras de marais vertical",
+              "une arche de racines noires suintantes avec un vortex vert poison",
+              "une porte de bois et de pierre moussue avec tourelles et bannières bleues"),
+    "fortress": ("5", "dalles de pierre grise d'une cour de forteresse", "route pavée de gros pavés gris",
+                 "un tas de gravats et de boulets", "eau sombre de douves",
+                 "dalles fissurées, boulets de canon, armes brisées, débris de remparts",
+                 "un bassin de douves aux bords maçonnés, une rigole d'eau verticale",
+                 "une brèche dans un rempart effondré avec un vortex violet",
+                 "la grande porte de la forteresse royale avec herse, tourelles et bannières bleues"),
+    "volcano": ("6", "roche volcanique sombre et fissurée", "chemin pavé de basalte avec bordures",
+                "un arbre mort calciné", "lave en fusion", "fissures de lave, crânes, ruines, souche calcinée",
+                "un cratère rocheux rempli de lave, une crevasse de magma verticale",
+                "une arche de basalte ornée de crânes avec un vortex de lave",
+                "une porte fortifiée en pierre grise avec tourelles et bannières bleues"),
+}
+POOL_NAMES = {t: ("volcano_lave" if t == "volcano" else f"{t}_eau") for t in MAP_THEMES}
+for theme, (lv, sol, road, deco, eau, var, pools, entry, exit_) in MAP_THEMES.items():
+    th = f"Thème : carte du niveau {lv}. "
+    CATALOG[f"tiles_{theme}"] = (f"tiles/{theme}_ground.png", (0, 0),
+        "Quatre carrés côte à côte, chacun rempli entièrement d'une seule texture unie, sans bord ni virage "
+        f"(le jeu dessine lui-même les angles) : {sol} ; {road.split(' bord')[0]} ; {deco} posé sur ce sol ; {eau}. " + th)
+    CATALOG[f"{theme}_road"] = (f"tiles/{theme}_road.png", (576, 96),
+        "Planche de 3 colonnes × 2 lignes de tuiles carrées, le chemin occupe le centre de chaque tuile sur 40 % "
+        "de sa largeur et touche les bords en leur milieu : ligne 1 : horizontal (gauche-droite), vertical (haut-bas), "
+        "virage haut→droite ; ligne 2 : virage haut→gauche, virage bas→droite, virage bas→gauche. "
+        f"Chemin : {road} ; autour : {sol}. " + th)
+    CATALOG[f"{theme}_sol"] = (f"tiles/{theme}_groundvar.png", (816, 204),
+        f"Planche de 2 × 2 carrés du même sol ({sol}), raccordables, chacun avec quelques détails discrets et "
+        f"dispersés : {var}. " + th)
+    CATALOG[POOL_NAMES[theme]] = (f"tiles/{theme}_pool1.png", (0, 0),
+        f"Deux carrés côte à côte, entourés de sol ({sol}) : à gauche {pools.split(', ')[0]}, "
+        f"à droite {pools.split(', ')[1]}. " + th)
     CATALOG[f"{theme}_portes"] = (f"tiles/{theme}_gate_entry.png", (0, 0),
-        "Deux sprites côte à côte sur fond magenta : à gauche le portail d'entrée des ennemis (arche et vortex), "
-        f"à droite la porte fortifiée du royaume (tourelles, herse, bannières bleues). Thème {theme}. ")
+        f"Deux sprites côte à côte : à gauche {entry} (portail d'entrée des ennemis), à droite {exit_} "
+        "(sortie, le royaume à défendre). " + th)
+
+MAP_SHEETS = {n for n in CATALOG if n.startswith("tiles_") or n.endswith(("_road", "_sol")) or n in POOL_NAMES.values()}
+
+
+def full_prompt(name):
+    """Prompt complet : style « sprite sur magenta » ou style « tuiles de carte opaques »."""
+    prompt = CATALOG[name][2]
+    return prompt + (MAP_STYLE if name in MAP_SHEETS else STYLE)
+
+
+def size_label(size):
+    return f"{size[0]}×{size[1]} px" if size[0] else "taille libre"
 
 
 def chroma_key(img, tol=90):
@@ -259,32 +297,22 @@ def _tileable(img):
     return Image.composite(img, shifted, mask)
 
 
-def process_tiles(raw, size):
-    """Planche de 4 tuiles (sol, chemin, décor, eau) → 4 cases carrées ; sol, chemin et eau raccordables."""
+def process_tiles(raw, theme):
+    """4 carrés (sol, chemin, décor, eau) → <thème>_ground/_path/_deco/_water.png.
+    Sol, chemin et eau deviennent des textures raccordables à l'échelle commune (40 %)."""
     from PIL import Image
     raw = raw.convert("RGBA").resize((1024, 256), Image.LANCZOS)
-    cell = size[1]
-    out = Image.new("RGBA", size, (0, 0, 0, 0))
+    tiles_dir = ASSETS / "tiles"
 
-    def square(i, side, cy=0.5, dx=0):
-        cx = i * 256 + 128 + dx
-        y0 = int(256 * cy - side / 2)
-        return raw.crop((cx - side // 2, y0, cx + side // 2, y0 + side))
+    def tex(box):
+        t = _tileable(raw.crop(box))
+        return t.resize((round(t.width * 0.4), round(t.height * 0.4)), Image.LANCZOS)
 
-    textures = {0: square(0, 220), 1: square(1, 88, 0.52), 3: square(3, 220)}
-    for i, t in textures.items():
-        out.alpha_composite(_tileable(t.resize((192, 192), Image.LANCZOS)).resize((cell, cell), Image.LANCZOS), (i * cell, 0))
-    # Décor (arbre, rocher…) : bords fondus en cercle pour se poser sur le sol
-    deco = square(2, 216, 0.48, 6).resize((cell, cell), Image.LANCZOS)
-    a = Image.new("L", (cell, cell))
-    ap = a.load()
-    for y in range(cell):
-        for x in range(cell):
-            d = ((x - cell / 2) ** 2 + (y - cell / 2) ** 2) ** 0.5 / (cell / 2)
-            ap[x, y] = int(255 * max(0.0, min(1.0, (1.0 - d) / 0.3)))
-    deco.putalpha(a)
-    out.alpha_composite(deco, (2 * cell, 0))
-    return out
+    tex((18, 18, 238, 238)).save(tiles_dir / f"{theme}_ground.png")
+    tex((276, 30, 492, 226)).save(tiles_dir / f"{theme}_path.png")
+    tex((786, 18, 1006, 238)).save(tiles_dir / f"{theme}_water.png")
+    _fade(raw.crop((532, 10, 748, 226)).resize((96, 96), Image.LANCZOS), 0.3).save(tiles_dir / f"{theme}_deco.png")
+    return tiles_dir / f"{theme}_ground.png"
 
 
 def _cells(raw, cols, rows):
@@ -424,7 +452,7 @@ def process(raw, name, clear_corner=True):
     if name.endswith("_sol"):
         process_groundvar(raw).save(ASSETS / rel)
         return ASSETS / rel
-    if name in {n for n, _ in POOLS.values()}:
+    if name in POOL_NAMES.values():
         theme = rel.split("/")[1].split("_")[0]
         a, b = process_pools(raw)
         a.save(tiles_dir / f"{theme}_pool1.png")
@@ -437,21 +465,7 @@ def process(raw, name, clear_corner=True):
         exit_.save(tiles_dir / f"{theme}_gate_exit.png")
         return tiles_dir / f"{theme}_gate_entry.png"
     if name.startswith("tiles_"):
-        out = ASSETS / rel
-        out.parent.mkdir(parents=True, exist_ok=True)
-        process_tiles(raw, size).save(out)
-        return out
-    img = crop_to_content(chroma_key(raw), clear_corner)
-    packed = repack_grid(img, *GRIDS[name], size) if name in GRIDS else None
-    if name in GRIDS and packed is None:
-        print(f"  ⚠  {name} : grille {GRIDS[name][0]}x{GRIDS[name][1]} non détectée, image simplement redimensionnée")
-    img = packed if packed is not None else img.resize(size, Image.LANCZOS)
-    # Pixels semi-transparents résiduels : tout ou rien, pour un rendu pixel art propre
-    img.putalpha(img.getchannel("A").point(lambda a: 255 if a > 110 else 0))
-    out = ASSETS / rel
-    out.parent.mkdir(parents=True, exist_ok=True)
-    img.save(out)
-    return out
+        return process_tiles(raw, name[len("tiles_"):])
 
 
 def import_folder(folder, clear_corner=True):
@@ -478,8 +492,7 @@ def import_folder(folder, clear_corner=True):
 
 
 def copy_prompt(name):
-    rel, size, prompt = CATALOG[name]
-    text = prompt + STYLE
+    text = full_prompt(name)
     try:
         import subprocess
         if sys.platform.startswith("win"):
@@ -499,7 +512,7 @@ def write_prompts_file():
              "Colle un prompt dans gemini.google.com, télécharge l'image et nomme-la `<nom>.png`,",
              "puis lance `python tools/gemini_assets.py --import <dossier>` (ou `tools/assets.bat`).", ""]
     for n, (rel, size, prompt) in CATALOG.items():
-        lines += [f"## {n}", f"Fichier : `assets/{rel}` — {size[0]}×{size[1]} px", "", "```", prompt + STYLE, "```", ""]
+        lines += [f"## {n}", f"Fichier : `assets/{rel}` — {size_label(size)}", "", "```", full_prompt(n), "```", ""]
     out = Path(__file__).resolve().parent / "PROMPTS_GEMINI.md"
     out.write_text("\n".join(lines), encoding="utf-8")
     print(f"  ✅ {out.relative_to(ROOT)}")
@@ -514,7 +527,7 @@ def generate(client, model, name, force=False):
     if out.exists() and not force:
         print(f"  ⏭  {name} existe déjà ({out.relative_to(ROOT)}) — --force pour régénérer")
         return
-    full = prompt + STYLE + f" Format final visé : {size[0]}x{size[1]} pixels."
+    full = full_prompt(name) + (f" Format final visé : {size[0]}x{size[1]} pixels." if size[0] else "")
     print(f"  🎨 {name} … ({model})")
     resp = client.models.generate_content(
         model=model, contents=full,
@@ -576,12 +589,12 @@ def main():
 
     if args.list or (not names and not args.prompts):
         for n, (rel, size, _) in CATALOG.items():
-            print(f"  {n:15s} {size[0]}x{size[1]:<4d} → assets/{rel}")
+            print(f"  {n:15s} {size_label(size):13s} → assets/{rel}")
         return
     if args.prompts:
         for n in names or CATALOG:
             rel, size, prompt = CATALOG[n]
-            print(f"=== {n}  ({size[0]}x{size[1]} → assets/{rel}) ===\n{prompt}{STYLE}\n")
+            print(f"=== {n}  ({size_label(size)} → assets/{rel}) ===\n{full_prompt(n)}\n")
         return
 
     key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")

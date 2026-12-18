@@ -7,96 +7,250 @@ puis lance `python tools/gemini_assets.py --import <dossier>` (ou `tools/assets.
 Fichier : `assets/enemies/goblin_walk.png` — 512×256 px
 
 ```
-Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, le personnage centré et de même taille dans chaque case. Ligne 1 : cycle de marche de 8 images vers le BAS (face caméra). Ligne 2 : cycle de marche vers le HAUT (de dos). Ligne 3 : cycle de marche vers la GAUCHE (profil). Ligne 4 : cycle de marche vers la DROITE (profil). Personnage : petit gobelin vert maigre aux grandes oreilles pointues, haillons bruns, dague rouillée à la main, air sournois. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, le personnage centré et de même taille dans chaque case. Ligne 1 : cycle de marche de 8 images vers le BAS (face caméra). Ligne 2 : cycle de marche vers le HAUT (de dos). Ligne 3 : cycle de marche vers la GAUCHE (profil). Ligne 4 : cycle de marche vers la DROITE (profil). Personnage : petit gobelin vert maigre aux grandes oreilles pointues, haillons bruns, dague rouillée à la main, air sournois. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
 ```
 
 ## troll_walk
 Fichier : `assets/enemies/troll_walk.png` — 512×256 px
 
 ```
-Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, le personnage centré et de même taille dans chaque case. Ligne 1 : cycle de marche de 8 images vers le BAS (face caméra). Ligne 2 : cycle de marche vers le HAUT (de dos). Ligne 3 : cycle de marche vers la GAUCHE (profil). Ligne 4 : cycle de marche vers la DROITE (profil). Personnage : énorme troll de pierre gris-brun, peau rocheuse avec mousse, défenses blanches, massue de pierre, démarche lourde. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, le personnage centré et de même taille dans chaque case. Ligne 1 : cycle de marche de 8 images vers le BAS (face caméra). Ligne 2 : cycle de marche vers le HAUT (de dos). Ligne 3 : cycle de marche vers la GAUCHE (profil). Ligne 4 : cycle de marche vers la DROITE (profil). Personnage : énorme troll de pierre gris-brun, peau rocheuse avec mousse, défenses blanches, massue de pierre, démarche lourde. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
 ```
 
 ## dragon_fly
 Fichier : `assets/enemies/dragon_fly.png` — 512×256 px
 
 ```
-Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, le personnage centré et de même taille dans chaque case. Ligne 1 : cycle de vol de 8 images vers le BAS (face caméra). Ligne 2 : cycle de vol vers le HAUT (de dos). Ligne 3 : cycle de vol vers la GAUCHE (profil). Ligne 4 : cycle de vol vers la DROITE (profil). Personnage : dragon rouge corrompu aux yeux rouge sang, grandes ailes membraneuses qui battent, vu de dessus. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, le personnage centré et de même taille dans chaque case. Ligne 1 : cycle de vol de 8 images vers le BAS (face caméra). Ligne 2 : cycle de vol vers le HAUT (de dos). Ligne 3 : cycle de vol vers la GAUCHE (profil). Ligne 4 : cycle de vol vers la DROITE (profil). Personnage : dragon rouge corrompu aux yeux rouge sang, grandes ailes membraneuses qui battent, vu de dessus. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
 ```
 
 ## ignaros
 Fichier : `assets/enemies/ignaros.png` — 512×256 px
 
 ```
-Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, le personnage centré et de même taille dans chaque case. Ligne 1 : cycle de vol de 8 images vers le BAS (face caméra). Ligne 2 : cycle de vol vers le HAUT (de dos). Ligne 3 : cycle de vol vers la GAUCHE (profil). Ligne 4 : cycle de vol vers la DROITE (profil). Personnage : Ignaros, dragon ancestral gigantesque, écailles cramoisies veinées de lave, cornes noires, aura de braises. Boss imposant. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, le personnage centré et de même taille dans chaque case. Ligne 1 : cycle de vol de 8 images vers le BAS (face caméra). Ligne 2 : cycle de vol vers le HAUT (de dos). Ligne 3 : cycle de vol vers la GAUCHE (profil). Ligne 4 : cycle de vol vers la DROITE (profil). Personnage : Ignaros, dragon ancestral gigantesque, écailles cramoisies veinées de lave, cornes noires, aura de braises. Boss imposant. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
 ```
 
 ## malkarath
 Fichier : `assets/enemies/malkarath.png` — 512×256 px
 
 ```
-Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, le personnage centré et de même taille dans chaque case. Ligne 1 : cycle de marche de 8 images vers le BAS (face caméra). Ligne 2 : cycle de marche vers le HAUT (de dos). Ligne 3 : cycle de marche vers la GAUCHE (profil). Ligne 4 : cycle de marche vers la DROITE (profil). Personnage : Mal'Karath, sorcier banni en robe violet sombre à capuche, yeux magenta luisants, bâton surmonté d'un cristal noir pulsant, aura violette. Boss final. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, le personnage centré et de même taille dans chaque case. Ligne 1 : cycle de marche de 8 images vers le BAS (face caméra). Ligne 2 : cycle de marche vers le HAUT (de dos). Ligne 3 : cycle de marche vers la GAUCHE (profil). Ligne 4 : cycle de marche vers la DROITE (profil). Personnage : Mal'Karath, sorcier banni en robe violet sombre à capuche, yeux magenta luisants, bâton surmonté d'un cristal noir pulsant, aura violette. Boss final. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
 ```
 
 ## tower_archer
-Fichier : `assets/towers/archer.png` — 144×48 px
+Fichier : `assets/towers/archer.png` — 288×128 px
 
 ```
-Trois icônes côte à côte de même taille (niveau 1, 2, 3) d'une tour d'archers en bois vue de dessus, de plus en plus grande et ornée (bannière verte, toit pointu au niveau 3). Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+Trois icônes côte à côte de même taille (niveau 1, 2, 3) d'une tour d'archers en bois vue de trois-quarts, posée au sol, de plus en plus grande et ornée (bannière verte, toit pointu au niveau 3). Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
 ```
 
 ## tower_druide
-Fichier : `assets/towers/druide.png` — 144×48 px
+Fichier : `assets/towers/druide.png` — 288×128 px
 
 ```
-Trois icônes côte à côte (niveau 1, 2, 3) d'un sanctuaire druidique vue de dessus : cercle de pierres moussues et arbre sacré lumineux vert, de plus en plus majestueux. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+Trois icônes côte à côte (niveau 1, 2, 3) d'un sanctuaire druidique vue de trois-quarts, posée au sol : cercle de pierres moussues et arbre sacré lumineux vert, de plus en plus majestueux. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
 ```
 
 ## tower_mage
-Fichier : `assets/towers/mage.png` — 144×48 px
+Fichier : `assets/towers/mage.png` — 288×128 px
 
 ```
-Trois icônes côte à côte (niveau 1, 2, 3) d'une tour de mage en pierre blanche vue de dessus, orbe violet flottant au sommet, runes lumineuses. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+Trois icônes côte à côte (niveau 1, 2, 3) d'une tour de mage en pierre blanche vue de trois-quarts, posée au sol, orbe violet flottant au sommet, runes lumineuses. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
 ```
 
 ## tower_cannon
-Fichier : `assets/towers/cannon.png` — 144×48 px
+Fichier : `assets/towers/cannon.png` — 288×128 px
 
 ```
-Trois icônes côte à côte (niveau 1, 2, 3) d'une tour à canon en pierre grise vue de dessus, canon de bronze puis double canon au niveau 3. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+Trois icônes côte à côte (niveau 1, 2, 3) d'une tour à canon en pierre grise vue de trois-quarts, posée au sol, canon de bronze puis double canon au niveau 3. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
 ```
 
 ## tower_caserne
-Fichier : `assets/towers/caserne.png` — 144×48 px
+Fichier : `assets/towers/caserne.png` — 288×128 px
 
 ```
-Trois icônes côte à côte (niveau 1, 2, 3) d'une caserne fortifiée vue de dessus, créneaux, porte en bois, étendard bleu et or du royaume. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+Trois icônes côte à côte (niveau 1, 2, 3) d'une caserne fortifiée vue de trois-quarts, posée au sol, créneaux, porte en bois, étendard bleu et or du royaume. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
 ```
 
 ## soldier
 Fichier : `assets/units/soldier_walk.png` — 512×256 px
 
 ```
-Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, le personnage centré et de même taille dans chaque case. Ligne 1 : cycle de marche de 8 images vers le BAS (face caméra). Ligne 2 : cycle de marche vers le HAUT (de dos). Ligne 3 : cycle de marche vers la GAUCHE (profil). Ligne 4 : cycle de marche vers la DROITE (profil). Personnage : soldat de la Garde du Roi, armure bleue et or, bouclier rond, épée courte. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, le personnage centré et de même taille dans chaque case. Ligne 1 : cycle de marche de 8 images vers le BAS (face caméra). Ligne 2 : cycle de marche vers le HAUT (de dos). Ligne 3 : cycle de marche vers la GAUCHE (profil). Ligne 4 : cycle de marche vers la DROITE (profil). Personnage : soldat de la Garde du Roi, armure bleue et or, bouclier rond, épée courte. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
 ```
 
 ## tiles_forest
-Fichier : `assets/tiles/forest.png` — 192×48 px
+Fichier : `assets/tiles/forest_ground.png` — taille libre
 
 ```
-Quatre tuiles carrées sans bordure côte à côte, raccordables : herbe, chemin de terre, arbre, eau. Thème forêt luxuriante. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+Quatre carrés côte à côte, chacun rempli entièrement d'une seule texture unie, sans bord ni virage (le jeu dessine lui-même les angles) : herbe verte luxuriante ; chemin de terre battue ; un arbre feuillu posé sur ce sol ; eau d'étang claire. Thème : carte du niveau 1-2.  Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## forest_road
+Fichier : `assets/tiles/forest_road.png` — 576×96 px
+
+```
+Planche de 3 colonnes × 2 lignes de tuiles carrées, le chemin occupe le centre de chaque tuile sur 40 % de sa largeur et touche les bords en leur milieu : ligne 1 : horizontal (gauche-droite), vertical (haut-bas), virage haut→droite ; ligne 2 : virage haut→gauche, virage bas→droite, virage bas→gauche. Chemin : chemin de terre battue bordé d'herbe ; autour : herbe verte luxuriante. Thème : carte du niveau 1-2.  Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## forest_sol
+Fichier : `assets/tiles/forest_groundvar.png` — 816×204 px
+
+```
+Planche de 2 × 2 carrés du même sol (herbe verte luxuriante), raccordables, chacun avec quelques détails discrets et dispersés : fleurs, cailloux, souche, champignons. Thème : carte du niveau 1-2.  Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## forest_eau
+Fichier : `assets/tiles/forest_pool1.png` — taille libre
+
+```
+Deux carrés côte à côte, entourés de sol (herbe verte luxuriante) : à gauche un étang aux berges herbeuses, à droite un ruisseau vertical. Thème : carte du niveau 1-2.  Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## forest_portes
+Fichier : `assets/tiles/forest_gate_entry.png` — taille libre
+
+```
+Deux sprites côte à côte : à gauche une arche de pierres runiques envahie de racines avec un vortex vert (portail d'entrée des ennemis), à droite une porte fortifiée en pierre grise avec tourelles et bannières bleues (sortie, le royaume à défendre). Thème : carte du niveau 1-2. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
 ```
 
 ## tiles_desert
-Fichier : `assets/tiles/desert.png` — 192×48 px
+Fichier : `assets/tiles/desert_ground.png` — taille libre
 
 ```
-Quatre tuiles carrées sans bordure côte à côte, raccordables : sable doré, chemin de terre ocre, rocher de grès, oasis d'eau turquoise. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+Quatre carrés côte à côte, chacun rempli entièrement d'une seule texture unie, sans bord ni virage (le jeu dessine lui-même les angles) : sable doré ondulé ; piste de terre ocre dans le sable ; un rocher de grès posé sur ce sol ; eau turquoise d'oasis. Thème : carte du niveau 3.  Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## desert_road
+Fichier : `assets/tiles/desert_road.png` — 576×96 px
+
+```
+Planche de 3 colonnes × 2 lignes de tuiles carrées, le chemin occupe le centre de chaque tuile sur 40 % de sa largeur et touche les bords en leur milieu : ligne 1 : horizontal (gauche-droite), vertical (haut-bas), virage haut→droite ; ligne 2 : virage haut→gauche, virage bas→droite, virage bas→gauche. Chemin : piste de terre ocre dans le sable ; autour : sable doré ondulé. Thème : carte du niveau 3.  Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## desert_sol
+Fichier : `assets/tiles/desert_groundvar.png` — 816×204 px
+
+```
+Planche de 2 × 2 carrés du même sol (sable doré ondulé), raccordables, chacun avec quelques détails discrets et dispersés : ossements, ruines de colonnes, cactus, buissons secs. Thème : carte du niveau 3.  Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## desert_eau
+Fichier : `assets/tiles/desert_pool1.png` — taille libre
+
+```
+Deux carrés côte à côte, entourés de sol (sable doré ondulé) : à gauche une oasis entourée de palmiers, à droite un oued vertical. Thème : carte du niveau 3.  Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## desert_portes
+Fichier : `assets/tiles/desert_gate_entry.png` — taille libre
+
+```
+Deux sprites côte à côte : à gauche un portail de grès gravé de hiéroglyphes avec un vortex doré (portail d'entrée des ennemis), à droite une porte fortifiée en grès avec tourelles et bannières bleues (sortie, le royaume à défendre). Thème : carte du niveau 3. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## tiles_swamp
+Fichier : `assets/tiles/swamp_ground.png` — taille libre
+
+```
+Quatre carrés côte à côte, chacun rempli entièrement d'une seule texture unie, sans bord ni virage (le jeu dessine lui-même les angles) : boue et herbes de marais sombres ; chemin de planches et de terre détrempée ; un arbre mort tordu couvert de mousse posé sur ce sol ; eau de marais verdâtre. Thème : carte du niveau 4.  Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## swamp_road
+Fichier : `assets/tiles/swamp_road.png` — 576×96 px
+
+```
+Planche de 3 colonnes × 2 lignes de tuiles carrées, le chemin occupe le centre de chaque tuile sur 40 % de sa largeur et touche les bords en leur milieu : ligne 1 : horizontal (gauche-droite), vertical (haut-bas), virage haut→droite ; ligne 2 : virage haut→gauche, virage bas→droite, virage bas→gauche. Chemin : chemin de planches et de terre détrempée ; autour : boue et herbes de marais sombres. Thème : carte du niveau 4.  Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## swamp_sol
+Fichier : `assets/tiles/swamp_groundvar.png` — 816×204 px
+
+```
+Planche de 2 × 2 carrés du même sol (boue et herbes de marais sombres), raccordables, chacun avec quelques détails discrets et dispersés : nénuphars fanés, champignons phosphorescents, souches pourries, ossements. Thème : carte du niveau 4.  Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## swamp_eau
+Fichier : `assets/tiles/swamp_pool1.png` — taille libre
+
+```
+Deux carrés côte à côte, entourés de sol (boue et herbes de marais sombres) : à gauche une mare boueuse aux roseaux, à droite un bras de marais vertical. Thème : carte du niveau 4.  Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## swamp_portes
+Fichier : `assets/tiles/swamp_gate_entry.png` — taille libre
+
+```
+Deux sprites côte à côte : à gauche une arche de racines noires suintantes avec un vortex vert poison (portail d'entrée des ennemis), à droite une porte de bois et de pierre moussue avec tourelles et bannières bleues (sortie, le royaume à défendre). Thème : carte du niveau 4. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## tiles_fortress
+Fichier : `assets/tiles/fortress_ground.png` — taille libre
+
+```
+Quatre carrés côte à côte, chacun rempli entièrement d'une seule texture unie, sans bord ni virage (le jeu dessine lui-même les angles) : dalles de pierre grise d'une cour de forteresse ; route pavée de gros pavés gris ; un tas de gravats et de boulets posé sur ce sol ; eau sombre de douves. Thème : carte du niveau 5.  Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## fortress_road
+Fichier : `assets/tiles/fortress_road.png` — 576×96 px
+
+```
+Planche de 3 colonnes × 2 lignes de tuiles carrées, le chemin occupe le centre de chaque tuile sur 40 % de sa largeur et touche les bords en leur milieu : ligne 1 : horizontal (gauche-droite), vertical (haut-bas), virage haut→droite ; ligne 2 : virage haut→gauche, virage bas→droite, virage bas→gauche. Chemin : route pavée de gros pavés gris ; autour : dalles de pierre grise d'une cour de forteresse. Thème : carte du niveau 5.  Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## fortress_sol
+Fichier : `assets/tiles/fortress_groundvar.png` — 816×204 px
+
+```
+Planche de 2 × 2 carrés du même sol (dalles de pierre grise d'une cour de forteresse), raccordables, chacun avec quelques détails discrets et dispersés : dalles fissurées, boulets de canon, armes brisées, débris de remparts. Thème : carte du niveau 5.  Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## fortress_eau
+Fichier : `assets/tiles/fortress_pool1.png` — taille libre
+
+```
+Deux carrés côte à côte, entourés de sol (dalles de pierre grise d'une cour de forteresse) : à gauche un bassin de douves aux bords maçonnés, à droite une rigole d'eau verticale. Thème : carte du niveau 5.  Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## fortress_portes
+Fichier : `assets/tiles/fortress_gate_entry.png` — taille libre
+
+```
+Deux sprites côte à côte : à gauche une brèche dans un rempart effondré avec un vortex violet (portail d'entrée des ennemis), à droite la grande porte de la forteresse royale avec herse, tourelles et bannières bleues (sortie, le royaume à défendre). Thème : carte du niveau 5. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
 ```
 
 ## tiles_volcano
-Fichier : `assets/tiles/volcano.png` — 192×48 px
+Fichier : `assets/tiles/volcano_ground.png` — taille libre
 
 ```
-Quatre tuiles carrées sans bordure côte à côte, raccordables : roche volcanique sombre, chemin de basalte, rocher rouge, lave en fusion. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+Quatre carrés côte à côte, chacun rempli entièrement d'une seule texture unie, sans bord ni virage (le jeu dessine lui-même les angles) : roche volcanique sombre et fissurée ; chemin pavé de basalte avec ; un arbre mort calciné posé sur ce sol ; lave en fusion. Thème : carte du niveau 6.  Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## volcano_road
+Fichier : `assets/tiles/volcano_road.png` — 576×96 px
+
+```
+Planche de 3 colonnes × 2 lignes de tuiles carrées, le chemin occupe le centre de chaque tuile sur 40 % de sa largeur et touche les bords en leur milieu : ligne 1 : horizontal (gauche-droite), vertical (haut-bas), virage haut→droite ; ligne 2 : virage haut→gauche, virage bas→droite, virage bas→gauche. Chemin : chemin pavé de basalte avec bordures ; autour : roche volcanique sombre et fissurée. Thème : carte du niveau 6.  Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## volcano_sol
+Fichier : `assets/tiles/volcano_groundvar.png` — 816×204 px
+
+```
+Planche de 2 × 2 carrés du même sol (roche volcanique sombre et fissurée), raccordables, chacun avec quelques détails discrets et dispersés : fissures de lave, crânes, ruines, souche calcinée. Thème : carte du niveau 6.  Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## volcano_lave
+Fichier : `assets/tiles/volcano_pool1.png` — taille libre
+
+```
+Deux carrés côte à côte, entourés de sol (roche volcanique sombre et fissurée) : à gauche un cratère rocheux rempli de lave, à droite une crevasse de magma verticale. Thème : carte du niveau 6.  Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## volcano_portes
+Fichier : `assets/tiles/volcano_gate_entry.png` — taille libre
+
+```
+Deux sprites côte à côte : à gauche une arche de basalte ornée de crânes avec un vortex de lave (portail d'entrée des ennemis), à droite une porte fortifiée en pierre grise avec tourelles et bannières bleues (sortie, le royaume à défendre). Thème : carte du niveau 6. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
 ```

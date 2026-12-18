@@ -220,6 +220,8 @@ public class GameMap {
         return switch (lvl) {
             case 1, 2 -> "forest";
             case 3    -> "desert";
+            case 4    -> "swamp";
+            case 5    -> "fortress";
             case 6    -> "volcano";
             default   -> null;
         };
