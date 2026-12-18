@@ -24,7 +24,8 @@ import com.siegeofaldoria.entities.Enemy;
 public class WaveManager {
 
     private final Game        game;
-    private final List<int[]> path;
+    private final List<List<int[]>> paths;
+    private int spawnCount = 0;
 
     private int  currentWave      = 0;
     private static final int TOTAL_WAVES = 10;
@@ -47,7 +48,7 @@ public class WaveManager {
 
     public WaveManager(Game game) {
         this.game = game;
-        this.path = game.getGameMap().getPath();
+        this.paths = game.getGameMap().getPaths();
     }
 
     // ── Update ─────────────────────────────────────────────────────────────
@@ -70,7 +71,12 @@ public class WaveManager {
     }
 
     private void spawnEnemy(SpawnEntry entry) {
-        List<int[]> p = new ArrayList<>(path);
+        // Plusieurs entrées / une fourche : les ennemis alternent entre les chemins
+        // (boss et dragons prennent toujours la route principale, la plus longue)
+        boolean main = isBossType(entry.type) || entry.type.equals("dragon");
+        // les ennemis au sol alternent entre les routes
+        int route = main || paths.size() < 2 ? 0 : spawnCount++ % 2;
+        List<int[]> p = new ArrayList<>(paths.get(route));
         Enemy e = switch (entry.type) {
             case "goblin"    -> new Goblin(p, entry.boost);
             case "slim"      -> new Slim(p, entry.boost);

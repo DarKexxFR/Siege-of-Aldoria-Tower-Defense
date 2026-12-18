@@ -351,6 +351,56 @@ def _band(cell, axis):
     return (on[0], on[-1]) if on else (int(n * .3), int(n * .7))
 
 
+def _clean_margins(cell, axis):
+    """Tuile droite : si un des deux côtés du chemin est « sale » (bout d'un autre chemin, encoche d'herbe…),
+    on le remplace par le miroir du côté propre, pour éviter l'effet « fermeture éclair » case après case."""
+    from PIL import ImageOps
+    a, b = _band(cell, axis)
+    w, h = cell.size
+    n = h if axis == 0 else w
+    px = cell.convert("RGB").load()
+
+    def roughness(lo, hi):
+        # variation de couleur le long du chemin, dans la marge [lo, hi)
+        if hi - lo < 2:
+            return 0
+        tot = 0
+        for i in range(lo, hi):
+            line = [px[j, i] if axis == 0 else px[i, j] for j in range(0, (w if axis == 0 else h), 6)]
+            m = [sum(p[k] for p in line) / len(line) for k in range(3)]
+            tot += sum(sum(abs(p[k] - m[k]) for k in range(3)) for p in line) / len(line)
+        return tot / (hi - lo)
+
+    r1, r2 = roughness(0, a), roughness(b + 1, n)
+    if max(r1, r2) < 1.35 * min(r1, r2) or min(a, n - b - 1) < 4:
+        return cell
+    flipped = ImageOps.flip(cell) if axis == 0 else ImageOps.mirror(cell)
+    out = cell.copy()
+    mid = (a + b) // 2
+    if r1 > r2:   # côté haut/gauche sale → on y recopie le bas/droite en miroir
+        box = (0, 0, w, mid) if axis == 0 else (0, 0, mid, h)
+    else:
+        box = (0, mid, w, h) if axis == 0 else (mid, 0, w, h)
+    out.paste(flipped.crop(box), box[:2])
+    return out
+
+
+def _tileable_axis(img, axis):
+    """Raccord sans couture dans le sens du chemin uniquement (0 : horizontal, 1 : vertical)."""
+    from PIL import Image, ImageChops
+    w, h = img.size
+    shifted = ImageChops.offset(img, w // 2 if axis == 0 else 0, h // 2 if axis == 1 else 0)
+    mask = Image.new("L", (w, h))
+    mp = mask.load()
+    n = w if axis == 0 else h
+    for y in range(h):
+        for x in range(w):
+            t = (x if axis == 0 else y) / (n - 1)
+            m = max(0.0, min(1.0, (1 - abs(2 * t - 1)) * 3.0))
+            mp[x, y] = int(255 * m * m * (3 - 2 * m))
+    return Image.composite(img, shifted, mask)
+
+
 def process_road(raw):
     """3×2 tuiles de chemin → 6 cases de 96 px, recadrées au centre (le chemin y fait ~70 % de la case).
     Les tuiles droites sont recalées sur la largeur réelle de leur chemin pour se raccorder aux virages."""
@@ -360,12 +410,15 @@ def process_road(raw):
         w, h = c.size
         box = [int(w * 0.21), int(h * 0.21), int(w * 0.79), int(h * 0.79)]
         if i in (0, 1):
+            c = _clean_margins(c, 0 if i == 0 else 1)
             a, b = _band(c, 0 if i == 0 else 1)
             half = (b - a) / 0.64 / 2
             mid = (a + b) / 2
             if i == 0: box[1], box[3] = int(max(0, mid - half)), int(min(h, mid + half))
             else:      box[0], box[2] = int(max(0, mid - half)), int(min(w, mid + half))
         tile = c.crop(tuple(box)).resize((96, 96), Image.LANCZOS)
+        if i in (0, 1):
+            tile = _tileable_axis(tile, 0 if i == 0 else 1)
         if i >= 2:
             tile = _orient_corner(tile, {2: "NE", 3: "NW", 4: "SE", 5: "SW"}[i])
         out.paste(tile, (i * 96, 0))
@@ -421,9 +474,9 @@ def process_pools(raw):
     from PIL import Image
     a, b = _cells(raw.convert("RGBA"), 2, 1)
     w, h = a.size
-    crater = _fade(a.crop((int(w * .08), int(h * .1), int(w * .92), int(h * .92))).resize((160, 156), Image.LANCZOS), 0.35)
+    crater = _fade(a.crop((int(w * .08), int(h * .1), int(w * .92), int(h * .92))).resize((160, 156), Image.LANCZOS), 0.22)
     w, h = b.size
-    crev = _fade(b.crop((int(w * .2), int(h * .12), int(w * .86), int(h * .88))).resize((132, 160), Image.LANCZOS), 0.35)
+    crev = _fade(b.crop((int(w * .2), int(h * .12), int(w * .86), int(h * .88))).resize((132, 160), Image.LANCZOS), 0.22)
     return crater, crev
 
 

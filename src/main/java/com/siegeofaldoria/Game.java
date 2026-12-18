@@ -384,7 +384,7 @@ public class Game implements Runnable {
         if (!gameMap.isBuildable(col, row)) return false;
         for (Tower t : towers) if (t.getCol() == col && t.getRow() == row) return false;
         gold -= cost;
-        if (tower instanceof Caserne c) c.setPath(gameMap.getPath());
+        if (tower instanceof Caserne c) c.setPath(gameMap.getAllPathTiles());
         towers.add(tower);
         gameMap.setOccupied(col, row, true);
         return true;

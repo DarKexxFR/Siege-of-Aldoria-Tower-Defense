@@ -14,7 +14,8 @@ import java.util.List;
 public class GameMap {
 
     private final Tile[][]    grid;
-    private final List<int[]> path;
+    private final List<List<int[]>> paths;
+    private final List<int[]> path; // chemin principal (paths.get(0))
 
     private static final Color C_GRASS  = new Color(86, 130, 58);
     private static final Color C_GRASS2 = new Color(96, 145, 64);
@@ -34,11 +35,40 @@ public class GameMap {
     public GameMap(int level) {
         this.level = level;
         grid = new Tile[Game.MAP_ROWS][Game.MAP_COLS];
-        path = buildPath(level);
+        paths = buildPaths(level);
+        path = paths.get(0);
         initGrid(level);
     }
 
     // ── Path definitions ───────────────────────────────────────────────────
+    /** Tous les chemins du niveau : le principal, plus une entrée ou un raccourci secondaire. */
+    private List<List<int[]>> buildPaths(int lvl) {
+        List<int[]> a = buildPath(lvl);
+        List<List<int[]>> out = new ArrayList<>();
+        out.add(a);
+        if (lvl == 3) {
+            // Double entrée : une seconde colonne descend du nord et rejoint la route en (7,3)
+            List<int[]> b = new ArrayList<>();
+            for (int r = 0; r <= 2; r++) b.add(new int[]{7, r});
+            b.addAll(from(a, 7, 3));
+            out.add(b);
+        } else if (lvl == 6) {
+            // Fourche : un raccourci par la ligne 3 coupe le haut de la boucle nord puis rejoint la route
+            List<int[]> b = new ArrayList<>(upTo(a, 13, 3));
+            for (int c = 14; c <= 16; c++) b.add(new int[]{c, 3});
+            b.addAll(from(a, 17, 3));
+            out.add(b);
+        }
+        return out;
+    }
+
+    private static int indexOf(List<int[]> p, int c, int r) {
+        for (int i = 0; i < p.size(); i++) if (p.get(i)[0] == c && p.get(i)[1] == r) return i;
+        throw new IllegalStateException("case absente du chemin : " + c + "," + r);
+    }
+    private static List<int[]> from(List<int[]> p, int c, int r) { return p.subList(indexOf(p, c, r), p.size()); }
+    private static List<int[]> upTo(List<int[]> p, int c, int r) { return p.subList(0, indexOf(p, c, r) + 1); }
+
     private List<int[]> buildPath(int lvl) {
         return switch (lvl) {
             case 2  -> buildPathLevel2();
@@ -148,20 +178,24 @@ public class GameMap {
             for (int c = 0; c < Game.MAP_COLS; c++)
                 grid[r][c] = new Tile(TileType.GRASS);
 
-        for (int[] wp : path)
-            grid[wp[1]][wp[0]] = new Tile(TileType.PATH);
+        for (List<int[]> p : paths)
+            for (int[] wp : p)
+                grid[wp[1]][wp[0]] = new Tile(TileType.PATH);
 
         int[][] stones;
         int[][] waters;
 
         switch (lvl) {
             case 2 -> {
-                stones = new int[][]{{2,4},{3,9},{8,4},{9,9},{14,5},{15,8},{18,2},{18,10},{1,12}};
-                waters = new int[][]{{0,9},{0,10},{1,9},{8,6},{9,6},{15,12},{16,13},{4,5},{5,5}};
+                // Bosquets de 2-3 arbres ; un étang et des arbres dans chacun des deux U du chemin
+                stones = new int[][]{{1,3},{2,3},{1,2},{3,10},{4,10},{9,9},{10,9},{9,10},{15,5},{15,6},{16,8},
+                                     {18,1},{19,1},{1,12}};
+                waters = new int[][]{{0,9},{0,10},{1,9},{9,4},{10,4},{9,5},{10,5},{15,13},{16,13},
+                                     {3,5},{4,5}};
             }
             case 3 -> {
                 stones = new int[][]{{1,7},{2,7},{5,5},{6,8},{8,6},{13,5},{14,8},{18,5},{19,7}};
-                waters = new int[][]{{0,2},{0,3},{1,2},{1,3},{17,12},{18,12},{19,12},{5,11},{6,12}};
+                waters = new int[][]{{0,2},{0,3},{1,2},{1,3},{17,12},{18,12},{19,12},{5,11},{6,11}};
             }
             case 4 -> {
                 stones = new int[][]{{1,5},{2,5},{6,5},{7,5},{13,5},{14,5},{1,11},{2,11},{17,8}};
@@ -169,15 +203,16 @@ public class GameMap {
             }
             case 5 -> {
                 stones = new int[][]{{2,3},{2,9},{6,4},{7,9},{11,4},{12,8},{15,5},{16,8},{1,12}};
-                waters = new int[][]{{0,3},{0,4},{1,4},{7,6},{8,6},{11,7},{16,6},{17,11},{18,12}};
+                waters = new int[][]{{0,3},{0,4},{1,4},{7,6},{8,6},{11,7},{16,6},{17,11},{18,11}};
             }
             case 6 -> {
                 stones = new int[][]{{1,7},{2,7},{5,1},{6,1},{10,6},{11,6},{15,4},{16,4},{1,9}};
                 waters = new int[][]{{0,2},{5,8},{6,8},{10,3},{11,3},{14,8},{15,8},{18,11},{19,11}};
             }
             default -> { // level 1
-                stones = new int[][]{{1,5},{2,5},{3,8},{7,3},{8,10},{12,4},{13,9},{17,5},{18,8}};
-                waters = new int[][]{{0,8},{0,9},{1,8},{1,9},{18,1},{19,1},{18,2},{6,11},{7,12}};
+                // Arbres groupés en bosquets plutôt qu'isolés
+                stones = new int[][]{{1,5},{2,5},{1,4},{7,3},{8,3},{12,8},{13,8},{12,9},{17,5},{18,5},{18,6}};
+                waters = new int[][]{{0,8},{0,9},{1,8},{1,9},{18,1},{19,1},{18,2},{6,11},{7,11},{6,12},{7,12}};
             }
         }
 
@@ -352,11 +387,34 @@ public class GameMap {
         for (int r = 0; r < Game.MAP_ROWS; r++)
             for (int c = 0; c < Game.MAP_COLS; c++) {
                 if (grid[r][c].getType() != TileType.PATH) continue;
-                int i = roadIndex(c, r);
-                g.drawImage(road, c * ts, r * ts, (c + 1) * ts, (r + 1) * ts, i * cell, 0, (i + 1) * cell, cell, null);
+                boolean n = same(c, r - 1, TileType.PATH), so = same(c, r + 1, TileType.PATH);
+                boolean w = same(c - 1, r, TileType.PATH), e = same(c + 1, r, TileType.PATH);
+                int arms = (n ? 1 : 0) + (so ? 1 : 0) + (w ? 1 : 0) + (e ? 1 : 0);
+                if (arms >= 3) {
+                    // Embranchement : la droite de l'axe principal, puis le bras perpendiculaire par-dessus
+                    boolean vertical = n && so;
+                    drawRoad(g, road, vertical ? 1 : 0, c, r, null);
+                    int a = (int) (ts * 0.12), b = ts - 2 * a, h = ts / 2;
+                    if (vertical) {
+                        if (w) drawRoad(g, road, 0, c, r, new Rectangle(c * ts, r * ts + a, h + 4, b));
+                        if (e) drawRoad(g, road, 0, c, r, new Rectangle(c * ts + h - 4, r * ts + a, h + 4, b));
+                    } else {
+                        if (n) drawRoad(g, road, 1, c, r, new Rectangle(c * ts + a, r * ts, b, h + 4));
+                        if (so) drawRoad(g, road, 1, c, r, new Rectangle(c * ts + a, r * ts + h - 4, b, h + 4));
+                    }
+                    continue;
+                }
+                drawRoad(g, road, roadIndex(c, r), c, r, null);
             }
         g.dispose();
         return layer;
+    }
+
+    private static void drawRoad(Graphics2D g, java.awt.image.BufferedImage road, int i, int c, int r, Rectangle clip) {
+        int ts = Game.TILE_SIZE, cell = road.getHeight();
+        g.setClip(clip);
+        g.drawImage(road, c * ts, r * ts, (c + 1) * ts, (r + 1) * ts, i * cell, 0, (i + 1) * cell, cell, null);
+        g.setClip(null);
     }
 
     /** Bassins (étang, oasis, cratère…) : un sprite par groupe de cases d'eau, à la place des flaques arrondies. */
@@ -374,7 +432,7 @@ public class GameMap {
                     int[] t = q.poll();
                     c0 = Math.min(c0, t[0]); c1 = Math.max(c1, t[0]);
                     r0 = Math.min(r0, t[1]); r1 = Math.max(r1, t[1]);
-                    for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                    for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}}) {
                         int nc = t[0] + d[0], nr = t[1] + d[1];
                         if (nc < 0 || nr < 0 || nc >= Game.MAP_COLS || nr >= Game.MAP_ROWS) continue;
                         if (seen[nr][nc] || grid[nr][nc].getType() != TileType.WATER) continue;
@@ -425,8 +483,13 @@ public class GameMap {
         int nv = gvar == null ? 0 : gvar.getWidth() / vs;
         int[] gv = gvar == null ? null : gvar.getRGB(0, 0, gvar.getWidth(), vs, null, 0, gvar.getWidth());
         int[] dst = new int[W * H];
+        List<int[]> gates = gateCenters();
         for (int y = 0; y < H; y++)
             for (int x = 0; x < W; x++) {
+                // Pas de ruines ni de fissures collées aux portes
+                double gd = Double.MAX_VALUE;
+                for (int[] gc : gates) gd = Math.min(gd, Math.hypot(x - gc[0], y - gc[1]));
+                double nearGate = smooth(40, 90, gd);
                 int a = t[(y % th) * tw + (x % tw)];
                 int b = t[(x % th) * tw + (tw - 1 - (y % tw))];
                 double k = smooth(-0.25, 0.25, vnoise(x / 85.0 + level * 3.1, y / 85.0));
@@ -435,7 +498,7 @@ public class GameMap {
                 int bl = (int) ((a & 255) * (1 - k) + (b & 255) * k);
                 // Légères variations de teinte à grande échelle
                 for (int v = 0; v < nv; v++) {
-                    double kv = smooth(0.42, 0.62, vnoise(x / 70.0 + 13.7 * v + level, y / 70.0 + 5.3 * v));
+                    double kv = nearGate * smooth(0.25, 0.80, vnoise(x / 70.0 + 13.7 * v + level, y / 70.0 + 5.3 * v));
                     if (kv <= 0) continue;
                     int c = gv[(y % vs) * gvar.getWidth() + v * vs + (x % vs)];
                     r  = (int) (r  * (1 - kv) + (c >> 16 & 255) * kv);
@@ -600,6 +663,36 @@ public class GameMap {
         if (cache == null) cache = renderStatic();
         g2.drawImage(cache, 0, 0, null);
         drawAnimatedWater(g2);
+        if (showGateLabels)
+            for (GateLabel l : gateLabels) drawPlaque(g2, l.px(), l.ly(), l.color(), l.label());
+    }
+
+    /** Plaques « Entrée » / « Sortie » : affichées seulement pendant la préparation. */
+    public void setShowGateLabels(boolean show) { showGateLabels = show; }
+
+    private record GateLabel(int px, int ly, Color color, String label) {}
+    private final List<GateLabel> gateLabels = new ArrayList<>();
+    private boolean showGateLabels = true;
+
+    /** Centres (px) des portes, pour garder leurs abords dégagés. */
+    private List<int[]> gateCenters() {
+        int ts = Game.TILE_SIZE;
+        List<int[]> out = new ArrayList<>();
+        for (List<int[]> p : paths) out.add(new int[]{p.get(0)[0] * ts + ts / 2, p.get(0)[1] * ts + ts / 2});
+        out.add(new int[]{path.get(path.size() - 1)[0] * ts + ts / 2, path.get(path.size() - 1)[1] * ts + ts / 2});
+        return out;
+    }
+
+    private static java.awt.image.BufferedImage tint(java.awt.image.BufferedImage src, double kr, double kg, double kb) {
+        int w = src.getWidth(), h = src.getHeight();
+        java.awt.image.BufferedImage out = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        int[] px = src.getRGB(0, 0, w, h, null, 0, w);
+        for (int i = 0; i < px.length; i++) {
+            int v = px[i];
+            px[i] = (v & 0xff000000) | clamp((v >> 16 & 255) * kr) << 16 | clamp((v >> 8 & 255) * kg) << 8 | clamp((v & 255) * kb);
+        }
+        out.setRGB(0, 0, w, h, px, 0, w);
+        return out;
     }
 
     private java.awt.image.BufferedImage renderStatic() {
@@ -614,7 +707,17 @@ public class GameMap {
         List<java.awt.image.BufferedImage> decos = new ArrayList<>();
         List<java.awt.image.BufferedImage> decals = optTile(tileThemeFor(level) + "_groundvar") != null
                 ? new ArrayList<>() : loadVariants(level, "decal", 1);
-        if (tiles != null) { decos.add(tiles[2]); decos.addAll(loadVariants(level, "deco", 2)); }
+        if (tiles != null) {
+            List<java.awt.image.BufferedImage> base = new ArrayList<>();
+            base.add(tiles[2]);
+            base.addAll(loadVariants(level, "deco", 2));
+            // Chaque décor existe en trois teintes (normale, plus sombre, plus chaude) pour varier les bosquets
+            for (java.awt.image.BufferedImage d : base) {
+                decos.add(d);
+                decos.add(tint(d, 0.82, 0.88, 0.80));
+                decos.add(tint(d, 1.08, 1.03, 0.88));
+            }
+        }
         g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         if (tiles != null) renderTextured(g2, img, tiles);
 
@@ -635,15 +738,16 @@ public class GameMap {
                             if (rnd.nextBoolean()) g2.drawImage(d, px + dx, py + dy, null);
                             else g2.drawImage(d, px + dx + d.getWidth(), py + dy, -d.getWidth(), d.getHeight(), null);
                         }
-                        g2.setColor(new Color(0, 0, 0, 14));
-                        g2.drawRect(px, py, ts - 1, ts - 1);
                     } else if (tile.getType() == TileType.STONE) {
                         java.awt.image.BufferedImage d = decos.get(rnd.nextInt(decos.size()));
                         boolean flip = rnd.nextBoolean();
+                        // Taille variable (85-115 %), pied posé en bas de la case, léger décalage
+                        int sz = (int) ((ts + 4) * (0.85 + 0.3 * rnd.nextDouble()));
+                        int dx = px + ts / 2 - sz / 2 + rnd.nextInt(7) - 3, dy = py + ts - sz;
                         g2.setColor(new Color(0, 0, 0, 45));
-                        g2.fillOval(px + 6, py + ts - 14, ts - 12, 10);
-                        if (flip) g2.drawImage(d, px + ts + 2, py - 4, -(ts + 4), ts + 4, null);
-                        else      g2.drawImage(d, px - 2, py - 4, ts + 4, ts + 4, null);
+                        g2.fillOval(px + ts / 2 - sz * 2 / 5, py + ts - 12, sz * 4 / 5, 10);
+                        if (flip) g2.drawImage(d, dx + sz, dy, -sz, sz, null);
+                        else      g2.drawImage(d, dx, dy, sz, sz, null);
                     }
                     continue;
                 }
@@ -714,13 +818,15 @@ public class GameMap {
         }
 
         // Entrée / sortie du chemin
-        if (!path.isEmpty()) {
-            int[] start = path.get(0), end = path.get(path.size() - 1);
-            int[] next = path.size() > 1 ? path.get(1) : start;
-            int[] prev = path.size() > 1 ? path.get(path.size() - 2) : end;
-            drawGate(g2, start[0] * ts, start[1] * ts, next[1] == start[1], new Color(170, 40, 40), "Entree");
-            drawGate(g2, end[0] * ts, end[1] * ts, prev[1] == end[1], new Color(50, 90, 190), "Sortie");
+        gateLabels.clear();
+        java.util.Set<String> starts = new java.util.HashSet<>();
+        for (List<int[]> p : paths) {
+            int[] start = p.get(0), next = p.size() > 1 ? p.get(1) : start;
+            if (starts.add(start[0] + "," + start[1]))
+                drawGate(g2, start[0] * ts, start[1] * ts, next[1] == start[1], new Color(170, 40, 40), "Entrée");
         }
+        int[] end = path.get(path.size() - 1), prev = path.size() > 1 ? path.get(path.size() - 2) : end;
+        drawGate(g2, end[0] * ts, end[1] * ts, prev[1] == end[1], new Color(50, 90, 190), "Sortie");
         g2.dispose();
         return img;
     }
@@ -734,12 +840,14 @@ public class GameMap {
             // Sprite de porte posé sur la case, pied aligné sur le bas de la case
             int ts = Game.TILE_SIZE, W = Game.MAP_COLS * ts;
             int h = (int) (ts * 1.45), w = h * spr.getWidth() / spr.getHeight();
-            int x = Math.max(-w / 4, Math.min(W - w * 3 / 4, px + ts / 2 - w / 2));
-            int y = py + ts + 4 - h;
+            // Entièrement dans l'écran : la tour du bord n'est plus coupée
+            int x = Math.max(0, Math.min(W - w, px + ts / 2 - w / 2));
+            int y = Math.max(-4, py + ts + 4 - h);
             g2.setColor(new Color(0, 0, 0, 70));
             g2.fillOval(x + 4, py + ts - 8, w - 8, 12);
             g2.drawImage(spr, x, y, w, h, null);
-            drawPlaque(g2, px, py + ts + 6 + 13 > Game.MAP_ROWS * ts ? y - 16 : py + ts + 6, c, label);
+            int ly = py + ts + 6 + 13 > Game.MAP_ROWS * ts ? y - 16 : py + ts + 6;
+            gateLabels.add(new GateLabel(px, ly < 2 ? y + h + 2 : ly, c, label));
             return;
         }
         int ts = Game.TILE_SIZE, tw = 18, th = 22;
@@ -767,19 +875,9 @@ public class GameMap {
         g2.setColor(c);
         g2.fillPolygon(new int[]{fx, fx + 11, fx + 8, fx + 11, fx}, new int[]{fy - 12, fy - 12, fy - 9, fy - 6, fy - 6}, 5);
 
-        // Plaque lisible, côté intérieur de la carte
-        g2.setFont(new Font("SansSerif", Font.BOLD, 9));
-        FontMetrics fm = g2.getFontMetrics();
-        int w = fm.stringWidth(label) + 8;
-        int lx = Math.max(2, Math.min(Game.MAP_COLS * ts - w - 2, px + ts / 2 - w / 2));
+        // Plaque lisible, côté intérieur de la carte (dessinée à part, seulement en préparation)
         int ly = py - 30 >= 0 ? (horizontalPath ? ay - 30 : py - 16) : py + ts + 14;
-        ly = Math.max(2, ly);
-        g2.setColor(new Color(20, 15, 10, 200));
-        g2.fillRoundRect(lx, ly, w, 13, 6, 6);
-        g2.setColor(c.brighter());
-        g2.drawRoundRect(lx, ly, w, 13, 6, 6);
-        g2.setColor(Color.WHITE);
-        g2.drawString(label, lx + 4, ly + 10);
+        gateLabels.add(new GateLabel(px, ly, c, label));
     }
 
     private void drawPlaque(Graphics2D g2, int px, int ly, Color c, String label) {
@@ -861,4 +959,14 @@ public class GameMap {
     }
 
     public List<int[]> getPath() { return path; }
+
+    /** Tous les chemins (le premier est le principal). */
+    public List<List<int[]>> getPaths() { return paths; }
+
+    /** Toutes les cases de chemin, tous chemins confondus (pour la caserne). */
+    public List<int[]> getAllPathTiles() {
+        List<int[]> out = new ArrayList<>();
+        for (List<int[]> p : paths) out.addAll(p);
+        return out;
+    }
 }

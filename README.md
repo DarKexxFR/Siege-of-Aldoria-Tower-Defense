@@ -114,7 +114,10 @@ Appuyez sur `[X]` pendant une vague pour cycler entre les vitesses :
 | 5 | Forteresse | Difficile+ | 310 |
 | 6 | Mont du Dragon | Expert (boss) | 350 |
 
-Chaque niveau a son propre décor. Terminer un niveau avec 2 ou 3 étoiles donne +25 / +50 or au départ du suivant.
+Chaque niveau a son propre décor. Le Désert Brûlant a **deux entrées** (ouest et nord, qui se rejoignent) et le
+Mont du Dragon une **fourche** : les ennemis au sol alternent entre les deux routes, boss et dragons gardent la route
+principale. Les plaques « Entrée » / « Sortie » ne s'affichent qu'entre les vagues.
+Terminer un niveau avec 2 ou 3 étoiles donne +25 / +50 or au départ du suivant.
 Étoiles : 3 ★ avec 15 vies ou plus, 2 ★ avec 8 vies ou plus, 1 ★ sinon.
 
 ## 💾 Sauvegarde
@@ -151,10 +154,12 @@ Les cartes (forêt : niveaux 1-2, désert : 3, marais `swamp` : 4, forteresse `f
 - `<thème>_ground/_path/_deco/_water.png` : textures de base (sol, chemin, décor, eau), import de `tiles_<thème>`
   (4 carrés) — à faire en premier pour un nouveau thème ;
 - `<thème>_road.png` : chemin auto-raccordé (horizontal, vertical, 4 virages), import de `<thème>_road` (planche 3 × 2) ;
-- `<thème>_groundvar.png` : 4 variantes de sol posées par taches, import de `<thème>_sol` (planche 2 × 2) ;
+- `<thème>_groundvar.png` : variantes de sol carrées posées par taches (planche horizontale, côté = hauteur),
+  import de `<thème>_sol` (planche 2 × 2) ;
 - `<thème>_pool1/2.png` : bassins (étang, oasis, cratère de lave…), import de `<thème>_eau` (`volcano_lave` pour le volcan) ;
 - `<thème>_gate_entry/exit.png` : portail d'entrée et porte du royaume, import de `<thème>_portes` (fond magenta).
-Le script recadre les tuiles, recale la largeur du chemin et retourne un virage mal orienté par Gemini.
+Le script recadre les tuiles, recale la largeur du chemin, nettoie les bords des droites (touffes en dents de scie)
+et retourne un virage mal orienté par Gemini. Les embranchements en T sont composés à partir des deux droites.
 
 ## 🔧 Prérequis
 

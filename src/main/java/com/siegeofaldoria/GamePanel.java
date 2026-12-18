@@ -79,6 +79,8 @@ public class GamePanel extends JPanel {
         bufferG.setRenderingHint(RenderingHints.KEY_ANTIALIASING,     RenderingHints.VALUE_ANTIALIAS_ON);
         bufferG.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
+        GameState st = game.getState();
+        game.getGameMap().setShowGateLabels(st == GameState.PREP || st == GameState.WAVE_COMPLETE);
         game.getGameMap().draw(bufferG);
         drawTowers(bufferG);
         drawAlliedUnits(bufferG);
