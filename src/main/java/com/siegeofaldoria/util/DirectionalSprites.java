@@ -16,7 +16,8 @@ public final class DirectionalSprites {
     private DirectionalSprites() {}
 
     public static Animation.Frames[] load(String path, int cols, int displayH) {
-        if (CACHE.containsKey(path)) return CACHE.get(path);
+        String key = path + "@" + cols + "x" + displayH;
+        if (CACHE.containsKey(key)) return CACHE.get(key);
         Animation.Frames[] out = null;
         BufferedImage sheet = SpriteManager.load(path);
         if (sheet != null) {
@@ -29,7 +30,7 @@ public final class DirectionalSprites {
                 out[row] = new Animation.Frames(frames, w, h);
             }
         }
-        CACHE.put(path, out);
+        CACHE.put(key, out);
         return out;
     }
 

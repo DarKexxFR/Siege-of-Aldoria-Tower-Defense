@@ -146,7 +146,9 @@ public class GamePanel extends JPanel {
     }
 
     private void drawEnemies(Graphics2D g2) {
-        for (Enemy e : game.getEnemies()) e.draw(g2);
+        // Terrestres d'abord, volants ensuite (ils passent au-dessus)
+        for (Enemy e : game.getEnemies()) if (!e.isFlying()) e.draw(g2);
+        for (Enemy e : game.getEnemies()) if (e.isFlying())  e.draw(g2);
     }
 
     private void drawAlliedUnits(Graphics2D g2) {
