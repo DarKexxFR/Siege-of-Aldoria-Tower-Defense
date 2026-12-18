@@ -142,7 +142,11 @@ public class GamePanel extends JPanel {
     }
 
     private void drawTowers(Graphics2D g2) {
-        for (Tower t : game.getTowers()) t.draw(g2);
+        { // de haut en bas : une tour haute recouvre correctement celle de la rangée du dessus
+            java.util.List<Tower> ts = new java.util.ArrayList<>(game.getTowers());
+            ts.sort(java.util.Comparator.comparingInt(Tower::getRow));
+            for (Tower t : ts) t.draw(g2);
+        }
     }
 
     private void drawEnemies(Graphics2D g2) {

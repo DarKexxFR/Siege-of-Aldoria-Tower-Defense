@@ -143,8 +143,10 @@ python tools/gemini_assets.py goblin_walk troll_walk
 ```
 
 Les planches de marche font 8 colonnes × 4 lignes (bas, haut, gauche, droite). Le jeu charge automatiquement
-`goblin_walk.png`, `troll_walk.png`, `dragon_fly.png` et `ignaros.png` (en plus de l'Orc et du Slime) ; les autres fichiers sont prêts pour une
-intégration future.
+`goblin_walk.png`, `troll_walk.png`, `dragon_fly.png`, `ignaros.png` et `malkarath.png` (en plus de l'Orc et du Slime).
+Les tours utilisent une planche 3 × 1 (niveaux 1, 2, 3) en vue de trois-quarts : `towers/archer.png`, `mage.png`,
+`cannon.png`, `caserne.png`, `druide.png` (une tour sans image garde son dessin vectoriel). Le sprite du niveau 1 sert
+aussi d'icône dans la boutique.
 
 ## 🔧 Prérequis
 

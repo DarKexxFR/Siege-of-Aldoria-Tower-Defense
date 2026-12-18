@@ -34,6 +34,12 @@ public class MalKarath extends com.siegeofaldoria.entities.Enemy {
         armor       = 0.10;
         color       = new Color(70, 20, 100);
         size        = 44;
+        com.siegeofaldoria.util.Animation.Frames[] fr =
+            com.siegeofaldoria.util.DirectionalSprites.load("/assets/enemies/malkarath.png", 8, 64);
+        if (fr != null) {
+            spriteW = fr[0].w(); spriteH = fr[0].h();
+            dirAnims = com.siegeofaldoria.util.DirectionalSprites.animations(fr, 8.0);
+        }
     }
 
     @Override
@@ -74,6 +80,12 @@ public class MalKarath extends com.siegeofaldoria.entities.Enemy {
         g2.setColor(new Color(140, 40, 200, 50));
         g2.fillOval(cx - ar, cy - ar, ar * 2, ar * 2);
 
+        if (dirAnims != null) {
+            super.draw(g2); // sprite + anneau de ralentissement (pas de barre : boss)
+            drawShield(g2, cx, cy, Math.max(r, spriteH / 2));
+            return;
+        }
+
         // Robe
         g2.setColor(new Color(0, 0, 0, 70));
         g2.fillOval(cx - r + 3, cy - r + 5, size, size);
@@ -99,15 +111,19 @@ public class MalKarath extends com.siegeofaldoria.entities.Enemy {
         g2.drawPolygon(new int[]{cx + r + 2, cx + r - 4, cx + r + 2, cx + r + 8},
                        new int[]{cy - r - 12, cy - r - 4, cy - r + 4, cy - r - 4}, 4);
 
-        // Bouclier
-        if (shieldLeft > 0) {
-            g2.setColor(new Color(150, 150, 255, 90));
-            g2.fillOval(cx - r - 6, cy - r - 6, size + 12, size + 12);
-            g2.setColor(new Color(200, 200, 255, 200));
-            g2.setStroke(new BasicStroke(2f));
-            g2.drawOval(cx - r - 6, cy - r - 6, size + 12, size + 12);
-        }
+        drawShield(g2, cx, cy, r);
         drawSlowRing(g2);
+    }
+
+    private void drawShield(Graphics2D g2, int cx, int cy, int r) {
+        if (shieldLeft <= 0) return;
+        int R = r + 6;
+        g2.setColor(new Color(150, 150, 255, 90));
+        g2.fillOval(cx - R, cy - R, R * 2, R * 2);
+        g2.setColor(new Color(200, 200, 255, 200));
+        g2.setStroke(new BasicStroke(2f));
+        g2.drawOval(cx - R, cy - R, R * 2, R * 2);
+        g2.setStroke(new BasicStroke(1f));
     }
 
     public boolean isShielded() { return shieldLeft > 0; }

@@ -4,7 +4,10 @@ import com.siegeofaldoria.Game;
 import com.siegeofaldoria.entities.Projectile.ProjectileType;
 
 import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Base class for all towers.
@@ -125,12 +128,64 @@ public abstract class Tower {
         projectiles.add(p);
     }
 
+    // ── Sprites (optionnels) ───────────────────────────────────────────────
+    /** Planche 3×1 (niveaux 1, 2, 3), p. ex. /assets/towers/archer.png ; absente → dessin vectoriel. */
+    protected String spritePath = null;
+    private static final Map<String, BufferedImage[]> SPRITES = new HashMap<>();
+
+    private static BufferedImage[] loadSprites(String path) {
+        return SPRITES.computeIfAbsent(path, p -> {
+            try (var in = Tower.class.getResourceAsStream(p)) {
+                if (in == null) return new BufferedImage[0];
+                BufferedImage sheet = javax.imageio.ImageIO.read(in);
+                int w = sheet.getWidth() / 3;
+                BufferedImage[] f = new BufferedImage[3];
+                for (int i = 0; i < 3; i++) f[i] = sheet.getSubimage(i * w, 0, w, sheet.getHeight());
+                return f;
+            } catch (Exception e) {
+                return new BufferedImage[0];
+            }
+        });
+    }
+
+    /** Sprite d'un niveau (1-3) pour les icônes de l'interface, ou null. */
+    public static BufferedImage spriteFor(String path, int level) {
+        BufferedImage[] f = loadSprites(path);
+        return f.length < 3 ? null : f[Math.max(1, Math.min(level, 3)) - 1];
+    }
+
+    /** Dessine le sprite du niveau courant ; false si aucun sprite n'est disponible. */
+    protected boolean hasSprite() { return spritePath != null && loadSprites(spritePath).length >= 3; }
+
+    protected boolean drawSprite(Graphics2D g2, int px, int py, int ts) {
+        if (spritePath == null) return false;
+        BufferedImage[] f = loadSprites(spritePath);
+        if (f.length < 3) return false;
+        BufferedImage img = f[Math.min(level, 3) - 1];
+        int dw = ts + 10;
+        int dh = dw * img.getHeight() / img.getWidth();
+        int dx = px + (ts - dw) / 2;
+        int dy = py + ts - 1 - dh + (recoil > 0 ? 1 : 0);
+        g2.setColor(new Color(0, 0, 0, 60));
+        g2.fillOval(px + 5, py + ts - 12, ts - 10, 10);
+        Object prev = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        g2.drawImage(img, dx, dy, dw, dh, null);
+        if (prev != null) g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, prev);
+        return true;
+    }
+
     // ── Draw ───────────────────────────────────────────────────────────────
     public void draw(Graphics2D g2) {
         int px = col * Game.TILE_SIZE;
         int py = row * Game.TILE_SIZE;
         int ts = Game.TILE_SIZE;
 
+        if (!drawSprite(g2, px, py, ts)) drawBody(g2, px, py, ts);
+        drawOverlay(g2, px, py, ts);
+    }
+
+    private void drawBody(Graphics2D g2, int px, int py, int ts) {
         // Base platform
         g2.setColor(new Color(100, 80, 50));
         g2.fillRoundRect(px + 4, py + 4, ts - 8, ts - 8, 8, 8);
@@ -148,7 +203,9 @@ public abstract class Tower {
         g2.setColor(baseColor.darker());
         g2.setStroke(new BasicStroke(1.5f));
         g2.drawRoundRect(px + 8, py + 8, ts - 16, ts - 16, 6, 6);
+    }
 
+    private void drawOverlay(Graphics2D g2, int px, int py, int ts) {
         // Level pips
         for (int i = 0; i < level - 1; i++) {
             g2.setColor(Color.YELLOW);

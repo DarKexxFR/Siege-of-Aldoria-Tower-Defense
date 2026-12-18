@@ -40,7 +40,7 @@ RAW = Path(__file__).resolve().parent / "raw"
 DEFAULT_MODEL = os.environ.get("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image")
 
 STYLE = (
-    "Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée (3/4), "
+    "Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), "
     "contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. "
     "FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, "
     "sans texte, sans cadre, sans quadrillage visible."
@@ -72,20 +72,20 @@ CATALOG = {
     "malkarath": ("enemies/malkarath.png", (512, 256),
         WALK_SHEET + "Personnage : Mal'Karath, sorcier banni en robe violet sombre à capuche, yeux magenta luisants, "
         "bâton surmonté d'un cristal noir pulsant, aura violette. Boss final. "),
-    "tower_archer": ("towers/archer.png", (144, 48),
-        "Trois icônes côte à côte de même taille (niveau 1, 2, 3) d'une tour d'archers en bois vue de dessus, "
+    "tower_archer": ("towers/archer.png", (288, 128),
+        "Trois icônes côte à côte de même taille (niveau 1, 2, 3) d'une tour d'archers en bois vue de trois-quarts, posée au sol, "
         "de plus en plus grande et ornée (bannière verte, toit pointu au niveau 3). "),
-    "tower_druide": ("towers/druide.png", (144, 48),
-        "Trois icônes côte à côte (niveau 1, 2, 3) d'un sanctuaire druidique vue de dessus : cercle de pierres moussues "
+    "tower_druide": ("towers/druide.png", (288, 128),
+        "Trois icônes côte à côte (niveau 1, 2, 3) d'un sanctuaire druidique vue de trois-quarts, posée au sol : cercle de pierres moussues "
         "et arbre sacré lumineux vert, de plus en plus majestueux. "),
-    "tower_mage": ("towers/mage.png", (144, 48),
-        "Trois icônes côte à côte (niveau 1, 2, 3) d'une tour de mage en pierre blanche vue de dessus, "
+    "tower_mage": ("towers/mage.png", (288, 128),
+        "Trois icônes côte à côte (niveau 1, 2, 3) d'une tour de mage en pierre blanche vue de trois-quarts, posée au sol, "
         "orbe violet flottant au sommet, runes lumineuses. "),
-    "tower_cannon": ("towers/cannon.png", (144, 48),
-        "Trois icônes côte à côte (niveau 1, 2, 3) d'une tour à canon en pierre grise vue de dessus, "
+    "tower_cannon": ("towers/cannon.png", (288, 128),
+        "Trois icônes côte à côte (niveau 1, 2, 3) d'une tour à canon en pierre grise vue de trois-quarts, posée au sol, "
         "canon de bronze puis double canon au niveau 3. "),
-    "tower_caserne": ("towers/caserne.png", (144, 48),
-        "Trois icônes côte à côte (niveau 1, 2, 3) d'une caserne fortifiée vue de dessus, créneaux, porte en bois, "
+    "tower_caserne": ("towers/caserne.png", (288, 128),
+        "Trois icônes côte à côte (niveau 1, 2, 3) d'une caserne fortifiée vue de trois-quarts, posée au sol, créneaux, porte en bois, "
         "étendard bleu et or du royaume. "),
     "soldier": ("units/soldier_walk.png", (512, 256),
         WALK_SHEET + "Personnage : soldat de la Garde du Roi, armure bleue et or, bouclier rond, épée courte. "),

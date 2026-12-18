@@ -38,6 +38,7 @@ public class Caserne extends Tower {
     public Caserne(int col, int row) {
         super(col, row);
         name            = "Caserne";
+        spritePath      = "/assets/towers/caserne.png";
         cost            = 110;
         range           = 55;          // portée d'attaque des unités (affichage)
         damage          = 25;          // dégâts des unités
@@ -169,6 +170,11 @@ public class Caserne extends Tower {
         int py = row * Game.TILE_SIZE;
         int ts = Game.TILE_SIZE;
 
+        if (drawSprite(g2, px, py, ts)) {
+            drawPips(g2, px, py, ts);
+            return;
+        }
+
         // Socle
         g2.setColor(new Color(75, 55, 30));
         g2.fillRoundRect(px + 2, py + 2, ts - 4, ts - 4, 6, 6);
@@ -190,6 +196,10 @@ public class Caserne extends Tower {
         g2.setStroke(new BasicStroke(1.5f));
         g2.drawRoundRect(px + 2, py + 2, ts - 4, ts - 4, 6, 6);
 
+        drawPips(g2, px, py, ts);
+    }
+
+    private void drawPips(Graphics2D g2, int px, int py, int ts) {
         // Pips de niveau
         for (int i = 0; i < level - 1; i++) {
             g2.setColor(Color.YELLOW);

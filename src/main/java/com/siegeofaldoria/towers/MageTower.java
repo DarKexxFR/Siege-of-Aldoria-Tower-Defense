@@ -19,6 +19,7 @@ public class MageTower extends Tower {
     public MageTower(int col, int row) {
         super(col, row);
         name            = "Mage Tower";
+        spritePath      = "/assets/towers/mage.png";
         cost            = 100;
         range           = 160;
         damage          = 55;
@@ -46,6 +47,7 @@ public class MageTower extends Tower {
     @Override
     public void draw(Graphics2D g2) {
         super.draw(g2);
+        if (hasSprite()) return;
         int px = col * com.siegeofaldoria.Game.TILE_SIZE;
         int py = row * com.siegeofaldoria.Game.TILE_SIZE;
         int ts = com.siegeofaldoria.Game.TILE_SIZE;

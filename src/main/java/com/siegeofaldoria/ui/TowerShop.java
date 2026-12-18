@@ -5,6 +5,7 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.util.Map;
@@ -104,11 +105,21 @@ public class TowerShop implements MouseListener {
             g2.drawRoundRect(x + PADDING, y, w, ITEM_H, 8, 8);
         }
 
-        // Tower icon
-        g2.setColor(item.baseColor);
-        g2.fillRoundRect(x + PADDING + 6, y + 8, 30, 30, 6, 6);
-        g2.setColor(item.topColor);
-        g2.fillOval(x + PADDING + 11, y + 13, 20, 20);
+        // Tower icon (sprite du niveau 1 s'il existe, sinon pastille de couleur)
+        java.awt.image.BufferedImage icon =
+            com.siegeofaldoria.entities.Tower.spriteFor("/assets/towers/" + item.id + ".png", 1);
+        if (icon != null) {
+            int ih = 50, iw = ih * icon.getWidth() / icon.getHeight();
+            Object prev = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g2.drawImage(icon, x + PADDING + 21 - iw / 2, y + 2, iw, ih, null);
+            if (prev != null) g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, prev);
+        } else {
+            g2.setColor(item.baseColor);
+            g2.fillRoundRect(x + PADDING + 6, y + 8, 30, 30, 6, 6);
+            g2.setColor(item.topColor);
+            g2.fillOval(x + PADDING + 11, y + 13, 20, 20);
+        }
 
         // Hotkey badge
         g2.setColor(new Color(20, 16, 12));
