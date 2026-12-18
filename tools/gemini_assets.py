@@ -1,8 +1,17 @@
 #!/usr/bin/env python3
-"""
+r"""
 Génère les assets graphiques de Siege of Aldoria avec Gemini.
 
-Installation :
+━━ Avec l'abonnement Gemini (site / appli, sans clé API) — Windows ━━
+    pip install pillow
+    python tools\gemini_assets.py --copy goblin_walk      # copie le prompt dans le presse-papiers
+      → colle-le dans gemini.google.com, télécharge l'image,
+        renomme-la goblin_walk.png (ou .jpg/.webp) dans un dossier, ex. Téléchargements
+    python tools\gemini_assets.py --import "%USERPROFILE%\Downloads"
+      → détoure, recadre, redimensionne et place les images dans le jeu
+    (ou double-clic sur tools\assets.bat qui fait tout ça avec un menu)
+
+━━ Avec une clé API (optionnel) ━━
     pip install google-genai pillow
     export GEMINI_API_KEY="ta_cle"          # https://aistudio.google.com/apikey
 
@@ -31,7 +40,7 @@ RAW = Path(__file__).resolve().parent / "raw"
 DEFAULT_MODEL = os.environ.get("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image")
 
 STYLE = (
-    "Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée (3/4), "
+    "Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus légèrement inclinée (3/4), "
     "contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. "
     "FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, "
     "sans texte, sans cadre, sans quadrillage visible."
@@ -105,6 +114,83 @@ def chroma_key(img, tol=90):
     return img
 
 
+def crop_to_content(img, clear_corner=True):
+    """Efface le filigrane Gemini (coin bas-droit) puis recadre sur le contenu non transparent."""
+    if clear_corner:
+        w, h = img.size
+        cw, ch = int(w * 0.09), int(h * 0.09)
+        px = img.load()
+        for y in range(h - ch, h):
+            for x in range(w - cw, w):
+                px[x, y] = (0, 0, 0, 0)
+    box = img.getbbox()
+    return img.crop(box) if box else img
+
+
+def process(raw, name, clear_corner=True):
+    """Image brute → asset final transparent, à la taille exacte attendue par le jeu."""
+    from PIL import Image
+    rel, size, _ = CATALOG[name]
+    img = crop_to_content(chroma_key(raw), clear_corner).resize(size, Image.LANCZOS)
+    # Pixels semi-transparents résiduels : tout ou rien, pour un rendu pixel art propre
+    img.putalpha(img.getchannel("A").point(lambda a: 255 if a > 110 else 0))
+    out = ASSETS / rel
+    out.parent.mkdir(parents=True, exist_ok=True)
+    img.save(out)
+    return out
+
+
+def import_folder(folder, clear_corner=True):
+    from PIL import Image
+    folder = Path(folder).expanduser()
+    if not folder.is_dir():
+        sys.exit(f"Dossier introuvable : {folder}")
+    files = [f for f in folder.iterdir() if f.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp")]
+    done = 0
+    for name in CATALOG:
+        # le plus récent des fichiers dont le nom contient le nom de l'asset
+        matches = sorted((f for f in files if name in f.stem.lower()), key=lambda f: f.stat().st_mtime)
+        if not matches:
+            continue
+        src = matches[-1]
+        out = process(Image.open(src), name, clear_corner)
+        print(f"  ✅ {src.name} → {out.relative_to(ROOT)}")
+        done += 1
+    if not done:
+        print("  Aucune image trouvée. Renomme tes images avec le nom de l'asset, ex. goblin_walk.png")
+        print("  Noms possibles : " + ", ".join(CATALOG))
+    else:
+        print(f"\n{done} asset(s) importé(s). Reconstruis le jeu : build.bat (Windows) ou bash build.sh")
+
+
+def copy_prompt(name):
+    rel, size, prompt = CATALOG[name]
+    text = prompt + STYLE
+    try:
+        import subprocess
+        if sys.platform.startswith("win"):
+            subprocess.run("clip", input=text.encode("utf-16-le"), check=True, shell=True)
+        elif sys.platform == "darwin":
+            subprocess.run("pbcopy", input=text.encode(), check=True)
+        else:
+            subprocess.run(["xclip", "-selection", "clipboard"], input=text.encode(), check=True)
+        print(f"📋 Prompt « {name} » copié. Colle-le dans https://gemini.google.com (Ctrl+V)")
+        print(f"   Puis télécharge l'image et nomme-la {name}.png")
+    except Exception:
+        print(text)
+
+
+def write_prompts_file():
+    lines = ["# Prompts Gemini — Siege of Aldoria", "",
+             "Colle un prompt dans gemini.google.com, télécharge l'image et nomme-la `<nom>.png`,",
+             "puis lance `python tools/gemini_assets.py --import <dossier>` (ou `tools/assets.bat`).", ""]
+    for n, (rel, size, prompt) in CATALOG.items():
+        lines += [f"## {n}", f"Fichier : `assets/{rel}` — {size[0]}×{size[1]} px", "", "```", prompt + STYLE, "```", ""]
+    out = Path(__file__).resolve().parent / "PROMPTS_GEMINI.md"
+    out.write_text("\n".join(lines), encoding="utf-8")
+    print(f"  ✅ {out.relative_to(ROOT)}")
+
+
 def generate(client, model, name, force=False):
     from PIL import Image
     from google.genai import types
@@ -136,9 +222,7 @@ def generate(client, model, name, force=False):
     RAW.mkdir(parents=True, exist_ok=True)
     raw = Image.open(io.BytesIO(data))
     raw.save(RAW / f"{name}.png")
-    final = chroma_key(raw).resize(size, Image.NEAREST)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    final.save(out)
+    out = process(raw, name, clear_corner=False)
     print(f"  ✅ {name} → {out.relative_to(ROOT)}")
 
 
@@ -148,9 +232,28 @@ def main():
     ap.add_argument("--all", action="store_true", help="générer tous les assets")
     ap.add_argument("--list", action="store_true", help="lister les assets")
     ap.add_argument("--prompts", action="store_true", help="afficher les prompts sans appeler l'API")
+    ap.add_argument("--copy", metavar="NOM", help="copier le prompt d'un asset dans le presse-papiers")
+    ap.add_argument("--import", dest="import_dir", metavar="DOSSIER",
+                    help="importer les images téléchargées depuis Gemini (nommées comme l'asset)")
+    ap.add_argument("--keep-corner", action="store_true",
+                    help="ne pas effacer le coin bas-droit (filigrane Gemini) à l'import")
+    ap.add_argument("--write-prompts", action="store_true", help="écrire tools/PROMPTS_GEMINI.md")
     ap.add_argument("--force", action="store_true", help="écraser les fichiers existants")
     ap.add_argument("--model", default=DEFAULT_MODEL, help=f"modèle image (défaut : {DEFAULT_MODEL})")
     args = ap.parse_args()
+
+    if args.write_prompts:
+        return write_prompts_file()
+    if args.import_dir:
+        try:
+            import PIL  # noqa: F401
+        except ImportError:
+            sys.exit("Installe Pillow : pip install pillow")
+        return import_folder(args.import_dir, not args.keep_corner)
+    if args.copy:
+        if args.copy not in CATALOG:
+            sys.exit(f"Asset inconnu : {args.copy} — voir --list")
+        return copy_prompt(args.copy)
 
     names = list(CATALOG) if args.all else args.names
     unknown = [n for n in names if n not in CATALOG]

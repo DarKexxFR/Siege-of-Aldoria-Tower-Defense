@@ -13,6 +13,7 @@ run.bat
 
 ### Build from source
 ```bash
+build.bat              # Windows (double-clic)
 bash build.sh          # → SiegeOfAldoria.jar (utilise JAVA_HOME ou le JDK du PATH)
 bash build.sh --exe    # + application native via jpackage
 mvn package            # → target/SiegeOfAldoria.jar
@@ -123,21 +124,27 @@ La progression (niveaux débloqués, étoiles, records) et le réglage de la mus
 
 ## 🎨 Générer des assets avec Gemini
 
-`tools/gemini_assets.py` demande à Gemini les sprites du jeu (ennemis, tours, soldats, tuiles) avec des prompts
-calibrés sur le format attendu par le code, rend le fond transparent et place les fichiers dans `src/main/resources/assets/`.
+### Avec l'abonnement Gemini (Windows, sans clé API)
+1. Installer [Python](https://www.python.org/downloads/) (cocher « Add python.exe to PATH »).
+2. Double-cliquer sur **`tools\assets.bat`** :
+   - **1** copie le prompt d'un asset dans le presse-papiers → le coller dans [gemini.google.com](https://gemini.google.com) ;
+   - télécharger l'image et la renommer avec le nom de l'asset (ex. `goblin_walk.png`) ;
+   - **2** importe les images du dossier Téléchargements : fond magenta rendu transparent, filigrane Gemini effacé,
+     recadrage et mise à la taille exacte du jeu ;
+   - **4** reconstruit le jeu (`build.bat`, JDK 17+ requis).
 
+Tous les prompts sont aussi lisibles dans [`tools/PROMPTS_GEMINI.md`](tools/PROMPTS_GEMINI.md).
+
+### Avec une clé API (optionnel)
 ```bash
 pip install google-genai pillow
 export GEMINI_API_KEY="ta_cle"        # https://aistudio.google.com/apikey
-python tools/gemini_assets.py --list
 python tools/gemini_assets.py goblin_walk troll_walk
-bash build.sh
 ```
 
-Sans clé API : `python tools/gemini_assets.py --prompts` affiche les prompts à coller dans gemini.google.com.
-Les planches de marche font 8 colonnes × 4 lignes (bas, haut, gauche, droite). Aujourd'hui le jeu charge
-automatiquement `goblin_walk.png` et `troll_walk.png` (en plus de l'Orc et du Slime) ; les autres fichiers
-sont prêts pour une intégration future.
+Les planches de marche font 8 colonnes × 4 lignes (bas, haut, gauche, droite). Le jeu charge automatiquement
+`goblin_walk.png` et `troll_walk.png` (en plus de l'Orc et du Slime) ; les autres fichiers sont prêts pour une
+intégration future.
 
 ## 🔧 Prérequis
 
