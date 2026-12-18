@@ -215,6 +215,84 @@ public class GameMap {
 
     private java.awt.image.BufferedImage cache;
 
+    // ── Tuiles Gemini optionnelles : 4 cases (sol, chemin, décor, eau) ─────
+    private static String tileSheetFor(int lvl) {
+        return switch (lvl) {
+            case 1, 2 -> "/assets/tiles/forest.png";
+            case 3    -> "/assets/tiles/desert.png";
+            case 6    -> "/assets/tiles/volcano.png";
+            default   -> null;
+        };
+    }
+
+    /** [sol, chemin, décor, eau] ou null si la planche du niveau est absente. */
+    private static java.awt.image.BufferedImage[] loadTiles(int lvl) {
+        String p = tileSheetFor(lvl);
+        if (p == null) return null;
+        try (var in = GameMap.class.getResourceAsStream(p)) {
+            if (in == null) return null;
+            java.awt.image.BufferedImage sheet = javax.imageio.ImageIO.read(in);
+            int s = sheet.getHeight();
+            java.awt.image.BufferedImage[] t = new java.awt.image.BufferedImage[4];
+            for (int i = 0; i < 4; i++) t[i] = sheet.getSubimage(i * s, 0, s, s);
+            return t;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * Dessine une case de chemin ou d'eau qui se raccorde à ses voisines du même type :
+     * bras vers chaque voisine, angles arrondis aux virages, bord ombré côté herbe.
+     */
+    private void drawJoined(Graphics2D g2, java.awt.image.BufferedImage tex, int c, int r,
+                            int px, int py, int ts, int m, int rad, TileType type,
+                            Color edge, Color shine) {
+        boolean n = same(c, r - 1, type), so = same(c, r + 1, type);
+        boolean w = same(c - 1, r, type), e = same(c + 1, r, type);
+        int o = 6; // les bras dépassent de la case : leur contour est coupé par le clip
+        java.awt.geom.Area a = new java.awt.geom.Area(
+            new java.awt.geom.RoundRectangle2D.Double(px + m, py + m, ts - 2 * m, ts - 2 * m, rad * 2, rad * 2));
+        if (n)  a.add(new java.awt.geom.Area(new java.awt.Rectangle(px + m, py - o, ts - 2 * m, ts / 2 + o)));
+        if (so) a.add(new java.awt.geom.Area(new java.awt.Rectangle(px + m, py + ts / 2, ts - 2 * m, ts / 2 + o)));
+        if (w)  a.add(new java.awt.geom.Area(new java.awt.Rectangle(px - o, py + m, ts / 2 + o, ts - 2 * m)));
+        if (e)  a.add(new java.awt.geom.Area(new java.awt.Rectangle(px + ts / 2, py + m, ts / 2 + o, ts - 2 * m)));
+        // Coins intérieurs des zones larges (étang 2×2…)
+        int h = ts / 2;
+        if (n && w && same(c - 1, r - 1, type))  a.add(new java.awt.geom.Area(new java.awt.Rectangle(px - o, py - o, h + o, h + o)));
+        if (n && e && same(c + 1, r - 1, type))  a.add(new java.awt.geom.Area(new java.awt.Rectangle(px + h, py - o, h + o, h + o)));
+        if (so && w && same(c - 1, r + 1, type)) a.add(new java.awt.geom.Area(new java.awt.Rectangle(px - o, py + h, h + o, h + o)));
+        if (so && e && same(c + 1, r + 1, type)) a.add(new java.awt.geom.Area(new java.awt.Rectangle(px + h, py + h, h + o, h + o)));
+
+        Shape oldClip = g2.getClip();
+        g2.clipRect(px, py, ts, ts);
+        g2.setPaint(new TexturePaint(tex, new java.awt.Rectangle(0, 0, ts * 2, ts * 2)));
+        g2.fill(a);
+        Stroke oldStroke = g2.getStroke();
+        g2.setColor(edge);
+        g2.setStroke(new BasicStroke(3f));
+        g2.draw(a);
+        if (shine != null) {
+            g2.setColor(shine);
+            g2.setStroke(new BasicStroke(1f));
+            java.awt.geom.AffineTransform at = java.awt.geom.AffineTransform.getTranslateInstance(0, 2);
+            g2.draw(at.createTransformedShape(a));
+        }
+        g2.setStroke(oldStroke);
+        g2.setClip(oldClip);
+    }
+
+    private boolean same(int c, int r, TileType type) {
+        if (c < 0 || c >= Game.MAP_COLS || r < 0 || r >= Game.MAP_ROWS) return type == TileType.PATH; // le chemin sort de la carte
+        return grid[r][c].getType() == type;
+    }
+
+    /** Remplit une case avec une texture raccordable, ancrée sur la carte (une répétition = 2 cases). */
+    private static void fillTexture(Graphics2D g2, java.awt.image.BufferedImage tex, int px, int py, int ts) {
+        g2.setPaint(new TexturePaint(tex, new java.awt.Rectangle(0, 0, ts * 2, ts * 2)));
+        g2.fillRect(px, py, ts, ts);
+    }
+
     public void draw(Graphics2D g2) {
         if (cache == null) cache = renderStatic();
         g2.drawImage(cache, 0, 0, null);
@@ -229,6 +307,8 @@ public class GameMap {
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         Theme th = themeFor(level);
         java.util.Random rnd = new java.util.Random(level * 7919L);
+        java.awt.image.BufferedImage[] tiles = loadTiles(level);
+        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
 
         for (int r = 0; r < Game.MAP_ROWS; r++) {
             for (int c = 0; c < Game.MAP_COLS; c++) {
@@ -236,6 +316,31 @@ public class GameMap {
                 Tile tile = grid[r][c];
                 boolean checker = (r + c) % 2 == 0;
                 Color ground = checker ? th.ground1() : th.ground2();
+
+                if (tiles != null) {
+                    switch (tile.getType()) {
+                        case GRASS -> {
+                            fillTexture(g2, tiles[0], px, py, ts);
+                            g2.setColor(new Color(0, 0, 0, 14));
+                            g2.drawRect(px, py, ts - 1, ts - 1);
+                        }
+                        case PATH -> {
+                            fillTexture(g2, tiles[0], px, py, ts);
+                            drawJoined(g2, tiles[1], c, r, px, py, ts, 8, 14, TileType.PATH,
+                                       new Color(70, 45, 20, 120), null);
+                        }
+                        case STONE -> {
+                            fillTexture(g2, tiles[0], px, py, ts);
+                            g2.drawImage(tiles[2], px - 2, py - 4, ts + 4, ts + 4, null);
+                        }
+                        case WATER -> {
+                            fillTexture(g2, tiles[0], px, py, ts);
+                            drawJoined(g2, tiles[3], c, r, px, py, ts, 4, 16, TileType.WATER,
+                                       new Color(105, 80, 45, 220), new Color(220, 240, 255, 90));
+                        }
+                    }
+                    continue;
+                }
 
                 switch (tile.getType()) {
                     case GRASS -> {

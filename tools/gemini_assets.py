@@ -89,14 +89,14 @@ CATALOG = {
         "étendard bleu et or du royaume. "),
     "soldier": ("units/soldier_walk.png", (512, 256),
         WALK_SHEET + "Personnage : soldat de la Garde du Roi, armure bleue et or, bouclier rond, épée courte. "),
-    "tiles_forest": ("tiles/forest.png", (192, 48),
-        "Quatre tuiles carrées sans bordure côte à côte, raccordables : herbe, chemin de terre, arbre, eau. "
+    "tiles_forest": ("tiles/forest.png", (384, 96),
+        "Quatre carrés côte à côte, chacun rempli entièrement d'une texture unie sans bord ni virage (le jeu dessine lui-même les angles), pas de fond magenta : herbe, chemin de terre, arbre, eau. "
         "Thème forêt luxuriante. "),
-    "tiles_desert": ("tiles/desert.png", (192, 48),
-        "Quatre tuiles carrées sans bordure côte à côte, raccordables : sable doré, chemin de terre ocre, "
+    "tiles_desert": ("tiles/desert.png", (384, 96),
+        "Quatre carrés côte à côte, chacun rempli entièrement d'une texture unie sans bord ni virage (le jeu dessine lui-même les angles), pas de fond magenta : sable doré, chemin de terre ocre, "
         "rocher de grès, oasis d'eau turquoise. "),
-    "tiles_volcano": ("tiles/volcano.png", (192, 48),
-        "Quatre tuiles carrées sans bordure côte à côte, raccordables : roche volcanique sombre, chemin de basalte, "
+    "tiles_volcano": ("tiles/volcano.png", (384, 96),
+        "Quatre carrés côte à côte, chacun rempli entièrement d'une texture unie sans bord ni virage (le jeu dessine lui-même les angles), pas de fond magenta : roche volcanique sombre, chemin de basalte, "
         "rocher rouge, lave en fusion. "),
 }
 
@@ -220,10 +220,59 @@ def repack_grid(img, cols, rows, size):
     return out
 
 
+def _tileable(img):
+    """Rend une texture raccordable : les bords reprennent le centre de l'image décalée d'une demi-taille."""
+    from PIL import Image, ImageChops
+    w, h = img.size
+    shifted = ImageChops.offset(img, w // 2, h // 2)
+    mask = Image.new("L", (w, h))
+    mp = mask.load()
+    for y in range(h):
+        wy = 1 - abs(2 * y / (h - 1) - 1)
+        for x in range(w):
+            m = min(1 - abs(2 * x / (w - 1) - 1), wy) * 2.5
+            m = max(0.0, min(1.0, m))
+            mp[x, y] = int(255 * m * m * (3 - 2 * m))
+    return Image.composite(img, shifted, mask)
+
+
+def process_tiles(raw, size):
+    """Planche de 4 tuiles (sol, chemin, décor, eau) → 4 cases carrées ; sol, chemin et eau raccordables."""
+    from PIL import Image
+    raw = raw.convert("RGBA").resize((1024, 256), Image.LANCZOS)
+    cell = size[1]
+    out = Image.new("RGBA", size, (0, 0, 0, 0))
+
+    def square(i, side, cy=0.5, dx=0):
+        cx = i * 256 + 128 + dx
+        y0 = int(256 * cy - side / 2)
+        return raw.crop((cx - side // 2, y0, cx + side // 2, y0 + side))
+
+    textures = {0: square(0, 220), 1: square(1, 88, 0.52), 3: square(3, 220)}
+    for i, t in textures.items():
+        out.alpha_composite(_tileable(t.resize((192, 192), Image.LANCZOS)).resize((cell, cell), Image.LANCZOS), (i * cell, 0))
+    # Décor (arbre, rocher…) : bords fondus en cercle pour se poser sur le sol
+    deco = square(2, 216, 0.48, 6).resize((cell, cell), Image.LANCZOS)
+    a = Image.new("L", (cell, cell))
+    ap = a.load()
+    for y in range(cell):
+        for x in range(cell):
+            d = ((x - cell / 2) ** 2 + (y - cell / 2) ** 2) ** 0.5 / (cell / 2)
+            ap[x, y] = int(255 * max(0.0, min(1.0, (1.0 - d) / 0.3)))
+    deco.putalpha(a)
+    out.alpha_composite(deco, (2 * cell, 0))
+    return out
+
+
 def process(raw, name, clear_corner=True):
     """Image brute → asset final transparent, à la taille exacte attendue par le jeu."""
     from PIL import Image
     rel, size, _ = CATALOG[name]
+    if name.startswith("tiles_"):
+        out = ASSETS / rel
+        out.parent.mkdir(parents=True, exist_ok=True)
+        process_tiles(raw, size).save(out)
+        return out
     img = crop_to_content(chroma_key(raw), clear_corner)
     packed = repack_grid(img, *GRIDS[name], size) if name in GRIDS else None
     if name in GRIDS and packed is None:

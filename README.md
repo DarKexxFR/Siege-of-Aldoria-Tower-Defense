@@ -147,6 +147,8 @@ Les planches de marche font 8 colonnes × 4 lignes (bas, haut, gauche, droite). 
 Les tours utilisent une planche 3 × 1 (niveaux 1, 2, 3) en vue de trois-quarts : `towers/archer.png`, `mage.png`,
 `cannon.png`, `caserne.png`, `druide.png` (une tour sans image garde son dessin vectoriel). Le sprite du niveau 1 sert
 aussi d'icône dans la boutique.
+Les tuiles (`tiles/forest.png` pour les niveaux 1-2, `desert.png` pour le 3, `volcano.png` pour le 6) sont 4 textures
+(sol, chemin, décor, eau) : le jeu les raccorde et dessine lui-même les virages et les bords arrondis.
 
 ## 🔧 Prérequis
 
