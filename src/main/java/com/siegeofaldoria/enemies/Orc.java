@@ -10,14 +10,11 @@ import java.awt.image.BufferedImage;
 import java.util.List;
 
 /**
- * Orc — tank équilibré avec animation directionnelle.
+ * Orc — tank équilibré avec animation directionnelle et légère armure.
  *
  * Sprite sheet : /assets/enemies/orc3_run_with_shadow.png
  *   8 colonnes × 4 lignes
- *   Ligne 0 → marche vers le BAS
- *   Ligne 1 → marche vers le HAUT
- *   Ligne 2 → marche vers la GAUCHE
- *   Ligne 3 → marche vers la DROITE
+ *   Ligne 0 → BAS, 1 → HAUT, 2 → GAUCHE, 3 → DROITE
  */
 public class Orc extends Enemy {
 
@@ -27,47 +24,47 @@ public class Orc extends Enemy {
     private static final double ANIM_FPS  = 10.0;
     private static final int    DISPLAY_H = 42;  // hauteur affichée (px)
 
+    /** Frames mises à l'échelle une seule fois pour toutes les instances. */
+    private static Animation.Frames[] cache;
+    private static boolean loadFailed = false;
+
     public Orc(List<int[]> path, double boost) {
         super(path);
         name        = "Orc";
         maxHp       = (int)(180 * boost);
         hp          = maxHp;
-        speed       = 70 * boost;
+        speed       = scaledSpeed(70, boost);
         goldReward  = 15;
         scoreReward = 20;
+        armor       = 0.10;
         color       = new Color(60, 160, 60);  // fallback si pas de sprite
         size        = 28;
-
-        // ── Chargement des 4 animations directionnelles ────────────────────
-        // Direction.ordinal() : 0=DOWN 1=UP 2=LEFT 3=RIGHT  → correspond aux lignes 0,1,2,3
-        boolean loaded = loadAnims();
-        if (!loaded) {
-            System.err.println("[Orc] Sprite non trouvé : " + PATH + " → fallback cercle");
-        }
+        loadAnims();
     }
 
-    private boolean loadAnims() {
-        // Vérifier que l'image existe
-        BufferedImage sheet = SpriteManager.load(PATH);
-        if (sheet == null) return false;
-
-        // Calculer la taille d'affichage en gardant le ratio d'une frame
-        int frameW = sheet.getWidth()  / COLS;
-        int frameH = sheet.getHeight() / ROWS;
-        double aspect = (double) frameW / frameH;
-        spriteH = DISPLAY_H;
-        spriteW = (int)(DISPLAY_H * aspect);
-
-        // Charger et scaler les 4 lignes (DOWN=0, UP=1, LEFT=2, RIGHT=3)
-        dirAnims = new Animation[4];
-        for (int row = 0; row < ROWS; row++) {
-            BufferedImage[] frames = SpriteSheet.extractRow(PATH, COLS, ROWS, row);
-            // Scaler chaque frame une seule fois
-            for (int i = 0; i < frames.length; i++) {
-                frames[i] = SpriteManager.scale(frames[i], spriteW, spriteH);
+    private void loadAnims() {
+        if (cache == null && !loadFailed) {
+            BufferedImage sheet = SpriteManager.load(PATH);
+            if (sheet == null) {
+                loadFailed = true;
+                System.err.println("[Orc] Sprite non trouvé : " + PATH + " → fallback cercle");
+                return;
             }
-            dirAnims[row] = new Animation(frames, ANIM_FPS);
+            int frameW = sheet.getWidth()  / COLS;
+            int frameH = sheet.getHeight() / ROWS;
+            int h = DISPLAY_H;
+            int w = (int)(DISPLAY_H * (double) frameW / frameH);
+            cache = new Animation.Frames[ROWS];
+            for (int row = 0; row < ROWS; row++) {
+                BufferedImage[] frames = SpriteSheet.extractRow(PATH, COLS, ROWS, row);
+                for (int i = 0; i < frames.length; i++) frames[i] = SpriteManager.scale(frames[i], w, h);
+                cache[row] = new Animation.Frames(frames, w, h);
+            }
         }
-        return true;
+        if (cache == null) return;
+        spriteW  = cache[0].w();
+        spriteH  = cache[0].h();
+        dirAnims = new Animation[ROWS];
+        for (int row = 0; row < ROWS; row++) dirAnims[row] = new Animation(cache[row].frames(), ANIM_FPS);
     }
 }

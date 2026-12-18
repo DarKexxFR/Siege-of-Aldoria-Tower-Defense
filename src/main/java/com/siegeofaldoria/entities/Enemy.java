@@ -5,6 +5,8 @@ import com.siegeofaldoria.util.Animation;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -24,6 +26,8 @@ public abstract class Enemy {
     protected List<int[]> path;
     protected int     waypointIndex = 0;
     protected boolean reachedEnd    = false;
+    /** Distance parcourue le long du chemin (px) — sert au ciblage des tours. */
+    protected double  progress      = 0;
 
     // ── Stats ──────────────────────────────────────────────────────────────
     protected int    maxHp;
@@ -31,9 +35,14 @@ public abstract class Enemy {
     protected double speed;
     protected int    goldReward;
     protected int    scoreReward;
+    protected int    livesCost = 1;
     protected Color  color;
     protected String name;
     protected int    size = 28;
+    protected boolean flying = false;
+    protected boolean boss   = false;
+    /** Fraction des dégâts ignorés (0 = aucune armure). */
+    protected double armor   = 0;
 
     // ── Sprite statique (optionnel) ────────────────────────────────────────
     protected BufferedImage sprite  = null;
@@ -48,6 +57,11 @@ public abstract class Enemy {
     protected double  slowTimer  = 0;
     protected double  slowFactor = 1.0;
     private   boolean blocked    = false;
+    protected double  hitFlash   = 0;
+    protected double  timeSinceHit = 99;
+
+    // ── Invocations (boss) ────────────────────────────────────────────────
+    protected final List<Enemy> spawned = new ArrayList<>();
 
     public Enemy(List<int[]> path) {
         this.path = path;
@@ -58,8 +72,19 @@ public abstract class Enemy {
         }
     }
 
+    /**
+     * Le multiplicateur de difficulté s'applique pleinement aux PV,
+     * mais seulement en partie à la vitesse (sinon les ennemis deviennent injouables).
+     */
+    protected static double scaledSpeed(double base, double boost) {
+        return base * Math.min(1.6, 1.0 + (boost - 1.0) * 0.18);
+    }
+
     // ── Update ─────────────────────────────────────────────────────────────
     public void update(double dt) {
+        if (hitFlash > 0) hitFlash -= dt;
+        timeSinceHit += dt;
+
         // Slow tick
         if (slowTimer > 0) {
             slowTimer -= dt;
@@ -77,7 +102,7 @@ public abstract class Enemy {
             double dist = Math.sqrt(dx * dx + dy * dy);
             double move = speed * slowFactor * dt;
 
-            Direction newDir = moveDir;
+            Direction newDir;
             if (Math.abs(dx) >= Math.abs(dy)) {
                 newDir = (dx >= 0) ? Direction.RIGHT : Direction.LEFT;
             } else {
@@ -90,15 +115,17 @@ public abstract class Enemy {
 
             if (dist <= move) {
                 x = tx; y = ty;
+                progress += dist;
                 waypointIndex++;
             } else {
                 x += (dx / dist) * move;
                 y += (dy / dist) * move;
+                progress += move;
             }
         }
 
         if (dirAnims != null) {
-            dirAnims[moveDir.ordinal()].update(dt);
+            dirAnims[moveDir.ordinal()].update(blocked ? dt * 0.3 : dt);
         }
     }
 
@@ -133,34 +160,43 @@ public abstract class Enemy {
         if (prev != null)
             g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, prev);
 
-        // Anneau bleu si ralenti
-        if (slowTimer > 0) {
-            g2.setColor(new Color(100, 180, 255, 160));
-            g2.setStroke(new BasicStroke(2.5f));
-            g2.drawRoundRect(px - 2, py - 2, spriteW + 4, spriteH + 4, 6, 6);
+        if (hitFlash > 0) {
+            g2.setColor(new Color(255, 255, 255, 70));
+            g2.fillOval(px + 2, py + 2, spriteW - 4, spriteH - 4);
         }
     }
 
-    private void drawFallback(Graphics2D g2) {
+    protected void drawFallback(Graphics2D g2) {
         int px = (int) x - size / 2;
         int py = (int) y - size / 2;
         g2.setColor(new Color(0, 0, 0, 60));
         g2.fillOval(px + 3, py + 3, size, size);
-        g2.setColor(color);
+        g2.setColor(hitFlash > 0 ? color.brighter().brighter() : color);
         g2.fillOval(px, py, size, size);
         g2.setColor(color.darker());
         g2.setStroke(new BasicStroke(1.5f));
         g2.drawOval(px, py, size, size);
+        // Yeux
+        g2.setColor(Color.WHITE);
+        int ex = moveDir == Direction.LEFT ? -3 : moveDir == Direction.RIGHT ? 3 : 0;
+        int ey = moveDir == Direction.UP ? -3 : moveDir == Direction.DOWN ? 2 : -1;
+        int eo = Math.max(3, size / 6);
+        g2.fillOval((int) x - eo - 2 + ex, (int) y - 2 + ey, 4, 4);
+        g2.fillOval((int) x + eo - 2 + ex, (int) y - 2 + ey, 4, 4);
+        g2.setColor(Color.BLACK);
+        g2.fillRect((int) x - eo - 1 + ex, (int) y - 1 + ey, 2, 2);
+        g2.fillRect((int) x + eo - 1 + ex, (int) y - 1 + ey, 2, 2);
     }
 
-    private void drawHpBar(Graphics2D g2) {
+    protected void drawHpBar(Graphics2D g2) {
+        if (boss) return; // barre dédiée en haut de l'écran
         int drawW = (sprite != null) ? spriteW : size;
         int drawH = (sprite != null) ? spriteH : size;
-        int barW  = drawW + 4;
+        int barW  = Math.max(20, drawW + 4);
         int barH  = 5;
-        int bx    = (int) x - drawW / 2 - 2;
+        int bx    = (int) x - barW / 2;
         int by    = (int) y - drawH / 2 - 12;
-        double ratio = hp / maxHp;
+        double ratio = Math.max(0, hp / maxHp);
 
         g2.setColor(new Color(40, 0, 0));
         g2.fillRect(bx, by, barW, barH);
@@ -174,21 +210,49 @@ public abstract class Enemy {
         g2.drawRect(bx, by, barW, barH);
     }
 
-    private void drawSlowRing(Graphics2D g2) {
-        if (slowTimer <= 0 || sprite != null) return;
-        int px = (int) x - size / 2;
-        int py = (int) y - size / 2;
-        g2.setColor(new Color(100, 180, 255, 180));
-        g2.setStroke(new BasicStroke(2f));
-        g2.drawOval(px - 2, py - 2, size + 4, size + 4);
+    protected void drawSlowRing(Graphics2D g2) {
+        if (slowTimer <= 0) return;
+        int r = ((sprite != null) ? Math.max(spriteW, spriteH) : size) / 2 + 3;
+        boolean rooted = slowFactor <= 0.15;
+        g2.setColor(rooted ? new Color(90, 230, 60, 190) : new Color(100, 180, 255, 180));
+        g2.setStroke(new BasicStroke(rooted ? 3f : 2f));
+        g2.drawOval((int) x - r, (int) y - r, r * 2, r * 2);
     }
 
     // ── Combat ─────────────────────────────────────────────────────────────
     public void setBlocked(boolean b)  { this.blocked = b; }
-    public void takeDamage(double dmg) { hp -= dmg; }
+
+    public void takeDamage(double dmg) { takeDamage(dmg, false); }
+
+    /** @param pierce true pour les dégâts magiques, qui ignorent l'armure. */
+    public void takeDamage(double dmg, boolean pierce) {
+        if (hp <= 0) return;
+        hp -= pierce ? dmg : dmg * (1.0 - armor);
+        hitFlash = 0.08;
+        timeSinceHit = 0;
+    }
+
     public void applySlow(double factor, double dur) {
+        if (boss) { factor = Math.max(factor, 0.6); dur *= 0.5; } // les boss résistent
         if (factor < slowFactor) slowFactor = factor;
         if (dur > slowTimer)     slowTimer  = dur;
+    }
+
+    /** Place l'ennemi sur le chemin à la même position qu'un autre (invocations). */
+    public void placeLike(Enemy other) {
+        this.x = other.x;
+        this.y = other.y;
+        this.waypointIndex = other.waypointIndex;
+        this.progress = other.progress;
+        this.moveDir = other.moveDir;
+    }
+
+    /** Récupère les ennemis invoqués depuis la dernière frame. */
+    public List<Enemy> popSpawned() {
+        if (spawned.isEmpty()) return Collections.emptyList();
+        List<Enemy> copy = new ArrayList<>(spawned);
+        spawned.clear();
+        return copy;
     }
 
     // ── Getters ────────────────────────────────────────────────────────────
@@ -198,8 +262,14 @@ public abstract class Enemy {
     public boolean   hasReachedEnd()  { return reachedEnd; }
     public int       getGoldReward()  { return goldReward; }
     public int       getScoreReward() { return scoreReward; }
+    public int       getLivesCost()   { return livesCost; }
     public double    getHp()          { return hp; }
     public int       getMaxHp()       { return maxHp; }
     public String    getName()        { return name; }
     public Direction getMoveDir()     { return moveDir; }
+    public double    getProgress()    { return progress; }
+    public boolean   isFlying()       { return flying; }
+    public boolean   isBoss()         { return boss; }
+    public Color     getColor()       { return color; }
+    public int       getSize()        { return sprite != null ? Math.max(spriteW, spriteH) : size; }
 }

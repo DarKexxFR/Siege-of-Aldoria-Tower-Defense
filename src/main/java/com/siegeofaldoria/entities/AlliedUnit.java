@@ -15,12 +15,21 @@ public class AlliedUnit {
     private final double attackRange;
     private double attackCooldown = 0;
     private static final double ATTACK_RATE   = 1.2;  // attaques/s
-    private static final double CONTACT_DPS   = 20.0;
+    private static final double CONTACT_DPS   = 12.0; // + 8 par « vie » que coûte l'ennemi
+    private static final double REGEN_RATE    = 6.0;  // PV/s hors combat
     public  static final double BLOCK_RANGE   = 45.0; // ennemi bloqué ET prend des dégâts de contact
     private static final double CONTACT_RANGE = BLOCK_RANGE;
 
     private boolean alive = true;
     private final boolean fury;
+    private double  swing = 0;      // animation d'attaque
+    private boolean inCombat = false;
+
+    // Sprite optionnel (planche 8×4 : bas, haut, gauche, droite) ; absent → dessin vectoriel
+    private static final String SPRITE = "/assets/units/soldier_walk.png";
+    private final com.siegeofaldoria.util.Animation[] anims;
+    private int spriteW, spriteH;
+    private int facing = 0; // Enemy.Direction.ordinal()
 
     public AlliedUnit(double x, double y, boolean fury, double baseDamage, double baseRange) {
         this.x           = x;
@@ -30,6 +39,14 @@ public class AlliedUnit {
         this.damage      = fury ? baseDamage * 1.5 : baseDamage;
         this.maxHp       = fury ? 120 : 60;
         this.hp          = maxHp;
+        com.siegeofaldoria.util.Animation.Frames[] fr =
+            com.siegeofaldoria.util.DirectionalSprites.load(SPRITE, 8, 32);
+        if (fr != null) {
+            spriteW = fr[0].w(); spriteH = fr[0].h();
+            anims = com.siegeofaldoria.util.DirectionalSprites.animations(fr, 10.0);
+        } else {
+            anims = null;
+        }
     }
 
     public void update(double dt, List<Enemy> enemies) {
@@ -37,11 +54,13 @@ public class AlliedUnit {
 
         if (attackCooldown > 0) attackCooldown -= dt;
 
-        // Attaque l'ennemi le plus proche en portée
+        if (swing > 0) swing -= dt;
+
+        // Attaque l'ennemi terrestre le plus proche en portée
         Enemy nearest = null;
         double nearestDist = Double.MAX_VALUE;
         for (Enemy e : enemies) {
-            if (!e.isAlive()) continue;
+            if (!e.isAlive() || e.isFlying()) continue;
             double dx = e.getX() - x, dy = e.getY() - y;
             double dist = Math.sqrt(dx * dx + dy * dy);
             if (dist < attackRange && dist < nearestDist) {
@@ -49,26 +68,56 @@ public class AlliedUnit {
                 nearest = e;
             }
         }
+        if (nearest != null) {
+            double dx = nearest.getX() - x, dy = nearest.getY() - y;
+            facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 2 : 3) : (dy < 0 ? 1 : 0);
+        }
         if (nearest != null && attackCooldown <= 0) {
             nearest.takeDamage(damage);
             attackCooldown = 1.0 / ATTACK_RATE;
+            swing = 0.18;
         }
 
-        // Dégâts de contact des ennemis proches
+        // Dégâts de contact de l'ennemi terrestre le plus menaçant
+        inCombat = false;
+        double worstDps = 0;
         for (Enemy e : enemies) {
-            if (!e.isAlive()) continue;
+            if (!e.isAlive() || e.isFlying()) continue;
             double dx = e.getX() - x, dy = e.getY() - y;
             if (Math.sqrt(dx * dx + dy * dy) < CONTACT_RANGE) {
-                hp -= CONTACT_DPS * dt;
-                break;
+                worstDps = Math.max(worstDps, CONTACT_DPS + 8.0 * e.getLivesCost());
+                inCombat = true;
             }
         }
+        hp -= worstDps * dt;
+        if (!inCombat && nearest == null) hp = Math.min(maxHp, hp + REGEN_RATE * dt);
         if (hp <= 0) alive = false;
+        if (anims != null) {
+            if (inCombat || nearest != null) anims[facing].update(dt);
+            else { facing = 0; anims[facing].reset(); }
+        }
     }
 
     public void draw(Graphics2D g2) {
         if (!alive) return;
         int cx = (int) x, cy = (int) y;
+
+        if (anims != null) {
+            java.awt.image.BufferedImage f = anims[facing].getCurrentFrame();
+            if (fury) {
+                g2.setColor(new Color(255, 160, 30, 60));
+                g2.fillOval(cx - 16, cy - 14, 32, 30);
+            }
+            g2.setColor(new Color(0, 0, 0, 55));
+            g2.fillOval(cx - 9, cy + spriteH / 2 - 6, 18, 6);
+            int lunge = swing > 0 ? (facing == 2 ? -2 : facing == 3 ? 2 : 0) : 0;
+            Object prev = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
+            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            g2.drawImage(f, cx - spriteW / 2 + lunge, cy - spriteH / 2, spriteW, spriteH, null);
+            if (prev != null) g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, prev);
+            drawHpBar(g2, cx, cy - spriteH / 2 - 4);
+            return;
+        }
 
         // Corps
         Color body = fury ? new Color(255, 160, 30) : new Color(60, 140, 255);
@@ -81,11 +130,24 @@ public class AlliedUnit {
         // Épée
         g2.setColor(Color.WHITE);
         g2.setStroke(new BasicStroke(2f));
-        g2.drawLine(cx - 4, cy + 5, cx + 4, cy - 5);
-        g2.drawLine(cx - 4, cy - 2, cx + 4, cy - 2);
+        if (swing > 0) {
+            g2.drawLine(cx - 2, cy + 6, cx + 9, cy - 1);
+            g2.drawLine(cx + 1, cy - 1, cx + 5, cy + 4);
+        } else {
+            g2.drawLine(cx - 4, cy + 5, cx + 4, cy - 5);
+            g2.drawLine(cx - 4, cy - 2, cx + 4, cy - 2);
+        }
 
-        // Barre de vie
-        int barW = 20, bx = cx - barW / 2, by = cy - 16;
+        drawHpBar(g2, cx, cy - 16);
+
+        if (fury) {
+            g2.setColor(new Color(255, 160, 30, 45));
+            g2.fillOval(cx - 15, cy - 15, 30, 30);
+        }
+    }
+
+    private void drawHpBar(Graphics2D g2, int cx, int by) {
+        int barW = 20, bx = cx - barW / 2;
         g2.setColor(new Color(40, 40, 40, 180));
         g2.fillRect(bx, by, barW, 3);
         double ratio = hp / maxHp;
@@ -94,11 +156,6 @@ public class AlliedUnit {
                   : new Color(220, 60, 60);
         g2.setColor(hpC);
         g2.fillRect(bx, by, (int)(barW * ratio), 3);
-
-        if (fury) {
-            g2.setColor(new Color(255, 160, 30, 45));
-            g2.fillOval(cx - 15, cy - 15, 30, 30);
-        }
     }
 
     /** Force la mort de l'unité (ex: remplacement Fureur). */

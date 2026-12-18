@@ -1,0 +1,732 @@
+#!/usr/bin/env python3
+r"""
+Génère les assets graphiques de Siege of Aldoria avec Gemini.
+
+━━ Avec l'abonnement Gemini (site / appli, sans clé API) — Windows ━━
+    pip install pillow
+    python tools\gemini_assets.py --copy goblin_walk      # copie le prompt dans le presse-papiers
+      → colle-le dans gemini.google.com, télécharge l'image,
+        renomme-la goblin_walk.png (ou .jpg/.webp) dans un dossier, ex. Téléchargements
+    python tools\gemini_assets.py --import "%USERPROFILE%\Downloads"
+      → détoure, recadre, redimensionne et place les images dans le jeu
+    (ou double-clic sur tools\assets.bat qui fait tout ça avec un menu)
+
+━━ Avec une clé API (optionnel) ━━
+    pip install google-genai pillow
+    export GEMINI_API_KEY="ta_cle"          # https://aistudio.google.com/apikey
+
+Utilisation :
+    python tools/gemini_assets.py --list              # liste les assets disponibles
+    python tools/gemini_assets.py --prompts           # affiche les prompts (à copier dans gemini.google.com)
+    python tools/gemini_assets.py goblin_walk         # génère un asset
+    python tools/gemini_assets.py --all               # génère tout
+    python tools/gemini_assets.py --all --force       # régénère même si le fichier existe
+
+Chaque image est demandée sur fond magenta (#FF00FF), puis le script :
+  1. rend ce fond transparent,
+  2. redimensionne l'image à la grille exacte attendue par le jeu,
+  3. l'enregistre dans src/main/resources/assets/... (le jeu la charge automatiquement).
+Une copie brute est gardée dans tools/raw/ pour comparer.
+"""
+import argparse
+import io
+import os
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ASSETS = ROOT / "src" / "main" / "resources" / "assets"
+RAW = Path(__file__).resolve().parent / "raw"
+DEFAULT_MODEL = os.environ.get("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image")
+
+STYLE = (
+    "Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), "
+    "contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. "
+    "FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, "
+    "sans texte, sans cadre, sans quadrillage visible."
+)
+
+WALK_SHEET = (
+    "Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, "
+    "le personnage centré et de même taille dans chaque case. "
+    "Ligne 1 : cycle de marche de 8 images vers le BAS (face caméra). "
+    "Ligne 2 : cycle de marche vers le HAUT (de dos). "
+    "Ligne 3 : cycle de marche vers la GAUCHE (profil). "
+    "Ligne 4 : cycle de marche vers la DROITE (profil). "
+)
+
+# nom -> (chemin dans assets/, taille finale (w, h), prompt)
+CATALOG = {
+    "goblin_walk": ("enemies/goblin_walk.png", (512, 256),
+        WALK_SHEET + "Personnage : petit gobelin vert maigre aux grandes oreilles pointues, haillons bruns, "
+        "dague rouillée à la main, air sournois. "),
+    "troll_walk": ("enemies/troll_walk.png", (512, 256),
+        WALK_SHEET + "Personnage : énorme troll de pierre gris-brun, peau rocheuse avec mousse, défenses blanches, "
+        "massue de pierre, démarche lourde. "),
+    "dragon_fly": ("enemies/dragon_fly.png", (512, 256),
+        WALK_SHEET.replace("marche", "vol") + "Personnage : dragon rouge corrompu aux yeux rouge sang, "
+        "grandes ailes membraneuses qui battent, vu de dessus. "),
+    "ignaros": ("enemies/ignaros.png", (512, 256),
+        WALK_SHEET.replace("marche", "vol") + "Personnage : Ignaros, dragon ancestral gigantesque, écailles cramoisies "
+        "veinées de lave, cornes noires, aura de braises. Boss imposant. "),
+    "malkarath": ("enemies/malkarath.png", (512, 256),
+        WALK_SHEET + "Personnage : Mal'Karath, sorcier banni en robe violet sombre à capuche, yeux magenta luisants, "
+        "bâton surmonté d'un cristal noir pulsant, aura violette. Boss final. "),
+    "tower_archer": ("towers/archer.png", (288, 128),
+        "Trois icônes côte à côte de même taille (niveau 1, 2, 3) d'une tour d'archers en bois vue de trois-quarts, posée au sol, "
+        "de plus en plus grande et ornée (bannière verte, toit pointu au niveau 3). "),
+    "tower_druide": ("towers/druide.png", (288, 128),
+        "Trois icônes côte à côte (niveau 1, 2, 3) d'un sanctuaire druidique vue de trois-quarts, posée au sol : cercle de pierres moussues "
+        "et arbre sacré lumineux vert, de plus en plus majestueux. "),
+    "tower_mage": ("towers/mage.png", (288, 128),
+        "Trois icônes côte à côte (niveau 1, 2, 3) d'une tour de mage en pierre blanche vue de trois-quarts, posée au sol, "
+        "orbe violet flottant au sommet, runes lumineuses. "),
+    "tower_cannon": ("towers/cannon.png", (288, 128),
+        "Trois icônes côte à côte (niveau 1, 2, 3) d'une tour à canon en pierre grise vue de trois-quarts, posée au sol, "
+        "canon de bronze puis double canon au niveau 3. "),
+    "tower_caserne": ("towers/caserne.png", (288, 128),
+        "Trois icônes côte à côte (niveau 1, 2, 3) d'une caserne fortifiée vue de trois-quarts, posée au sol, créneaux, porte en bois, "
+        "étendard bleu et or du royaume. "),
+    "soldier": ("units/soldier_walk.png", (512, 256),
+        WALK_SHEET + "Personnage : soldat de la Garde du Roi, armure bleue et or, bouclier rond, épée courte. "),
+}
+
+# ── Cartes : un « pack » par thème ─────────────────────────────────────────
+# Style des planches de carte : opaques, vue de dessus, sans magenta (sauf les portes).
+MAP_STYLE = (
+    " Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de dessus "
+    "légèrement inclinée, contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. "
+    "Tuiles OPAQUES qui remplissent toute leur case, SANS fond magenta, sans texte, sans cadre, sans quadrillage visible."
+)
+MAP_THEMES = {
+    # thème: (niveaux, sol, chemin, décor, eau, variantes de sol, bassins, portail d'entrée, porte de sortie)
+    "forest": ("1-2", "herbe verte luxuriante", "chemin de terre battue bordé d'herbe", "un arbre feuillu",
+               "eau d'étang claire", "fleurs, cailloux, souche, champignons",
+               "un étang aux berges herbeuses, un ruisseau vertical",
+               "une arche de pierres runiques envahie de racines avec un vortex vert",
+               "une porte fortifiée en pierre grise avec tourelles et bannières bleues"),
+    "desert": ("3", "sable doré ondulé", "piste de terre ocre dans le sable", "un rocher de grès",
+               "eau turquoise d'oasis", "ossements, ruines de colonnes, cactus, buissons secs",
+               "une oasis entourée de palmiers, un oued vertical",
+               "un portail de grès gravé de hiéroglyphes avec un vortex doré",
+               "une porte fortifiée en grès avec tourelles et bannières bleues"),
+    "swamp": ("4", "boue et herbes de marais sombres", "chemin de planches et de terre détrempée",
+              "un arbre mort tordu couvert de mousse", "eau de marais verdâtre",
+              "nénuphars fanés, champignons phosphorescents, souches pourries, ossements",
+              "une mare boueuse aux roseaux, un bras de marais vertical",
+              "une arche de racines noires suintantes avec un vortex vert poison",
+              "une porte de bois et de pierre moussue avec tourelles et bannières bleues"),
+    "fortress": ("5", "dalles de pierre grise d'une cour de forteresse", "route pavée de gros pavés gris",
+                 "un tas de gravats et de boulets", "eau sombre de douves",
+                 "dalles fissurées, boulets de canon, armes brisées, débris de remparts",
+                 "un bassin de douves aux bords maçonnés, une rigole d'eau verticale",
+                 "une brèche dans un rempart effondré avec un vortex violet",
+                 "la grande porte de la forteresse royale avec herse, tourelles et bannières bleues"),
+    "volcano": ("6", "roche volcanique sombre et fissurée", "chemin pavé de basalte avec bordures",
+                "un arbre mort calciné", "lave en fusion", "fissures de lave, crânes, ruines, souche calcinée",
+                "un cratère rocheux rempli de lave, une crevasse de magma verticale",
+                "une arche de basalte ornée de crânes avec un vortex de lave",
+                "une porte fortifiée en pierre grise avec tourelles et bannières bleues"),
+}
+POOL_NAMES = {t: ("volcano_lave" if t == "volcano" else f"{t}_eau") for t in MAP_THEMES}
+for theme, (lv, sol, road, deco, eau, var, pools, entry, exit_) in MAP_THEMES.items():
+    th = f"Thème : carte du niveau {lv}. "
+    CATALOG[f"tiles_{theme}"] = (f"tiles/{theme}_ground.png", (0, 0),
+        "Quatre carrés côte à côte, chacun rempli entièrement d'une seule texture unie, sans bord ni virage "
+        f"(le jeu dessine lui-même les angles) : {sol} ; {road.split(' bord')[0]} ; {deco} posé sur ce sol ; {eau}. " + th)
+    CATALOG[f"{theme}_road"] = (f"tiles/{theme}_road.png", (576, 96),
+        "Planche de 3 colonnes × 2 lignes de tuiles carrées, le chemin occupe le centre de chaque tuile sur 40 % "
+        "de sa largeur et touche les bords en leur milieu : ligne 1 : horizontal (gauche-droite), vertical (haut-bas), "
+        "virage haut→droite ; ligne 2 : virage haut→gauche, virage bas→droite, virage bas→gauche. "
+        f"Chemin : {road} ; autour : {sol}. " + th)
+    CATALOG[f"{theme}_sol"] = (f"tiles/{theme}_groundvar.png", (816, 204),
+        f"Planche de 2 × 2 carrés du même sol ({sol}), raccordables, chacun avec quelques détails discrets et "
+        f"dispersés : {var}. " + th)
+    CATALOG[POOL_NAMES[theme]] = (f"tiles/{theme}_pool1.png", (0, 0),
+        f"Deux carrés côte à côte, entourés de sol ({sol}) : à gauche {pools.split(', ')[0]}, "
+        f"à droite {pools.split(', ')[1]}. " + th)
+    CATALOG[f"{theme}_portes"] = (f"tiles/{theme}_gate_entry.png", (0, 0),
+        f"Deux sprites côte à côte : à gauche {entry} (portail d'entrée des ennemis), à droite {exit_} "
+        "(sortie, le royaume à défendre). " + th)
+
+MAP_SHEETS = {n for n in CATALOG if n.startswith("tiles_") or n.endswith(("_road", "_sol")) or n in POOL_NAMES.values()}
+
+
+def full_prompt(name):
+    """Prompt complet : style « sprite sur magenta » ou style « tuiles de carte opaques »."""
+    prompt = CATALOG[name][2]
+    return prompt + (MAP_STYLE if name in MAP_SHEETS else STYLE)
+
+
+def size_label(size):
+    return f"{size[0]}×{size[1]} px" if size[0] else "taille libre"
+
+
+def chroma_key(img, tol=90):
+    """Rend transparent tout pixel proche du magenta #FF00FF."""
+    img = img.convert("RGBA")
+    px = img.load()
+    w, h = img.size
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            if abs(r - 255) + g + abs(b - 255) < tol or (r > 180 and b > 180 and g < 90):
+                px[x, y] = (0, 0, 0, 0)
+            elif r > g + 40 and b > g + 40 and abs(r - b) < 60:
+                # liseré rosé d'anticrénelage : on le ramène vers une teinte neutre
+                m = (r + b) // 2
+                px[x, y] = (min(r, g + (m - g) // 3), g, min(b, g + (m - g) // 3), a)
+    return img
+
+
+def crop_to_content(img, clear_corner=True):
+    """Efface le filigrane Gemini (coin bas-droit) puis recadre sur le contenu non transparent."""
+    if clear_corner:
+        w, h = img.size
+        cw, ch = int(w * 0.09), int(h * 0.09)
+        px = img.load()
+        # On n'efface que si rien ne déborde du coin : un sprite qui touche le bord du coin n'est pas un filigrane
+        touches = any(px[w - cw, y][3] for y in range(h - ch, h)) or any(px[x, h - ch][3] for x in range(w - cw, w))
+        for y in range(h - ch, h) if not touches else ():
+            for x in range(w - cw, w):
+                px[x, y] = (0, 0, 0, 0)
+    box = img.getbbox()
+    return img.crop(box) if box else img
+
+
+# Grille (colonnes, lignes) des assets découpés en cases : les sprites y sont recentrés un par un
+GRIDS = {n: (8, 4) for n, (rel, _, _) in CATALOG.items() if rel.endswith(("_walk.png", "_fly.png"))
+         or n in ("ignaros", "malkarath")}
+GRIDS.update({n: (3, 1) for n in CATALOG if n.startswith("tower_")})
+
+
+def _runs(profile, min_gap):
+    """Segments [début, fin) où profile > 0, en fusionnant les trous plus petits que min_gap."""
+    runs, start, gap = [], None, 0
+    for i, v in enumerate(profile):
+        if v:
+            if start is None:
+                start = i
+            gap = 0
+        elif start is not None:
+            gap += 1
+            if gap >= min_gap:
+                runs.append([start, i - gap + 1])
+                start, gap = None, 0
+    if start is not None:
+        runs.append([start, len(profile) - gap])
+    return runs
+
+
+def _fit_runs(runs, n):
+    """Réduit à n segments en fusionnant les plus proches (bouts d'épée, gouttes isolées…)."""
+    runs = [list(r) for r in runs]
+    while len(runs) > n:
+        i = min(range(len(runs) - 1), key=lambda k: runs[k + 1][0] - runs[k][1])
+        runs[i][1] = runs[i + 1][1]
+        del runs[i + 1]
+    return runs if len(runs) == n else None
+
+
+def _split_even(profile, n):
+    """Secours quand des sprites se touchent : coupe au creux le plus proche de chaque frontière régulière."""
+    nz = [i for i, v in enumerate(profile) if v]
+    if not nz:
+        return None
+    a, b = nz[0], nz[-1] + 1
+    step = (b - a) / n
+    cuts = [a]
+    for k in range(1, n):
+        target = int(a + k * step)
+        lo, hi = max(cuts[-1] + 1, int(target - step * 0.3)), min(b - 1, int(target + step * 0.3))
+        cuts.append(min(range(lo, hi + 1), key=lambda i: (profile[i], abs(i - target))))
+    cuts.append(b)
+    return [[cuts[i], cuts[i + 1]] for i in range(n)]
+
+
+def _segments(profile, n, min_gap):
+    return _fit_runs(_runs(profile, min_gap), n) or _split_even(profile, n)
+
+
+def repack_grid(img, cols, rows, size):
+    """Découpe chaque sprite et le replace centré (aligné en bas) dans une grille régulière."""
+    from PIL import Image
+    alpha = img.getchannel("A")
+    w, h = img.size
+    ap = alpha.load()
+    row_prof = [sum(1 for x in range(w) if ap[x, y]) for y in range(h)]
+    row_runs = _segments(row_prof, rows, max(2, h // 60))
+    if not row_runs:
+        return None
+    cells = []
+    for (y0, y1) in row_runs:
+        col_prof = [sum(1 for y in range(y0, y1) if ap[x, y]) for x in range(w)]
+        col_runs = _segments(col_prof, cols, max(2, w // 150))
+        if not col_runs:
+            return None
+        for (x0, x1) in col_runs:
+            sub = img.crop((x0, y0, x1, y1))
+            box = sub.getbbox()
+            cells.append(sub.crop(box) if box else sub)
+    cw, ch = size[0] // cols, size[1] // rows
+    # Même échelle pour toutes les cases (le personnage garde sa taille d'une image à l'autre)
+    maxw = max(c.width for c in cells)
+    maxh = max(c.height for c in cells)
+    scale = min((cw - 4) / maxw, (ch - 4) / maxh)
+    out = Image.new("RGBA", size, (0, 0, 0, 0))
+    for i, c in enumerate(cells):
+        cx, cy = (i % cols) * cw, (i // cols) * ch
+        sc = c.resize((max(1, round(c.width * scale)), max(1, round(c.height * scale))), Image.LANCZOS)
+        out.alpha_composite(sc, (cx + (cw - sc.width) // 2, cy + ch - 2 - sc.height))
+    return out
+
+
+def _tileable(img):
+    """Rend une texture raccordable : les bords reprennent le centre de l'image décalée d'une demi-taille."""
+    from PIL import Image, ImageChops
+    w, h = img.size
+    shifted = ImageChops.offset(img, w // 2, h // 2)
+    mask = Image.new("L", (w, h))
+    mp = mask.load()
+    for y in range(h):
+        wy = 1 - abs(2 * y / (h - 1) - 1)
+        for x in range(w):
+            m = min(1 - abs(2 * x / (w - 1) - 1), wy) * 2.5
+            m = max(0.0, min(1.0, m))
+            mp[x, y] = int(255 * m * m * (3 - 2 * m))
+    return Image.composite(img, shifted, mask)
+
+
+def process_tiles(raw, theme):
+    """4 carrés (sol, chemin, décor, eau) → <thème>_ground/_path/_deco/_water.png.
+    Sol, chemin et eau deviennent des textures raccordables à l'échelle commune (40 %)."""
+    from PIL import Image
+    raw = raw.convert("RGBA").resize((1024, 256), Image.LANCZOS)
+    tiles_dir = ASSETS / "tiles"
+
+    def tex(box):
+        t = _tileable(raw.crop(box))
+        return t.resize((round(t.width * 0.4), round(t.height * 0.4)), Image.LANCZOS)
+
+    tex((18, 18, 238, 238)).save(tiles_dir / f"{theme}_ground.png")
+    tex((276, 30, 492, 226)).save(tiles_dir / f"{theme}_path.png")
+    tex((786, 18, 1006, 238)).save(tiles_dir / f"{theme}_water.png")
+    _fade(raw.crop((532, 10, 748, 226)).resize((96, 96), Image.LANCZOS), 0.3).save(tiles_dir / f"{theme}_deco.png")
+    return tiles_dir / f"{theme}_ground.png"
+
+
+def _cells(raw, cols, rows):
+    w, h = raw.size
+    return [raw.crop((c * w // cols, r * h // rows, (c + 1) * w // cols, (r + 1) * h // rows))
+            for r in range(rows) for c in range(cols)]
+
+
+def _fade(img, fade=0.3, ellipse=True):
+    """Bords fondus en ellipse pour poser un élément opaque sur le sol."""
+    from PIL import Image
+    w, h = img.size
+    m = Image.new("L", (w, h))
+    mp = m.load()
+    for y in range(h):
+        for x in range(w):
+            d = (((x - w / 2) / (w / 2)) ** 2 + ((y - h / 2) / (h / 2)) ** 2) ** 0.5
+            mp[x, y] = int(255 * max(0.0, min(1.0, (1 - d) / fade)))
+    img = img.convert("RGBA")
+    img.putalpha(m)
+    return img
+
+
+def _band(cell, axis):
+    """Étendue (début, fin) du chemin dans une tuile droite : écart de couleur au sol pris dans un coin."""
+    w, h = cell.size
+    px = cell.convert("RGB").load()
+    ref = [sum(px[x, y][k] for x in range(8) for y in range(8)) / 64 for k in range(3)]
+    n = h if axis == 0 else w
+    prof = []
+    for i in range(n):
+        pts = [px[j, i] for j in range(0, w, 4)] if axis == 0 else [px[i, j] for j in range(0, h, 4)]
+        prof.append(sum(sum(abs(p[k] - ref[k]) for k in range(3)) for p in pts) / len(pts))
+    lo, hi = min(prof), max(prof)
+    on = [i for i, v in enumerate(prof) if v > lo + (hi - lo) * 0.5]
+    return (on[0], on[-1]) if on else (int(n * .3), int(n * .7))
+
+
+def _clean_margins(cell, axis):
+    """Tuile droite : si un des deux côtés du chemin est « sale » (bout d'un autre chemin, encoche d'herbe…),
+    on le remplace par le miroir du côté propre, pour éviter l'effet « fermeture éclair » case après case."""
+    from PIL import ImageOps
+    a, b = _band(cell, axis)
+    w, h = cell.size
+    n = h if axis == 0 else w
+    px = cell.convert("RGB").load()
+
+    def roughness(lo, hi):
+        # variation de couleur le long du chemin, dans la marge [lo, hi)
+        if hi - lo < 2:
+            return 0
+        tot = 0
+        for i in range(lo, hi):
+            line = [px[j, i] if axis == 0 else px[i, j] for j in range(0, (w if axis == 0 else h), 6)]
+            m = [sum(p[k] for p in line) / len(line) for k in range(3)]
+            tot += sum(sum(abs(p[k] - m[k]) for k in range(3)) for p in line) / len(line)
+        return tot / (hi - lo)
+
+    r1, r2 = roughness(0, a), roughness(b + 1, n)
+    if max(r1, r2) < 1.35 * min(r1, r2) or min(a, n - b - 1) < 4:
+        return cell
+    flipped = ImageOps.flip(cell) if axis == 0 else ImageOps.mirror(cell)
+    out = cell.copy()
+    mid = (a + b) // 2
+    if r1 > r2:   # côté haut/gauche sale → on y recopie le bas/droite en miroir
+        box = (0, 0, w, mid) if axis == 0 else (0, 0, mid, h)
+    else:
+        box = (0, mid, w, h) if axis == 0 else (mid, 0, w, h)
+    out.paste(flipped.crop(box), box[:2])
+    return out
+
+
+def _tileable_axis(img, axis):
+    """Raccord sans couture dans le sens du chemin uniquement (0 : horizontal, 1 : vertical)."""
+    from PIL import Image, ImageChops
+    w, h = img.size
+    shifted = ImageChops.offset(img, w // 2 if axis == 0 else 0, h // 2 if axis == 1 else 0)
+    mask = Image.new("L", (w, h))
+    mp = mask.load()
+    n = w if axis == 0 else h
+    for y in range(h):
+        for x in range(w):
+            t = (x if axis == 0 else y) / (n - 1)
+            m = max(0.0, min(1.0, (1 - abs(2 * t - 1)) * 3.0))
+            mp[x, y] = int(255 * m * m * (3 - 2 * m))
+    return Image.composite(img, shifted, mask)
+
+
+def process_road(raw):
+    """3×2 tuiles de chemin → 6 cases de 96 px, recadrées au centre (le chemin y fait ~70 % de la case).
+    Les tuiles droites sont recalées sur la largeur réelle de leur chemin pour se raccorder aux virages."""
+    from PIL import Image
+    out = Image.new("RGBA", (576, 96))
+    for i, c in enumerate(_cells(raw.convert("RGBA"), 3, 2)):
+        w, h = c.size
+        box = [int(w * 0.21), int(h * 0.21), int(w * 0.79), int(h * 0.79)]
+        if i in (0, 1):
+            c = _clean_margins(c, 0 if i == 0 else 1)
+            a, b = _band(c, 0 if i == 0 else 1)
+            half = (b - a) / 0.64 / 2
+            mid = (a + b) / 2
+            if i == 0: box[1], box[3] = int(max(0, mid - half)), int(min(h, mid + half))
+            else:      box[0], box[2] = int(max(0, mid - half)), int(min(w, mid + half))
+        tile = c.crop(tuple(box)).resize((96, 96), Image.LANCZOS)
+        if i in (0, 1):
+            tile = _tileable_axis(tile, 0 if i == 0 else 1)
+        if i >= 2:
+            tile = _orient_corner(tile, {2: "NE", 3: "NW", 4: "SE", 5: "SW"}[i])
+        out.paste(tile, (i * 96, 0))
+    return add_junctions(out)
+
+
+def _band_classes(tile, axis):
+    """Profil en travers d'une tuile droite : 0 sol, 1 bordure, 2 chemin (axis 0 = horizontale)."""
+    import numpy as np
+    a = np.asarray(tile.convert("RGB")).astype(float)
+    if axis == 1:
+        a = a.transpose(1, 0, 2)
+    n = a.shape[0]
+    prof = a.mean(axis=1)
+    pg = np.concatenate([prof[: n // 16], prof[-n // 16:]]).mean(0)
+    spread = np.linalg.norm(prof[int(n * .4):int(n * .6)].mean(0) - pg)
+    ground = np.linalg.norm(prof - pg, axis=1) < max(6.0, 0.35 * spread)
+    # bord extérieur : premier rang hors sol (3 de suite) depuis chaque côté
+    lo = next((i for i in range(n - 3) if not ground[i:i + 3].any()), int(n * .18))
+    hi = next((i for i in range(n - 1, 2, -1) if not ground[i - 2:i + 1].any()), int(n * .82))
+    lo, hi = min(lo, int(n * .3)), max(hi, int(n * .7))
+    bw = max(3, n // 10)
+    cls = np.zeros(n, dtype=int)
+    cls[lo:hi + 1] = 1
+    cls[lo + bw:hi - bw + 1] = 2
+    return cls
+
+
+def add_junctions(sheet):
+    """Ajoute 4 tuiles en T (N-S-E, N-S-O, E-O-N, E-O-S) composées à partir des deux droites :
+    chaque pixel vient de la tuile qui y a du chemin, sinon de sa bordure, sinon du sol."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+    c = sheet.height
+    sheet = sheet.crop((0, 0, 6 * c, c))
+    hor = np.asarray(sheet.crop((0, 0, c, c)).convert("RGBA"))
+    ver = np.asarray(sheet.crop((c, 0, 2 * c, c)).convert("RGBA"))
+    ch, cv = _band_classes(Image.fromarray(hor), 0), _band_classes(Image.fromarray(ver), 1)
+    ys, xs = np.mgrid[0:c, 0:c]
+    out = Image.new("RGBA", (10 * c, c))
+    out.paste(sheet, (0, 0))
+    half = c // 2
+    for k, (main, arm) in enumerate((("v", xs >= half), ("v", xs < half), ("h", ys < half), ("h", ys >= half))):
+        if main == "v":
+            base, other, kb, ko = ver, hor, cv[xs], np.where(arm, ch[ys], 0)
+        else:
+            base, other, kb, ko = hor, ver, ch[ys], np.where(arm, cv[xs], 0)
+        # Décision adoucie (flou) pour éviter les encoches carrées entre les deux textures
+        d = ko > kb
+        # le bras gagne quelques pixels vers le chemin principal (là, les deux sont du chemin) pour
+        # que le flou ne fasse pas réapparaître la bordure de la droite principale
+        ax = 1 if main == "v" else 0
+        grown = d.copy()
+        for sft in range(1, c // 10 + 1):
+            if ax == 1:
+                grown[:, sft:] |= d[:, :-sft]
+                grown[:, :-sft] |= d[:, sft:]
+            else:
+                grown[sft:] |= d[:-sft]
+                grown[:-sft] |= d[sft:]
+        d = grown
+        m = Image.fromarray((d * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(c / 24))
+        wgt = np.asarray(m).astype(float)[..., None] / 255
+        t = base * (1 - wgt) + other * wgt
+        out.paste(Image.fromarray(t.astype(np.uint8)), ((6 + k) * c, 0))
+    return out
+
+
+def _corner_edges(tile):
+    """Les deux bords (N, S, E, O) touchés par le chemin d'une tuile de virage."""
+    px = tile.convert("RGB").load()
+    w, h = tile.size
+
+    def mean(pts):
+        return [sum(px[x, y][k] for x, y in pts) / len(pts) for k in range(3)]
+
+    q = max(4, w // 10)
+    ref = mean([(x, y) for x0, y0 in ((0, 0), (w - q, 0), (0, h - q), (w - q, h - q))
+                for x in range(x0, x0 + q) for y in range(y0, y0 + q)])
+    mid = range(w // 3, 2 * w // 3)
+    edges = {"N": [(x, 1) for x in mid], "S": [(x, h - 2) for x in mid],
+             "W": [(1, y) for y in mid], "E": [(w - 2, y) for y in mid]}
+    dist = {k: sum(abs(a - b) for a, b in zip(mean(v), ref)) for k, v in edges.items()}
+    vert = "N" if dist["N"] > dist["S"] else "S"
+    hor = "E" if dist["E"] > dist["W"] else "W"
+    return vert + hor
+
+
+def _orient_corner(tile, want):
+    """Retourne une tuile de virage mal orientée par Gemini (miroir horizontal et/ou vertical)."""
+    from PIL import ImageOps
+    got = _corner_edges(tile)
+    if got[0] != want[0]:
+        tile = ImageOps.flip(tile)
+    if got[1] != want[1]:
+        tile = ImageOps.mirror(tile)
+    return tile
+
+
+def process_groundvar(raw):
+    """2×2 variantes de sol → 4 textures raccordables à l'échelle des autres textures."""
+    from PIL import Image
+    cells = _cells(raw.convert("RGBA"), 2, 2)
+    side = 204
+    out = Image.new("RGBA", (side * 4, side))
+    for i, c in enumerate(cells):
+        sq = min(c.size)
+        c = c.crop((0, 0, sq, sq)).resize((510, 510), Image.LANCZOS)
+        out.paste(_tileable(c).resize((side, side), Image.LANCZOS), (i * side, 0))
+    return out
+
+
+def process_pools(raw):
+    """2 bassins (cratère, crevasse) → 2 sprites aux bords fondus."""
+    from PIL import Image
+    a, b = _cells(raw.convert("RGBA"), 2, 1)
+    w, h = a.size
+    crater = _fade(a.crop((int(w * .08), int(h * .1), int(w * .92), int(h * .92))).resize((160, 156), Image.LANCZOS), 0.22)
+    w, h = b.size
+    crev = _fade(b.crop((int(w * .2), int(h * .12), int(w * .86), int(h * .88))).resize((132, 160), Image.LANCZOS), 0.22)
+    return crater, crev
+
+
+def process_gates(raw, clear_corner=True):
+    """2 portes sur fond magenta → 2 sprites détourés de 128 px de haut."""
+    from PIL import Image
+    w, h = raw.size
+    outs = []
+    for half in (raw.crop((0, 0, w // 2, h)), raw.crop((w // 2, 0, w, h))):
+        g = crop_to_content(chroma_key(half), clear_corner)
+        g = g.resize((round(g.width * 128 / g.height), 128), Image.LANCZOS)
+        g.putalpha(g.getchannel("A").point(lambda v: 255 if v > 110 else 0))
+        outs.append(g)
+    return outs
+
+
+def process(raw, name, clear_corner=True):
+    """Image brute → asset final transparent, à la taille exacte attendue par le jeu."""
+    from PIL import Image
+    rel, size, _ = CATALOG[name]
+    tiles_dir = ASSETS / "tiles"
+    tiles_dir.mkdir(parents=True, exist_ok=True)
+    if name.endswith("_road"):
+        process_road(raw).save(ASSETS / rel)
+        return ASSETS / rel
+    if name.endswith("_sol"):
+        process_groundvar(raw).save(ASSETS / rel)
+        return ASSETS / rel
+    if name in POOL_NAMES.values():
+        theme = rel.split("/")[1].split("_")[0]
+        a, b = process_pools(raw)
+        a.save(tiles_dir / f"{theme}_pool1.png")
+        b.save(tiles_dir / f"{theme}_pool2.png")
+        return tiles_dir / f"{theme}_pool1.png"
+    if name.endswith("_portes"):
+        theme = name.split("_")[0]
+        entry, exit_ = process_gates(raw, clear_corner)
+        entry.save(tiles_dir / f"{theme}_gate_entry.png")
+        exit_.save(tiles_dir / f"{theme}_gate_exit.png")
+        return tiles_dir / f"{theme}_gate_entry.png"
+    if name.startswith("tiles_"):
+        return process_tiles(raw, name[len("tiles_"):])
+
+
+def import_folder(folder, clear_corner=True):
+    from PIL import Image
+    folder = Path(folder).expanduser()
+    if not folder.is_dir():
+        sys.exit(f"Dossier introuvable : {folder}")
+    files = [f for f in folder.iterdir() if f.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp")]
+    done = 0
+    for name in CATALOG:
+        # le plus récent des fichiers dont le nom contient le nom de l'asset
+        matches = sorted((f for f in files if name in f.stem.lower()), key=lambda f: f.stat().st_mtime)
+        if not matches:
+            continue
+        src = matches[-1]
+        out = process(Image.open(src), name, clear_corner)
+        print(f"  ✅ {src.name} → {out.relative_to(ROOT)}")
+        done += 1
+    if not done:
+        print("  Aucune image trouvée. Renomme tes images avec le nom de l'asset, ex. goblin_walk.png")
+        print("  Noms possibles : " + ", ".join(CATALOG))
+    else:
+        print(f"\n{done} asset(s) importé(s). Reconstruis le jeu : build.bat (Windows) ou bash build.sh")
+
+
+def copy_prompt(name):
+    text = full_prompt(name)
+    try:
+        import subprocess
+        if sys.platform.startswith("win"):
+            subprocess.run("clip", input=text.encode("utf-16-le"), check=True, shell=True)
+        elif sys.platform == "darwin":
+            subprocess.run("pbcopy", input=text.encode(), check=True)
+        else:
+            subprocess.run(["xclip", "-selection", "clipboard"], input=text.encode(), check=True)
+        print(f"📋 Prompt « {name} » copié. Colle-le dans https://gemini.google.com (Ctrl+V)")
+        print(f"   Puis télécharge l'image et nomme-la {name}.png")
+    except Exception:
+        print(text)
+
+
+def write_prompts_file():
+    lines = ["# Prompts Gemini — Siege of Aldoria", "",
+             "Colle un prompt dans gemini.google.com, télécharge l'image et nomme-la `<nom>.png`,",
+             "puis lance `python tools/gemini_assets.py --import <dossier>` (ou `tools/assets.bat`).", ""]
+    for n, (rel, size, prompt) in CATALOG.items():
+        lines += [f"## {n}", f"Fichier : `assets/{rel}` — {size_label(size)}", "", "```", full_prompt(n), "```", ""]
+    out = Path(__file__).resolve().parent / "PROMPTS_GEMINI.md"
+    out.write_text("\n".join(lines), encoding="utf-8")
+    print(f"  ✅ {out.relative_to(ROOT)}")
+
+
+def generate(client, model, name, force=False):
+    from PIL import Image
+    from google.genai import types
+
+    rel, size, prompt = CATALOG[name]
+    out = ASSETS / rel
+    if out.exists() and not force:
+        print(f"  ⏭  {name} existe déjà ({out.relative_to(ROOT)}) — --force pour régénérer")
+        return
+    full = full_prompt(name) + (f" Format final visé : {size[0]}x{size[1]} pixels." if size[0] else "")
+    print(f"  🎨 {name} … ({model})")
+    resp = client.models.generate_content(
+        model=model, contents=full,
+        config=types.GenerateContentConfig(response_modalities=["IMAGE", "TEXT"]))
+
+    data = None
+    for cand in resp.candidates or []:
+        for part in (cand.content.parts if cand.content else []) or []:
+            if getattr(part, "inline_data", None) and part.inline_data.data:
+                data = part.inline_data.data
+                break
+        if data:
+            break
+    if not data:
+        text = getattr(resp, "text", "") or ""
+        print(f"  ❌ {name} : aucune image renvoyée. {text[:200]}")
+        return
+
+    RAW.mkdir(parents=True, exist_ok=True)
+    raw = Image.open(io.BytesIO(data))
+    raw.save(RAW / f"{name}.png")
+    out = process(raw, name, clear_corner=False)
+    print(f"  ✅ {name} → {out.relative_to(ROOT)}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Génère les assets du jeu avec Gemini.")
+    ap.add_argument("names", nargs="*", help="assets à générer (voir --list)")
+    ap.add_argument("--all", action="store_true", help="générer tous les assets")
+    ap.add_argument("--list", action="store_true", help="lister les assets")
+    ap.add_argument("--prompts", action="store_true", help="afficher les prompts sans appeler l'API")
+    ap.add_argument("--copy", metavar="NOM", help="copier le prompt d'un asset dans le presse-papiers")
+    ap.add_argument("--import", dest="import_dir", metavar="DOSSIER",
+                    help="importer les images téléchargées depuis Gemini (nommées comme l'asset)")
+    ap.add_argument("--keep-corner", action="store_true",
+                    help="ne pas effacer le coin bas-droit (filigrane Gemini) à l'import")
+    ap.add_argument("--write-prompts", action="store_true", help="écrire tools/PROMPTS_GEMINI.md")
+    ap.add_argument("--force", action="store_true", help="écraser les fichiers existants")
+    ap.add_argument("--model", default=DEFAULT_MODEL, help=f"modèle image (défaut : {DEFAULT_MODEL})")
+    args = ap.parse_args()
+
+    if args.write_prompts:
+        return write_prompts_file()
+    if args.import_dir:
+        try:
+            import PIL  # noqa: F401
+        except ImportError:
+            sys.exit("Installe Pillow : pip install pillow")
+        return import_folder(args.import_dir, not args.keep_corner)
+    if args.copy:
+        if args.copy not in CATALOG:
+            sys.exit(f"Asset inconnu : {args.copy} — voir --list")
+        return copy_prompt(args.copy)
+
+    names = list(CATALOG) if args.all else args.names
+    unknown = [n for n in names if n not in CATALOG]
+    if unknown:
+        sys.exit(f"Asset(s) inconnu(s) : {', '.join(unknown)} — voir --list")
+
+    if args.list or (not names and not args.prompts):
+        for n, (rel, size, _) in CATALOG.items():
+            print(f"  {n:15s} {size_label(size):13s} → assets/{rel}")
+        return
+    if args.prompts:
+        for n in names or CATALOG:
+            rel, size, prompt = CATALOG[n]
+            print(f"=== {n}  ({size_label(size)} → assets/{rel}) ===\n{full_prompt(n)}\n")
+        return
+
+    key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+    if not key:
+        sys.exit("Définis GEMINI_API_KEY (clé gratuite sur https://aistudio.google.com/apikey)")
+    try:
+        from google import genai
+    except ImportError:
+        sys.exit("pip install google-genai pillow")
+    client = genai.Client(api_key=key)
+    for n in names:
+        try:
+            generate(client, args.model, n, args.force)
+        except Exception as e:  # on continue avec les autres assets
+            print(f"  ❌ {n} : {e}")
+    print("\nRelance ensuite : bash build.sh  (les sprites sont intégrés au JAR)")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,8 +1,11 @@
 package com.siegeofaldoria.entities;
 
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.util.List;
+
+import com.siegeofaldoria.fx.Effects;
 
 /**
  * A projectile fired by a tower toward a target enemy.
@@ -26,6 +29,8 @@ public class Projectile {
     private final List<Enemy> splashTargets;
 
     private boolean expired = false;
+    private double  angle   = 0;
+    private double  age     = 0;
     private final Color color;
     private final int   drawRadius;
 
@@ -68,7 +73,9 @@ public class Projectile {
     // ── Update ─────────────────────────────────────────────────────────────
     public void update(double dt) {
         if (expired) return;
+        age += dt;
 
+        if (target.isAlive()) { snapTargetX = target.getX(); snapTargetY = target.getY(); }
         double tx   = target.isAlive() ? target.getX() : snapTargetX;
         double ty   = target.isAlive() ? target.getY() : snapTargetY;
         double dx   = tx - x;
@@ -76,7 +83,9 @@ public class Projectile {
         double dist = Math.sqrt(dx * dx + dy * dy);
         double move = speed * dt;
 
+        if (dist > 0.001) angle = Math.atan2(dy, dx);
         if (dist <= move + drawRadius) {
+            x = tx; y = ty;
             onHit();
         } else {
             x += (dx / dist) * move;
@@ -90,12 +99,19 @@ public class Projectile {
         } else {
             applyTo(target);
         }
+        switch (type) {
+            case CANNONBALL  -> { Effects.shockwave(x, y, splashRadius, new Color(255, 150, 60));
+                                  Effects.burst(x, y, new Color(90, 80, 70), 10, 120); }
+            case DRUID_VINES -> Effects.shockwave(x, y, splashRadius, new Color(90, 230, 60));
+            case MAGIC_BOLT  -> Effects.burst(x, y, new Color(180, 120, 255), 6, 90);
+            case ARROW       -> Effects.burst(x, y, new Color(230, 200, 120), 3, 60);
+        }
         expired = true;
     }
 
     public void hitSplash(List<Enemy> enemies) {
-        double cx = target.getX();
-        double cy = target.getY();
+        double cx = x;
+        double cy = y;
         for (Enemy e : enemies) {
             double dx = e.getX() - cx;
             double dy = e.getY() - cy;
@@ -105,19 +121,52 @@ public class Projectile {
 
     private void applyTo(Enemy e) {
         if (!e.isAlive()) return;
-        e.takeDamage(damage);
+        if (e.isFlying() && type == ProjectileType.DRUID_VINES && e != target) return; // les lianes n'atteignent pas les volants
+        e.takeDamage(damage, type == ProjectileType.MAGIC_BOLT);
         if (slowFactor < 1.0) e.applySlow(slowFactor, slowDuration);
     }
 
     // ── Draw ───────────────────────────────────────────────────────────────
     public void draw(Graphics2D g2) {
         if (expired) return;
-        g2.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 70));
-        g2.fillOval((int)x - drawRadius - 3, (int)y - drawRadius - 3,
-                    (drawRadius + 3) * 2, (drawRadius + 3) * 2);
-        g2.setColor(color);
-        g2.fillOval((int)x - drawRadius, (int)y - drawRadius,
-                    drawRadius * 2, drawRadius * 2);
+        int ix = (int) x, iy = (int) y;
+        switch (type) {
+            case ARROW -> {
+                double len = 12;
+                int x2 = (int) (x - Math.cos(angle) * len);
+                int y2 = (int) (y - Math.sin(angle) * len);
+                g2.setStroke(new BasicStroke(2f));
+                g2.setColor(new Color(110, 80, 40));
+                g2.drawLine(ix, iy, x2, y2);
+                g2.setColor(new Color(230, 230, 230));
+                g2.fillOval(ix - 2, iy - 2, 4, 4);
+            }
+            case CANNONBALL -> {
+                g2.setColor(new Color(0, 0, 0, 60));
+                g2.fillOval(ix - drawRadius + 3, iy - drawRadius + 5, drawRadius * 2, drawRadius * 2);
+                g2.setColor(color);
+                g2.fillOval(ix - drawRadius, iy - drawRadius, drawRadius * 2, drawRadius * 2);
+                g2.setColor(new Color(140, 140, 140));
+                g2.fillOval(ix - drawRadius / 2, iy - drawRadius / 2, drawRadius / 2, drawRadius / 2);
+            }
+            case MAGIC_BOLT -> {
+                int pulse = (int) (Math.sin(age * 30) * 2);
+                g2.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 70));
+                int gr = drawRadius + 4 + pulse;
+                g2.fillOval(ix - gr, iy - gr, gr * 2, gr * 2);
+                g2.setColor(color);
+                g2.fillOval(ix - drawRadius, iy - drawRadius, drawRadius * 2, drawRadius * 2);
+                g2.setColor(new Color(230, 210, 255));
+                g2.fillOval(ix - 2, iy - 2, 4, 4);
+            }
+            default -> {
+                g2.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 70));
+                g2.fillOval(ix - drawRadius - 3, iy - drawRadius - 3,
+                            (drawRadius + 3) * 2, (drawRadius + 3) * 2);
+                g2.setColor(color);
+                g2.fillOval(ix - drawRadius, iy - drawRadius, drawRadius * 2, drawRadius * 2);
+            }
+        }
     }
 
     // ── Getters ────────────────────────────────────────────────────────────

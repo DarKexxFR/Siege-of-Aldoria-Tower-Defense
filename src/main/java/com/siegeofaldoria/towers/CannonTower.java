@@ -19,6 +19,7 @@ public class CannonTower extends Tower {
     public CannonTower(int col, int row) {
         super(col, row);
         name            = "Cannon Tower";
+        spritePath      = "/assets/towers/cannon.png";
         cost            = 130;
         range           = 176;
         damage          = 70;
@@ -67,6 +68,7 @@ public class CannonTower extends Tower {
     @Override
     public void draw(Graphics2D g2) {
         super.draw(g2);
+        if (hasSprite()) return;
         // Extra barrel detail
         int cx = (int) getCenterX();
         int cy = (int) getCenterY();

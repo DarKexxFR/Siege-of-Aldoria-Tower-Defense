@@ -18,7 +18,7 @@ import com.siegeofaldoria.entities.Tower;
  * Caserne — maintient une escouade permanente de soldats mêlée.
  *   Lvl1: 3 soldats  |  Lvl2: 4  |  Lvl3: 5
  *   Capacité Fureur (80g): soldats renforcés (2× HP, 1.5× dégâts).
- *   Respawn automatique après 5s.
+ *   Respawn automatique après 15s. Les soldats ne peuvent ni bloquer ni frapper les volants.
  */
 public class Caserne extends Tower {
 
@@ -38,6 +38,7 @@ public class Caserne extends Tower {
     public Caserne(int col, int row) {
         super(col, row);
         name            = "Caserne";
+        spritePath      = "/assets/towers/caserne.png";
         cost            = 110;
         range           = 55;          // portée d'attaque des unités (affichage)
         damage          = 25;          // dégâts des unités
@@ -124,6 +125,31 @@ public class Caserne extends Tower {
         }
     }
 
+    /** Renvoie l'escouade (vente de la Caserne). */
+    public void disband() {
+        for (int i = 0; i < MAX_SQUAD; i++) {
+            if (squad[i] != null) squad[i].kill();
+            squad[i] = null;
+        }
+        pendingUnits.clear();
+    }
+
+    /** Secondes avant le prochain renfort (0 si escouade complète). */
+    public double getNextRespawn() {
+        double best = 0;
+        for (int i = 0; i < squadSize(); i++)
+            if (squad[i] == null && (best == 0 || respawnTimers[i] < best)) best = Math.max(0.01, respawnTimers[i]);
+        return best;
+    }
+
+    public int getAliveCount() {
+        int n = 0;
+        for (int i = 0; i < squadSize(); i++) if (squad[i] != null && squad[i].isAlive()) n++;
+        return n;
+    }
+
+    public int getSquadSize() { return squadSize(); }
+
     // ── Fureur : remplace immédiatement tous les soldats ─────────────────
     @Override
     public void unlockSpecial() {
@@ -143,6 +169,11 @@ public class Caserne extends Tower {
         int px = col * Game.TILE_SIZE;
         int py = row * Game.TILE_SIZE;
         int ts = Game.TILE_SIZE;
+
+        if (drawSprite(g2, px, py, ts)) {
+            drawPips(g2, px, py, ts);
+            return;
+        }
 
         // Socle
         g2.setColor(new Color(75, 55, 30));
@@ -165,6 +196,10 @@ public class Caserne extends Tower {
         g2.setStroke(new BasicStroke(1.5f));
         g2.drawRoundRect(px + 2, py + 2, ts - 4, ts - 4, 6, 6);
 
+        drawPips(g2, px, py, ts);
+    }
+
+    private void drawPips(Graphics2D g2, int px, int py, int ts) {
         // Pips de niveau
         for (int i = 0; i < level - 1; i++) {
             g2.setColor(Color.YELLOW);
@@ -189,5 +224,5 @@ public class Caserne extends Tower {
 
     // ── Popup : stat labels adaptés ───────────────────────────────────────
     @Override public double getFireRate()     { return 1.0 / RESPAWN_TIME; } // respawn/s pour affichage
-    @Override public int    getSellValue()    { return (int)(cost * 0.6); }
+    @Override public int    getSellValue()    { return (int)(cost * 0.6 * level); }
 }
