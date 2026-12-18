@@ -327,7 +327,7 @@ public class GameMap {
                         case PATH -> {
                             fillTexture(g2, tiles[0], px, py, ts);
                             drawJoined(g2, tiles[1], c, r, px, py, ts, 8, 14, TileType.PATH,
-                                       new Color(70, 45, 20, 120), null);
+                                       level == 6 ? new Color(25, 22, 20, 160) : new Color(70, 45, 20, 120), null);
                         }
                         case STONE -> {
                             fillTexture(g2, tiles[0], px, py, ts);
@@ -336,7 +336,8 @@ public class GameMap {
                         case WATER -> {
                             fillTexture(g2, tiles[0], px, py, ts);
                             drawJoined(g2, tiles[3], c, r, px, py, ts, 4, 16, TileType.WATER,
-                                       new Color(105, 80, 45, 220), new Color(220, 240, 255, 90));
+                                       level == 6 ? new Color(35, 25, 20, 230) : new Color(105, 80, 45, 220),
+                                       level == 6 ? new Color(255, 170, 60, 110) : new Color(220, 240, 255, 90));
                         }
                     }
                     continue;
