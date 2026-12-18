@@ -97,7 +97,6 @@ public class HUD {
             return;
         }
 
-        drawStat(g2, "Or",  String.valueOf(game.getGold()),  GOLD_C,  col, barY + 22); col += 140;
         boolean flash = game.getLifeFlash() > 0 && ((int)(game.getLifeFlash() * 10) % 2 == 0);
         drawStat(g2, "Vies",  game.getLives() + " / " + Game.START_LIVES, flash ? Color.WHITE : LIFE_C, col, barY + 22); col += 140;
         drawStat(g2, "Vague", wm.getCurrentWave() + " / " + wm.getTotalWaves(), WAVE_C, col, barY + 22); col += 160;

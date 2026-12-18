@@ -100,6 +100,29 @@ CATALOG = {
         "rocher rouge, lave en fusion. "),
 }
 
+# Planches de carte « pack complet » : chemin auto-raccordé, variantes de sol, bassins, portes.
+ROAD = ("Planche de 3 colonnes × 2 lignes de tuiles carrées opaques (sans fond magenta), vue de dessus, "
+        "le chemin occupe le centre de chaque tuile sur 40 % de sa largeur et touche les bords au milieu : "
+        "ligne 1 : horizontal (gauche-droite), vertical (haut-bas), virage haut→droite ; "
+        "ligne 2 : virage haut→gauche, virage bas→droite, virage bas→gauche. ")
+SOL = ("Planche de 2 × 2 carrés opaques (sans fond magenta) du même sol, vue de dessus, chacun avec quelques "
+       "détails discrets et dispersés (variantes de sol), raccordables. ")
+for theme, road, sol in (
+        ("forest", "chemin de terre battue bordé d'herbe", "herbe : fleurs, cailloux, souche, champignons"),
+        ("desert", "piste de terre ocre dans le sable", "sable : buissons secs, cailloux, ossements, poterie brisée"),
+        ("volcano", "chemin pavé de basalte avec bordures", "roche volcanique : fissures de lave, crânes, ruines, souche calcinée")):
+    CATALOG[f"{theme}_road"] = (f"tiles/{theme}_road.png", (576, 96), ROAD + f"Thème : {road}. ")
+    CATALOG[f"{theme}_sol"] = (f"tiles/{theme}_groundvar.png", (816, 204), SOL + f"Thème : {sol}. ")
+POOLS = {"forest": ("forest_eau", "un étang aux berges herbeuses, un ruisseau vertical"),
+         "desert": ("desert_eau", "une oasis entourée de palmiers, un oued vertical"),
+         "volcano": ("volcano_lave", "un cratère rocheux rempli de lave, une crevasse de magma verticale")}
+for theme, (name, what) in POOLS.items():
+    CATALOG[name] = (f"tiles/{theme}_pool1.png", (0, 0),
+        f"Deux carrés opaques côte à côte (sans fond magenta), vue de dessus, entourés de sol : {what}. ")
+    CATALOG[f"{theme}_portes"] = (f"tiles/{theme}_gate_entry.png", (0, 0),
+        "Deux sprites côte à côte sur fond magenta : à gauche le portail d'entrée des ennemis (arche et vortex), "
+        f"à droite la porte fortifiée du royaume (tourelles, herse, bannières bleues). Thème {theme}. ")
+
 
 def chroma_key(img, tol=90):
     """Rend transparent tout pixel proche du magenta #FF00FF."""
@@ -264,10 +287,155 @@ def process_tiles(raw, size):
     return out
 
 
+def _cells(raw, cols, rows):
+    w, h = raw.size
+    return [raw.crop((c * w // cols, r * h // rows, (c + 1) * w // cols, (r + 1) * h // rows))
+            for r in range(rows) for c in range(cols)]
+
+
+def _fade(img, fade=0.3, ellipse=True):
+    """Bords fondus en ellipse pour poser un élément opaque sur le sol."""
+    from PIL import Image
+    w, h = img.size
+    m = Image.new("L", (w, h))
+    mp = m.load()
+    for y in range(h):
+        for x in range(w):
+            d = (((x - w / 2) / (w / 2)) ** 2 + ((y - h / 2) / (h / 2)) ** 2) ** 0.5
+            mp[x, y] = int(255 * max(0.0, min(1.0, (1 - d) / fade)))
+    img = img.convert("RGBA")
+    img.putalpha(m)
+    return img
+
+
+def _band(cell, axis):
+    """Étendue (début, fin) du chemin dans une tuile droite : écart de couleur au sol pris dans un coin."""
+    w, h = cell.size
+    px = cell.convert("RGB").load()
+    ref = [sum(px[x, y][k] for x in range(8) for y in range(8)) / 64 for k in range(3)]
+    n = h if axis == 0 else w
+    prof = []
+    for i in range(n):
+        pts = [px[j, i] for j in range(0, w, 4)] if axis == 0 else [px[i, j] for j in range(0, h, 4)]
+        prof.append(sum(sum(abs(p[k] - ref[k]) for k in range(3)) for p in pts) / len(pts))
+    lo, hi = min(prof), max(prof)
+    on = [i for i, v in enumerate(prof) if v > lo + (hi - lo) * 0.5]
+    return (on[0], on[-1]) if on else (int(n * .3), int(n * .7))
+
+
+def process_road(raw):
+    """3×2 tuiles de chemin → 6 cases de 96 px, recadrées au centre (le chemin y fait ~70 % de la case).
+    Les tuiles droites sont recalées sur la largeur réelle de leur chemin pour se raccorder aux virages."""
+    from PIL import Image
+    out = Image.new("RGBA", (576, 96))
+    for i, c in enumerate(_cells(raw.convert("RGBA"), 3, 2)):
+        w, h = c.size
+        box = [int(w * 0.21), int(h * 0.21), int(w * 0.79), int(h * 0.79)]
+        if i in (0, 1):
+            a, b = _band(c, 0 if i == 0 else 1)
+            half = (b - a) / 0.64 / 2
+            mid = (a + b) / 2
+            if i == 0: box[1], box[3] = int(max(0, mid - half)), int(min(h, mid + half))
+            else:      box[0], box[2] = int(max(0, mid - half)), int(min(w, mid + half))
+        tile = c.crop(tuple(box)).resize((96, 96), Image.LANCZOS)
+        if i >= 2:
+            tile = _orient_corner(tile, {2: "NE", 3: "NW", 4: "SE", 5: "SW"}[i])
+        out.paste(tile, (i * 96, 0))
+    return out
+
+
+def _corner_edges(tile):
+    """Les deux bords (N, S, E, O) touchés par le chemin d'une tuile de virage."""
+    px = tile.convert("RGB").load()
+    w, h = tile.size
+
+    def mean(pts):
+        return [sum(px[x, y][k] for x, y in pts) / len(pts) for k in range(3)]
+
+    q = max(4, w // 10)
+    ref = mean([(x, y) for x0, y0 in ((0, 0), (w - q, 0), (0, h - q), (w - q, h - q))
+                for x in range(x0, x0 + q) for y in range(y0, y0 + q)])
+    mid = range(w // 3, 2 * w // 3)
+    edges = {"N": [(x, 1) for x in mid], "S": [(x, h - 2) for x in mid],
+             "W": [(1, y) for y in mid], "E": [(w - 2, y) for y in mid]}
+    dist = {k: sum(abs(a - b) for a, b in zip(mean(v), ref)) for k, v in edges.items()}
+    vert = "N" if dist["N"] > dist["S"] else "S"
+    hor = "E" if dist["E"] > dist["W"] else "W"
+    return vert + hor
+
+
+def _orient_corner(tile, want):
+    """Retourne une tuile de virage mal orientée par Gemini (miroir horizontal et/ou vertical)."""
+    from PIL import ImageOps
+    got = _corner_edges(tile)
+    if got[0] != want[0]:
+        tile = ImageOps.flip(tile)
+    if got[1] != want[1]:
+        tile = ImageOps.mirror(tile)
+    return tile
+
+
+def process_groundvar(raw):
+    """2×2 variantes de sol → 4 textures raccordables à l'échelle des autres textures."""
+    from PIL import Image
+    cells = _cells(raw.convert("RGBA"), 2, 2)
+    side = 204
+    out = Image.new("RGBA", (side * 4, side))
+    for i, c in enumerate(cells):
+        sq = min(c.size)
+        c = c.crop((0, 0, sq, sq)).resize((510, 510), Image.LANCZOS)
+        out.paste(_tileable(c).resize((side, side), Image.LANCZOS), (i * side, 0))
+    return out
+
+
+def process_pools(raw):
+    """2 bassins (cratère, crevasse) → 2 sprites aux bords fondus."""
+    from PIL import Image
+    a, b = _cells(raw.convert("RGBA"), 2, 1)
+    w, h = a.size
+    crater = _fade(a.crop((int(w * .08), int(h * .1), int(w * .92), int(h * .92))).resize((160, 156), Image.LANCZOS), 0.35)
+    w, h = b.size
+    crev = _fade(b.crop((int(w * .2), int(h * .12), int(w * .86), int(h * .88))).resize((132, 160), Image.LANCZOS), 0.35)
+    return crater, crev
+
+
+def process_gates(raw, clear_corner=True):
+    """2 portes sur fond magenta → 2 sprites détourés de 128 px de haut."""
+    from PIL import Image
+    w, h = raw.size
+    outs = []
+    for half in (raw.crop((0, 0, w // 2, h)), raw.crop((w // 2, 0, w, h))):
+        g = crop_to_content(chroma_key(half), clear_corner)
+        g = g.resize((round(g.width * 128 / g.height), 128), Image.LANCZOS)
+        g.putalpha(g.getchannel("A").point(lambda v: 255 if v > 110 else 0))
+        outs.append(g)
+    return outs
+
+
 def process(raw, name, clear_corner=True):
     """Image brute → asset final transparent, à la taille exacte attendue par le jeu."""
     from PIL import Image
     rel, size, _ = CATALOG[name]
+    tiles_dir = ASSETS / "tiles"
+    tiles_dir.mkdir(parents=True, exist_ok=True)
+    if name.endswith("_road"):
+        process_road(raw).save(ASSETS / rel)
+        return ASSETS / rel
+    if name.endswith("_sol"):
+        process_groundvar(raw).save(ASSETS / rel)
+        return ASSETS / rel
+    if name in {n for n, _ in POOLS.values()}:
+        theme = rel.split("/")[1].split("_")[0]
+        a, b = process_pools(raw)
+        a.save(tiles_dir / f"{theme}_pool1.png")
+        b.save(tiles_dir / f"{theme}_pool2.png")
+        return tiles_dir / f"{theme}_pool1.png"
+    if name.endswith("_portes"):
+        theme = name.split("_")[0]
+        entry, exit_ = process_gates(raw, clear_corner)
+        entry.save(tiles_dir / f"{theme}_gate_entry.png")
+        exit_.save(tiles_dir / f"{theme}_gate_exit.png")
+        return tiles_dir / f"{theme}_gate_entry.png"
     if name.startswith("tiles_"):
         out = ASSETS / rel
         out.parent.mkdir(parents=True, exist_ok=True)

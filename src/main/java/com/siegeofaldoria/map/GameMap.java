@@ -216,70 +216,373 @@ public class GameMap {
     private java.awt.image.BufferedImage cache;
 
     // ── Tuiles Gemini optionnelles : 4 cases (sol, chemin, décor, eau) ─────
-    private static String tileSheetFor(int lvl) {
+    private static String tileThemeFor(int lvl) {
         return switch (lvl) {
-            case 1, 2 -> "/assets/tiles/forest.png";
-            case 3    -> "/assets/tiles/desert.png";
-            case 6    -> "/assets/tiles/volcano.png";
+            case 1, 2 -> "forest";
+            case 3    -> "desert";
+            case 6    -> "volcano";
             default   -> null;
         };
     }
 
-    /** [sol, chemin, décor, eau] ou null si la planche du niveau est absente. */
+    private static final String[] TILE_PARTS = {"ground", "path", "deco", "water"};
+
+    /** [sol, chemin, décor, eau] (/assets/tiles/<thème>_<partie>.png) ou null si une image manque. */
     private static java.awt.image.BufferedImage[] loadTiles(int lvl) {
-        String p = tileSheetFor(lvl);
-        if (p == null) return null;
-        try (var in = GameMap.class.getResourceAsStream(p)) {
-            if (in == null) return null;
-            java.awt.image.BufferedImage sheet = javax.imageio.ImageIO.read(in);
-            int s = sheet.getHeight();
-            java.awt.image.BufferedImage[] t = new java.awt.image.BufferedImage[4];
-            for (int i = 0; i < 4; i++) t[i] = sheet.getSubimage(i * s, 0, s, s);
-            return t;
+        String theme = tileThemeFor(lvl);
+        if (theme == null) return null;
+        java.awt.image.BufferedImage[] t = new java.awt.image.BufferedImage[4];
+        for (int i = 0; i < 4; i++) {
+            try (var in = GameMap.class.getResourceAsStream("/assets/tiles/" + theme + "_" + TILE_PARTS[i] + ".png")) {
+                if (in == null) return null;
+                t[i] = javax.imageio.ImageIO.read(in);
+            } catch (Exception e) {
+                return null;
+            }
+        }
+        return t;
+    }
+
+    /** Variantes optionnelles : <thème>_<nom>2.png, 3… (décors) ou <thème>_decal1.png, 2… (détails au sol). */
+    private static List<java.awt.image.BufferedImage> loadVariants(int lvl, String base, int first) {
+        List<java.awt.image.BufferedImage> out = new ArrayList<>();
+        String theme = tileThemeFor(lvl);
+        if (theme == null) return out;
+        for (int i = first; i < first + 12; i++) {
+            try (var in = GameMap.class.getResourceAsStream("/assets/tiles/" + theme + "_" + base + i + ".png")) {
+                if (in == null) break;
+                out.add(javax.imageio.ImageIO.read(in));
+            } catch (Exception e) {
+                break;
+            }
+        }
+        return out;
+    }
+
+    /** Image optionnelle /assets/tiles/<nom>.png, ou null. */
+    private static java.awt.image.BufferedImage optTile(String name) {
+        try (var in = GameMap.class.getResourceAsStream("/assets/tiles/" + name + ".png")) {
+            return in == null ? null : javax.imageio.ImageIO.read(in);
         } catch (Exception e) {
             return null;
         }
     }
 
+    /** Texture raccordable ancrée sur la carte, à sa taille réelle (même échelle pour toutes les textures). */
+    private static TexturePaint texture(java.awt.image.BufferedImage tex) {
+        return new TexturePaint(tex, new java.awt.Rectangle(0, 0, tex.getWidth(), tex.getHeight()));
+    }
+
+
     /**
-     * Dessine une case de chemin ou d'eau qui se raccorde à ses voisines du même type :
-     * bras vers chaque voisine, angles arrondis aux virages, bord ombré côté herbe.
+     * Forme d'une case de chemin ou d'eau qui se raccorde à ses voisines du même type :
+     * bras vers chaque voisine, angles arrondis aux virages, coins pleins dans les zones larges.
      */
-    private void drawJoined(Graphics2D g2, java.awt.image.BufferedImage tex, int c, int r,
-                            int px, int py, int ts, int m, int rad, TileType type,
-                            Color edge, Color shine) {
+    private java.awt.geom.Area joinedShape(int c, int r, int ts, int m, int rad, TileType type) {
+        int px = c * ts, py = r * ts, h = ts / 2;
         boolean n = same(c, r - 1, type), so = same(c, r + 1, type);
         boolean w = same(c - 1, r, type), e = same(c + 1, r, type);
-        int o = 6; // les bras dépassent de la case : leur contour est coupé par le clip
         java.awt.geom.Area a = new java.awt.geom.Area(
             new java.awt.geom.RoundRectangle2D.Double(px + m, py + m, ts - 2 * m, ts - 2 * m, rad * 2, rad * 2));
-        if (n)  a.add(new java.awt.geom.Area(new java.awt.Rectangle(px + m, py - o, ts - 2 * m, ts / 2 + o)));
-        if (so) a.add(new java.awt.geom.Area(new java.awt.Rectangle(px + m, py + ts / 2, ts - 2 * m, ts / 2 + o)));
-        if (w)  a.add(new java.awt.geom.Area(new java.awt.Rectangle(px - o, py + m, ts / 2 + o, ts - 2 * m)));
-        if (e)  a.add(new java.awt.geom.Area(new java.awt.Rectangle(px + ts / 2, py + m, ts / 2 + o, ts - 2 * m)));
-        // Coins intérieurs des zones larges (étang 2×2…)
-        int h = ts / 2;
-        if (n && w && same(c - 1, r - 1, type))  a.add(new java.awt.geom.Area(new java.awt.Rectangle(px - o, py - o, h + o, h + o)));
-        if (n && e && same(c + 1, r - 1, type))  a.add(new java.awt.geom.Area(new java.awt.Rectangle(px + h, py - o, h + o, h + o)));
-        if (so && w && same(c - 1, r + 1, type)) a.add(new java.awt.geom.Area(new java.awt.Rectangle(px - o, py + h, h + o, h + o)));
-        if (so && e && same(c + 1, r + 1, type)) a.add(new java.awt.geom.Area(new java.awt.Rectangle(px + h, py + h, h + o, h + o)));
+        if (n)  a.add(new java.awt.geom.Area(new java.awt.Rectangle(px + m, py, ts - 2 * m, h)));
+        if (so) a.add(new java.awt.geom.Area(new java.awt.Rectangle(px + m, py + h, ts - 2 * m, h)));
+        if (w)  a.add(new java.awt.geom.Area(new java.awt.Rectangle(px, py + m, h, ts - 2 * m)));
+        if (e)  a.add(new java.awt.geom.Area(new java.awt.Rectangle(px + h, py + m, h, ts - 2 * m)));
+        if (n && w && same(c - 1, r - 1, type))  a.add(new java.awt.geom.Area(new java.awt.Rectangle(px, py, h, h)));
+        if (n && e && same(c + 1, r - 1, type))  a.add(new java.awt.geom.Area(new java.awt.Rectangle(px + h, py, h, h)));
+        if (so && w && same(c - 1, r + 1, type)) a.add(new java.awt.geom.Area(new java.awt.Rectangle(px, py + h, h, h)));
+        if (so && e && same(c + 1, r + 1, type)) a.add(new java.awt.geom.Area(new java.awt.Rectangle(px + h, py + h, h, h)));
+        return a;
+    }
 
-        Shape oldClip = g2.getClip();
-        g2.clipRect(px, py, ts, ts);
-        g2.setPaint(new TexturePaint(tex, new java.awt.Rectangle(0, 0, ts * 2, ts * 2)));
-        g2.fill(a);
-        Stroke oldStroke = g2.getStroke();
-        g2.setColor(edge);
-        g2.setStroke(new BasicStroke(3f));
-        g2.draw(a);
-        if (shine != null) {
-            g2.setColor(shine);
-            g2.setStroke(new BasicStroke(1f));
-            java.awt.geom.AffineTransform at = java.awt.geom.AffineTransform.getTranslateInstance(0, 2);
-            g2.draw(at.createTransformedShape(a));
+    /**
+     * Rendu « peint » avec les textures : sol partout, puis chemin et eau incrustés avec un bord
+     * irrégulier (masque flouté + bruit), une bordure sombre côté intérieur et, pour l'eau, un reflet.
+     */
+    private boolean spritePools = false;
+
+    private void renderTextured(Graphics2D g2, java.awt.image.BufferedImage img, java.awt.image.BufferedImage[] tiles) {
+        int W = img.getWidth(), H = img.getHeight();
+        String theme = tileThemeFor(level);
+        java.awt.image.BufferedImage road  = optTile(theme + "_road");
+        java.awt.image.BufferedImage gvar  = optTile(theme + "_groundvar");
+        java.awt.image.BufferedImage pool1 = optTile(theme + "_pool1");
+        java.awt.image.BufferedImage pool2 = optTile(theme + "_pool2");
+        boolean volcano = level == 6;
+
+        int[] dst = groundLayer(tiles[0], gvar, W, H);
+        if (road != null) {
+            // Chemin auto-raccordé : une des 6 tuiles (droites et virages) par case, bords fondus dans le sol
+            overlay(dst, W, H, roadLayer(road, W, H), mask(W, H, TileType.PATH, 3, 10), null, 0.10,
+                    0, 0, -1, 0);
+        } else {
+            overlay(dst, W, H, tiles[1], mask(W, H, TileType.PATH, 8, 14), verticalWeight(W, H), 0.22,
+                    volcano ? 0x0c0a08 : 0x3c2810, volcano ? 0.6 : 0.45, -1, 0);
         }
-        g2.setStroke(oldStroke);
-        g2.setClip(oldClip);
+        int[] water = mask(W, H, TileType.WATER, 5, 18);
+        if (volcano) glow(dst, W, H, water, 0xff6a1a, pool1 != null ? 0.35 : 0.55);
+        if (pool1 == null) {
+            overlay(dst, W, H, tiles[3], water, null, volcano ? 0.24 : 0.16,
+                    volcano ? 0x1e1410 : 0x4a3418, 0.75, volcano ? 0xffa040 : 0xdcf0ff, 0.35);
+        }
+        img.setRGB(0, 0, W, H, dst, 0, W);
+        spritePools = pool1 != null;
+        if (spritePools) drawPools(g2, pool1, pool2);
+    }
+
+    /** Index de tuile de chemin : 0 horizontal, 1 vertical, 2 haut-droite, 3 haut-gauche, 4 bas-droite, 5 bas-gauche. */
+    private int roadIndex(int c, int r) {
+        boolean n = same(c, r - 1, TileType.PATH), so = same(c, r + 1, TileType.PATH);
+        boolean w = same(c - 1, r, TileType.PATH), e = same(c + 1, r, TileType.PATH);
+        if (n && e && !w) return 2;
+        if (n && w && !e) return 3;
+        if (so && e && !w) return 4;
+        if (so && w && !e) return 5;
+        if ((n || so) && !(w || e)) return 1;
+        return 0;
+    }
+
+    private java.awt.image.BufferedImage roadLayer(java.awt.image.BufferedImage road, int W, int H) {
+        int ts = Game.TILE_SIZE, cell = road.getHeight();
+        java.awt.image.BufferedImage layer = new java.awt.image.BufferedImage(W, H, java.awt.image.BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = layer.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        for (int r = 0; r < Game.MAP_ROWS; r++)
+            for (int c = 0; c < Game.MAP_COLS; c++) {
+                if (grid[r][c].getType() != TileType.PATH) continue;
+                int i = roadIndex(c, r);
+                g.drawImage(road, c * ts, r * ts, (c + 1) * ts, (r + 1) * ts, i * cell, 0, (i + 1) * cell, cell, null);
+            }
+        g.dispose();
+        return layer;
+    }
+
+    /** Bassins (étang, oasis, cratère…) : un sprite par groupe de cases d'eau, à la place des flaques arrondies. */
+    private void drawPools(Graphics2D g2, java.awt.image.BufferedImage pool1, java.awt.image.BufferedImage pool2) {
+        int ts = Game.TILE_SIZE;
+        boolean[][] seen = new boolean[Game.MAP_ROWS][Game.MAP_COLS];
+        for (int r = 0; r < Game.MAP_ROWS; r++)
+            for (int c = 0; c < Game.MAP_COLS; c++) {
+                if (seen[r][c] || grid[r][c].getType() != TileType.WATER) continue;
+                int c0 = c, c1 = c, r0 = r, r1 = r;
+                java.util.ArrayDeque<int[]> q = new java.util.ArrayDeque<>();
+                q.add(new int[]{c, r});
+                seen[r][c] = true;
+                while (!q.isEmpty()) {
+                    int[] t = q.poll();
+                    c0 = Math.min(c0, t[0]); c1 = Math.max(c1, t[0]);
+                    r0 = Math.min(r0, t[1]); r1 = Math.max(r1, t[1]);
+                    for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                        int nc = t[0] + d[0], nr = t[1] + d[1];
+                        if (nc < 0 || nr < 0 || nc >= Game.MAP_COLS || nr >= Game.MAP_ROWS) continue;
+                        if (seen[nr][nc] || grid[nr][nc].getType() != TileType.WATER) continue;
+                        seen[nr][nc] = true;
+                        q.add(new int[]{nc, nr});
+                    }
+                }
+                double bw = (c1 - c0 + 1) * ts, bh = (r1 - r0 + 1) * ts;
+                double cx = c0 * ts + bw / 2, cy = r0 * ts + bh / 2;
+                boolean elongated = pool2 != null && Math.max(bw, bh) >= 2.5 * Math.min(bw, bh);
+                java.awt.geom.AffineTransform old = g2.getTransform();
+                if (elongated) {
+                    boolean horizontal = bw > bh;
+                    double len = Math.max(bw, bh) * 1.45, wid = Math.min(bw, bh) * 2.1;
+                    g2.translate(cx, cy);
+                    if (horizontal) g2.rotate(Math.PI / 2);
+                    g2.drawImage(pool2, (int) (-wid / 2), (int) (-len / 2), (int) wid, (int) len, null);
+                } else {
+                    double dw = bw * 1.75, dh = bh * 1.75;
+                    g2.drawImage(pool1, (int) (cx - dw / 2), (int) (cy - dh / 2), (int) dw, (int) dh, null);
+                }
+                g2.setTransform(old);
+            }
+    }
+
+    private boolean nearWater(int c, int r) {
+        for (int dr = -1; dr <= 1; dr++)
+            for (int dc = -1; dc <= 1; dc++) {
+                int nc = c + dc, nr = r + dr;
+                if (nc >= 0 && nr >= 0 && nc < Game.MAP_COLS && nr < Game.MAP_ROWS
+                        && grid[nr][nc].getType() == TileType.WATER) return true;
+            }
+        return false;
+    }
+
+    /**
+     * Sol : la texture et sa version tournée/miroir, mélangées par un bruit à grande échelle,
+     * pour casser la répétition du motif.
+     */
+    private int[] groundLayer(java.awt.image.BufferedImage tex, java.awt.image.BufferedImage gvar, int W, int H) {
+        int tw = tex.getWidth(), th = tex.getHeight();
+        int[] t = tex.getRGB(0, 0, tw, th, null, 0, tw);
+        // Variantes (fissures, ossements, ruines…) : 4 textures en planche, posées par taches (~25 % du sol)
+        int vs = gvar == null ? 0 : gvar.getHeight();
+        int nv = gvar == null ? 0 : gvar.getWidth() / vs;
+        int[] gv = gvar == null ? null : gvar.getRGB(0, 0, gvar.getWidth(), vs, null, 0, gvar.getWidth());
+        int[] dst = new int[W * H];
+        for (int y = 0; y < H; y++)
+            for (int x = 0; x < W; x++) {
+                int a = t[(y % th) * tw + (x % tw)];
+                int b = t[(x % th) * tw + (tw - 1 - (y % tw))];
+                double k = smooth(-0.25, 0.25, vnoise(x / 85.0 + level * 3.1, y / 85.0));
+                int r = (int) ((a >> 16 & 255) * (1 - k) + (b >> 16 & 255) * k);
+                int g = (int) ((a >> 8 & 255) * (1 - k) + (b >> 8 & 255) * k);
+                int bl = (int) ((a & 255) * (1 - k) + (b & 255) * k);
+                // Légères variations de teinte à grande échelle
+                for (int v = 0; v < nv; v++) {
+                    double kv = smooth(0.42, 0.62, vnoise(x / 70.0 + 13.7 * v + level, y / 70.0 + 5.3 * v));
+                    if (kv <= 0) continue;
+                    int c = gv[(y % vs) * gvar.getWidth() + v * vs + (x % vs)];
+                    r  = (int) (r  * (1 - kv) + (c >> 16 & 255) * kv);
+                    g  = (int) (g  * (1 - kv) + (c >> 8 & 255) * kv);
+                    bl = (int) (bl * (1 - kv) + (c & 255) * kv);
+                }
+                double sh = 1.0 + 0.07 * vnoise(x / 140.0 + 9, y / 140.0 + level);
+                dst[y * W + x] = 0xff000000 | clamp(r * sh) << 16 | clamp(g * sh) << 8 | clamp(bl * sh);
+            }
+        return dst;
+    }
+
+    private static int clamp(double v) { return (int) Math.max(0, Math.min(255, v)); }
+
+    /** Halo coloré autour d'un masque (lave qui chauffe la roche autour). */
+    private static void glow(int[] dst, int W, int H, int[] mk, int rgb, double strength) {
+        int[] g = mk.clone();
+        boxBlur(g, W, H, 7);
+        boxBlur(g, W, H, 7);
+        int gr = rgb >> 16 & 255, gg = rgb >> 8 & 255, gb = rgb & 255;
+        for (int i = 0; i < dst.length; i++) {
+            if (g[i] == 0) continue;
+            double k = strength * Math.min(1, g[i] / 140.0) * (0.75 + 0.25 * noise(i % W, i / W));
+            int d = dst[i];
+            int r = clamp((d >> 16 & 255) + gr * k * 0.6);
+            int gn = clamp((d >> 8 & 255) + gg * k * 0.6);
+            int b = clamp((d & 255) + gb * k * 0.6);
+            dst[i] = 0xff000000 | r << 16 | gn << 8 | b;
+        }
+    }
+
+    /** Masque flouté (0-255) des cases d'un type. */
+    private int[] mask(int W, int H, TileType type, int m, int rad) {
+        int ts = Game.TILE_SIZE;
+        java.awt.image.BufferedImage mk = new java.awt.image.BufferedImage(W, H, java.awt.image.BufferedImage.TYPE_BYTE_GRAY);
+        Graphics2D g = mk.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.setColor(Color.WHITE);
+        for (int r = 0; r < Game.MAP_ROWS; r++)
+            for (int c = 0; c < Game.MAP_COLS; c++)
+                if (grid[r][c].getType() == type) g.fill(joinedShape(c, r, ts, m, rad, type));
+        g.dispose();
+        int[] v = new int[W * H];
+        java.awt.image.Raster ras = mk.getRaster();
+        ras.getSamples(0, 0, W, H, 0, v);
+        boxBlur(v, W, H, 4);
+        boxBlur(v, W, H, 4);
+        return v;
+    }
+
+    /** Poids (0-255) des portions verticales du chemin, flouté pour des virages sans couture. */
+    private int[] verticalWeight(int W, int H) {
+        int ts = Game.TILE_SIZE;
+        int[] v = new int[W * H];
+        for (int r = 0; r < Game.MAP_ROWS; r++)
+            for (int c = 0; c < Game.MAP_COLS; c++) {
+                if (grid[r][c].getType() != TileType.PATH) continue;
+                boolean vert = same(c, r - 1, TileType.PATH) || same(c, r + 1, TileType.PATH);
+                boolean hor  = same(c - 1, r, TileType.PATH) || same(c + 1, r, TileType.PATH);
+                if (!vert || hor) continue;
+                for (int y = r * ts; y < (r + 1) * ts; y++)
+                    java.util.Arrays.fill(v, y * W + c * ts, y * W + (c + 1) * ts, 255);
+            }
+        boxBlur(v, W, H, 8);
+        boxBlur(v, W, H, 8);
+        return v;
+    }
+
+    private static void boxBlur(int[] v, int W, int H, int rad) {
+        int[] t = new int[v.length];
+        int d = rad * 2 + 1;
+        for (int y = 0; y < H; y++) {
+            int sum = 0, row = y * W;
+            for (int x = -rad; x <= rad; x++) sum += v[row + Math.max(0, Math.min(W - 1, x))];
+            for (int x = 0; x < W; x++) {
+                t[row + x] = sum / d;
+                sum += v[row + Math.min(W - 1, x + rad + 1)] - v[row + Math.max(0, x - rad)];
+            }
+        }
+        for (int x = 0; x < W; x++) {
+            int sum = 0;
+            for (int y = -rad; y <= rad; y++) sum += t[Math.max(0, Math.min(H - 1, y)) * W + x];
+            for (int y = 0; y < H; y++) {
+                v[y * W + x] = sum / d;
+                sum += t[Math.min(H - 1, y + rad + 1) * W + x] - t[Math.max(0, y - rad) * W + x];
+            }
+        }
+    }
+
+    /** Bruit de valeur lissé, ∈ [-1, 1], deux octaves. */
+    private static double noise(int x, int y) {
+        return 0.65 * vnoise(x / 7.0, y / 7.0) + 0.35 * vnoise(x / 3.0 + 17, y / 3.0 + 31);
+    }
+
+    private static double vnoise(double x, double y) {
+        int xi = (int) Math.floor(x), yi = (int) Math.floor(y);
+        double fx = x - xi, fy = y - yi;
+        fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+        double a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+        return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fy;
+    }
+
+    private static double hash(int x, int y) {
+        int h = x * 374761393 + y * 668265263;
+        h = (h ^ (h >>> 13)) * 1274126177;
+        return ((h ^ (h >>> 16)) & 0xffff) / 32767.5 - 1.0;
+    }
+
+    /** Incruste une texture selon un masque, avec bord irrégulier, liseré sombre et reflet optionnel. */
+    private static void overlay(int[] dst, int W, int H, java.awt.image.BufferedImage tex, int[] mk,
+                                int[] vertical, double rough, int rimRgb, double rimStrength, int shineRgb, double shineStrength) {
+        int tw = tex.getWidth(), th = tex.getHeight();
+        int[] t = tex.getRGB(0, 0, tw, th, null, 0, tw);
+        int rr = rimRgb >> 16 & 255, rg = rimRgb >> 8 & 255, rb = rimRgb & 255;
+        for (int y = 0; y < H; y++) {
+            for (int x = 0; x < W; x++) {
+                int i = y * W + x;
+                if (mk[i] == 0) continue;
+                double v = mk[i] / 255.0 + noise(x, y) * rough;
+                double a = smooth(0.44, 0.56, v);
+                if (a <= 0) continue;
+                int tc = t[(y % th) * tw + (x % tw)];
+                double cr = tc >> 16 & 255, cg = tc >> 8 & 255, cb = tc & 255;
+                if (vertical != null && vertical[i] > 0) {
+                    // Texture tournée de 90° sur les portions verticales
+                    int tv = t[(x % th) * tw + (y % tw)];
+                    double k = vertical[i] / 255.0;
+                    cr += ((tv >> 16 & 255) - cr) * k;
+                    cg += ((tv >> 8 & 255) - cg) * k;
+                    cb += ((tv & 255) - cb) * k;
+                }
+                // Liseré sombre juste à l'intérieur du bord
+                double rim = rimStrength * Math.exp(-Math.pow((v - 0.6) / 0.09, 2));
+                cr += (rr - cr) * rim; cg += (rg - cg) * rim; cb += (rb - cb) * rim;
+                if (shineRgb >= 0) {
+                    double sh = shineStrength * Math.exp(-Math.pow((v - 0.78) / 0.06, 2));
+                    cr += ((shineRgb >> 16 & 255) - cr) * sh;
+                    cg += ((shineRgb >> 8 & 255) - cg) * sh;
+                    cb += ((shineRgb & 255) - cb) * sh;
+                }
+                int dc = dst[i];
+                int r = (int) ((dc >> 16 & 255) * (1 - a) + cr * a);
+                int g = (int) ((dc >> 8 & 255) * (1 - a) + cg * a);
+                int b = (int) ((dc & 255) * (1 - a) + cb * a);
+                dst[i] = 0xff000000 | r << 16 | g << 8 | b;
+            }
+        }
+    }
+
+    private static double smooth(double e0, double e1, double v) {
+        double t = Math.max(0, Math.min(1, (v - e0) / (e1 - e0)));
+        return t * t * (3 - 2 * t);
     }
 
     private boolean same(int c, int r, TileType type) {
@@ -287,11 +590,6 @@ public class GameMap {
         return grid[r][c].getType() == type;
     }
 
-    /** Remplit une case avec une texture raccordable, ancrée sur la carte (une répétition = 2 cases). */
-    private static void fillTexture(Graphics2D g2, java.awt.image.BufferedImage tex, int px, int py, int ts) {
-        g2.setPaint(new TexturePaint(tex, new java.awt.Rectangle(0, 0, ts * 2, ts * 2)));
-        g2.fillRect(px, py, ts, ts);
-    }
 
     public void draw(Graphics2D g2) {
         if (cache == null) cache = renderStatic();
@@ -308,7 +606,12 @@ public class GameMap {
         Theme th = themeFor(level);
         java.util.Random rnd = new java.util.Random(level * 7919L);
         java.awt.image.BufferedImage[] tiles = loadTiles(level);
+        List<java.awt.image.BufferedImage> decos = new ArrayList<>();
+        List<java.awt.image.BufferedImage> decals = optTile(tileThemeFor(level) + "_groundvar") != null
+                ? new ArrayList<>() : loadVariants(level, "decal", 1);
+        if (tiles != null) { decos.add(tiles[2]); decos.addAll(loadVariants(level, "deco", 2)); }
         g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        if (tiles != null) renderTextured(g2, img, tiles);
 
         for (int r = 0; r < Game.MAP_ROWS; r++) {
             for (int c = 0; c < Game.MAP_COLS; c++) {
@@ -318,27 +621,24 @@ public class GameMap {
                 Color ground = checker ? th.ground1() : th.ground2();
 
                 if (tiles != null) {
-                    switch (tile.getType()) {
-                        case GRASS -> {
-                            fillTexture(g2, tiles[0], px, py, ts);
-                            g2.setColor(new Color(0, 0, 0, 14));
-                            g2.drawRect(px, py, ts - 1, ts - 1);
+                    if (tile.getType() == TileType.GRASS) {
+                        // Petits détails au sol (crânes, fissures de lave, buissons…) sur une case sur huit
+                        if (!decals.isEmpty() && rnd.nextInt(8) == 0 && !(spritePools && nearWater(c, r))) {
+                            java.awt.image.BufferedImage d = decals.get(rnd.nextInt(decals.size()));
+                            int dx = rnd.nextInt(Math.max(1, ts - d.getWidth() + 8)) - 4;
+                            int dy = rnd.nextInt(Math.max(1, ts - d.getHeight() + 8)) - 4;
+                            if (rnd.nextBoolean()) g2.drawImage(d, px + dx, py + dy, null);
+                            else g2.drawImage(d, px + dx + d.getWidth(), py + dy, -d.getWidth(), d.getHeight(), null);
                         }
-                        case PATH -> {
-                            fillTexture(g2, tiles[0], px, py, ts);
-                            drawJoined(g2, tiles[1], c, r, px, py, ts, 8, 14, TileType.PATH,
-                                       level == 6 ? new Color(25, 22, 20, 160) : new Color(70, 45, 20, 120), null);
-                        }
-                        case STONE -> {
-                            fillTexture(g2, tiles[0], px, py, ts);
-                            g2.drawImage(tiles[2], px - 2, py - 4, ts + 4, ts + 4, null);
-                        }
-                        case WATER -> {
-                            fillTexture(g2, tiles[0], px, py, ts);
-                            drawJoined(g2, tiles[3], c, r, px, py, ts, 4, 16, TileType.WATER,
-                                       level == 6 ? new Color(35, 25, 20, 230) : new Color(105, 80, 45, 220),
-                                       level == 6 ? new Color(255, 170, 60, 110) : new Color(220, 240, 255, 90));
-                        }
+                        g2.setColor(new Color(0, 0, 0, 14));
+                        g2.drawRect(px, py, ts - 1, ts - 1);
+                    } else if (tile.getType() == TileType.STONE) {
+                        java.awt.image.BufferedImage d = decos.get(rnd.nextInt(decos.size()));
+                        boolean flip = rnd.nextBoolean();
+                        g2.setColor(new Color(0, 0, 0, 45));
+                        g2.fillOval(px + 6, py + ts - 14, ts - 12, 10);
+                        if (flip) g2.drawImage(d, px + ts + 2, py - 4, -(ts + 4), ts + 4, null);
+                        else      g2.drawImage(d, px - 2, py - 4, ts + 4, ts + 4, null);
                     }
                     continue;
                 }
@@ -411,24 +711,107 @@ public class GameMap {
         // Entrée / sortie du chemin
         if (!path.isEmpty()) {
             int[] start = path.get(0), end = path.get(path.size() - 1);
-            drawGate(g2, start[0] * ts, start[1] * ts, new Color(150, 40, 40), "Entree");
-            drawGate(g2, end[0] * ts, end[1] * ts, new Color(60, 90, 170), "Sortie");
+            int[] next = path.size() > 1 ? path.get(1) : start;
+            int[] prev = path.size() > 1 ? path.get(path.size() - 2) : end;
+            drawGate(g2, start[0] * ts, start[1] * ts, next[1] == start[1], new Color(170, 40, 40), "Entree");
+            drawGate(g2, end[0] * ts, end[1] * ts, prev[1] == end[1], new Color(50, 90, 190), "Sortie");
         }
         g2.dispose();
         return img;
     }
 
-    private void drawGate(Graphics2D g2, int px, int py, Color c, String label) {
-        int ts = Game.TILE_SIZE;
-        g2.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 90));
-        g2.fillRect(px, py, ts, ts);
-        g2.setColor(c.brighter());
-        g2.setStroke(new BasicStroke(2f));
-        g2.drawRect(px + 1, py + 1, ts - 3, ts - 3);
+    /** Porte fortifiée : deux tourelles de pierre de part et d'autre du chemin, herse et bannière. */
+    private void drawGate(Graphics2D g2, int px, int py, boolean horizontalPath, Color c, String label) {
+        String theme = tileThemeFor(level);
+        java.awt.image.BufferedImage spr = theme == null ? null
+                : optTile(theme + (label.startsWith("E") ? "_gate_entry" : "_gate_exit"));
+        if (spr != null) {
+            // Sprite de porte posé sur la case, pied aligné sur le bas de la case
+            int ts = Game.TILE_SIZE, W = Game.MAP_COLS * ts;
+            int h = (int) (ts * 1.45), w = h * spr.getWidth() / spr.getHeight();
+            int x = Math.max(-w / 4, Math.min(W - w * 3 / 4, px + ts / 2 - w / 2));
+            int y = py + ts + 4 - h;
+            g2.setColor(new Color(0, 0, 0, 70));
+            g2.fillOval(x + 4, py + ts - 8, w - 8, 12);
+            g2.drawImage(spr, x, y, w, h, null);
+            drawPlaque(g2, px, py + ts + 6 + 13 > Game.MAP_ROWS * ts ? y - 16 : py + ts + 6, c, label);
+            return;
+        }
+        int ts = Game.TILE_SIZE, tw = 18, th = 22;
+        Color stone = level == 6 ? new Color(105, 98, 92) : level == 3 ? new Color(200, 165, 115) : new Color(155, 150, 140);
+        int ax, ay, bx, by; // coin haut-gauche des deux tourelles
+        if (horizontalPath) {
+            ax = px + (ts - tw) / 2; ay = py + 8 - th + 4;
+            bx = ax;                 by = py + ts - 8 - 4;
+            g2.setColor(new Color(45, 35, 28, 210));                     // herse levée
+            g2.fillRect(ax + tw / 2 - 2, ay + th - 2, 4, by - ay - th + 6);
+        } else {
+            ax = px + 8 - tw + 3;    ay = py + (ts - th) / 2;
+            bx = px + ts - 8 - 3;    by = ay;
+            g2.setColor(new Color(45, 35, 28, 210));
+            g2.fillRect(ax + tw - 2, ay + th / 2 - 2, bx - ax - tw + 4, 4);
+        }
+        drawTurret(g2, ax, ay, tw, th, stone);
+        drawTurret(g2, bx, by, tw, th, stone);
+
+        // Bannière sur la première tourelle
+        int fx = ax + tw / 2, fy = ay - 2;
+        g2.setColor(new Color(70, 50, 30));
+        g2.setStroke(new BasicStroke(1.5f));
+        g2.drawLine(fx, fy, fx, fy - 12);
+        g2.setColor(c);
+        g2.fillPolygon(new int[]{fx, fx + 11, fx + 8, fx + 11, fx}, new int[]{fy - 12, fy - 12, fy - 9, fy - 6, fy - 6}, 5);
+
+        // Plaque lisible, côté intérieur de la carte
         g2.setFont(new Font("SansSerif", Font.BOLD, 9));
-        g2.setColor(Color.WHITE);
         FontMetrics fm = g2.getFontMetrics();
-        g2.drawString(label, px + (ts - fm.stringWidth(label)) / 2, py + ts / 2 + 3);
+        int w = fm.stringWidth(label) + 8;
+        int lx = Math.max(2, Math.min(Game.MAP_COLS * ts - w - 2, px + ts / 2 - w / 2));
+        int ly = py - 30 >= 0 ? (horizontalPath ? ay - 30 : py - 16) : py + ts + 14;
+        ly = Math.max(2, ly);
+        g2.setColor(new Color(20, 15, 10, 200));
+        g2.fillRoundRect(lx, ly, w, 13, 6, 6);
+        g2.setColor(c.brighter());
+        g2.drawRoundRect(lx, ly, w, 13, 6, 6);
+        g2.setColor(Color.WHITE);
+        g2.drawString(label, lx + 4, ly + 10);
+    }
+
+    private void drawPlaque(Graphics2D g2, int px, int ly, Color c, String label) {
+        int ts = Game.TILE_SIZE;
+        g2.setFont(new Font("SansSerif", Font.BOLD, 9));
+        FontMetrics fm = g2.getFontMetrics();
+        int w = fm.stringWidth(label) + 8;
+        int lx = Math.max(2, Math.min(Game.MAP_COLS * ts - w - 2, px + ts / 2 - w / 2));
+        ly = Math.max(2, ly);
+        g2.setColor(new Color(20, 15, 10, 200));
+        g2.fillRoundRect(lx, ly, w, 13, 6, 6);
+        g2.setColor(c.brighter());
+        g2.drawRoundRect(lx, ly, w, 13, 6, 6);
+        g2.setColor(Color.WHITE);
+        g2.drawString(label, lx + 4, ly + 10);
+    }
+
+    private static void drawTurret(Graphics2D g2, int x, int y, int w, int h, Color stone) {
+        g2.setColor(new Color(0, 0, 0, 80));
+        g2.fillOval(x - 2, y + h - 5, w + 4, 8);
+        g2.setColor(stone.darker());
+        g2.fillRect(x, y + 4, w, h - 4);
+        g2.setColor(stone);
+        g2.fillRect(x + 1, y + 5, w - 2, h - 7);
+        g2.setColor(stone.darker());
+        for (int j = y + 10; j < y + h - 2; j += 5) g2.drawLine(x + 1, j, x + w - 2, j);
+        for (int j = 0; j < 3; j++) {
+            int jx = x + 3 + j * 5 + ((j % 2) * 2);
+            g2.drawLine(jx, y + 5 + (j % 2) * 5, jx, y + 10 + (j % 2) * 5);
+        }
+        // Créneaux
+        g2.setColor(stone.brighter());
+        g2.fillRect(x - 1, y + 2, w + 2, 3);
+        for (int j = 0; j < 3; j++) g2.fillRect(x - 1 + j * (w / 2), y - 1, 5, 4);
+        // Meurtrière
+        g2.setColor(new Color(25, 20, 18));
+        g2.fillRect(x + w / 2 - 1, y + 9, 2, 5);
     }
 
     private boolean isPath(int c, int r) {
@@ -437,6 +820,7 @@ public class GameMap {
     }
 
     private void drawAnimatedWater(Graphics2D g2) {
+        if (spritePools) return; // les sprites de bassin ont leur propre rendu
         int ts = Game.TILE_SIZE;
         double t = System.currentTimeMillis() / 1000.0;
         Color wc = themeFor(level).water().brighter();

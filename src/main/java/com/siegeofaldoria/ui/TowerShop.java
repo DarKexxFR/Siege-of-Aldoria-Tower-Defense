@@ -241,7 +241,6 @@ public class TowerShop implements MouseListener {
     }
 
     private void drawHints(Graphics2D g2, int x, int y) {
-        g2.setColor(new Color(120, 100, 80));
         g2.setFont(new Font("SansSerif", Font.PLAIN, 10));
         String[] lines = {
             "[1]-[5] choisir  [Maj+clic] en serie",
@@ -252,7 +251,22 @@ public class TowerShop implements MouseListener {
             "[ESPACE] pause  [P] parametres",
             "[Q] quitter (en pause)",
         };
-        for (String l : lines) { g2.drawString(l, x + 8, y); y += 14; }
+        // Encadré sombre ; touches en doré, descriptions en clair
+        int bw = Game.SIDEBAR_W - PADDING * 2;
+        g2.setColor(new Color(10, 10, 14, 235));
+        g2.fillRoundRect(x + PADDING, y - 13, bw, lines.length * 14 + 8, 8, 8);
+        g2.setColor(new Color(90, 70, 45));
+        g2.drawRoundRect(x + PADDING, y - 13, bw, lines.length * 14 + 8, 8, 8);
+        FontMetrics fm = g2.getFontMetrics();
+        for (String l : lines) {
+            int cx = x + PADDING + 7;
+            for (String part : l.split("(?=\\[)|(?<=\\])")) {
+                g2.setColor(part.startsWith("[") ? new Color(255, 205, 90) : new Color(0xB8, 0xB8, 0xC0));
+                g2.drawString(part, cx, y);
+                cx += fm.stringWidth(part);
+            }
+            y += 14;
+        }
     }
 
     private int hoveredItem() {

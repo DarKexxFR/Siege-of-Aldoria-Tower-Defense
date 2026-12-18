@@ -162,8 +162,9 @@ public abstract class Tower {
         BufferedImage[] f = loadSprites(spritePath);
         if (f.length < 3) return false;
         BufferedImage img = f[Math.min(level, 3) - 1];
-        int dw = ts + 10;
-        int dh = dw * img.getHeight() / img.getWidth();
+        // Hauteur plafonnée : une tour de niveau 3 ne masque pas sa voisine de la rangée du dessus
+        int dh = Math.min((ts + 10) * img.getHeight() / img.getWidth(), (int) (ts * 1.15));
+        int dw = dh * img.getWidth() / img.getHeight();
         int dx = px + (ts - dw) / 2;
         int dy = py + ts - 1 - dh + (recoil > 0 ? 1 : 0);
         g2.setColor(new Color(0, 0, 0, 60));
