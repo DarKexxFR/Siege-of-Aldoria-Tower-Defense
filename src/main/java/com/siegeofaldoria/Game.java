@@ -13,6 +13,7 @@ import com.siegeofaldoria.entities.Tower;
 import com.siegeofaldoria.map.GameMap;
 import com.siegeofaldoria.map.WaveManager;
 import com.siegeofaldoria.fx.Effects;
+import com.siegeofaldoria.story.Story;
 import com.siegeofaldoria.towers.Caserne;
 import com.siegeofaldoria.util.AudioManager;
 import com.siegeofaldoria.util.SaveManager;
@@ -72,6 +73,18 @@ public class Game implements Runnable {
     private int[] levelStars     = new int[MAX_LEVELS]; // 0 = not played
     private int[] bestScores     = new int[MAX_LEVELS];
 
+    // ── Récit ──────────────────────────────────────────────────────────────
+    private static final double LETTERS_PER_SECOND = 65;
+    private int         seenScenes = 0;  // un bit par scène déjà vue
+    private Story.Scene scene;
+    private int         sceneLine;
+    private double      sceneTime;
+    private GameState   afterScene = GameState.MENU;
+    private Story.Line  banter;
+    private double      banterLeft;
+    private Enemy       bossSeen;
+    private boolean     bossHalf;
+
     public Game() {
         panel = new GamePanel(this);
         newGame();
@@ -109,11 +122,12 @@ public class Game implements Runnable {
         unlockedLevels = d.unlockedLevels();
         levelStars     = d.stars();
         bestScores     = d.bestScores();
+        seenScenes     = d.seenScenes();
         AudioManager.setEnabled(d.music());
     }
 
     private void saveProgress() {
-        SaveManager.save(new SaveManager.SaveData(unlockedLevels, levelStars, bestScores, AudioManager.isEnabled()));
+        SaveManager.save(new SaveManager.SaveData(unlockedLevels, levelStars, bestScores, AudioManager.isEnabled(), seenScenes));
     }
 
     /** Efface la progression de campagne (2 clics : demande puis confirmation). */
@@ -123,6 +137,7 @@ public class Game implements Runnable {
         unlockedLevels = 1;
         levelStars     = new int[MAX_LEVELS];
         bestScores     = new int[MAX_LEVELS];
+        seenScenes     = 0;
         saveProgress();
     }
 
@@ -137,6 +152,64 @@ public class Game implements Runnable {
     }
 
     public void goToBestiary() { if (state == GameState.MENU) state = GameState.BESTIARY; }
+
+    public void goToChronicles() {
+        if (state == GameState.MENU || state == GameState.BESTIARY) state = GameState.CHRONICLES;
+    }
+
+    /** Entre dans la campagne depuis le menu ; la première fois, joue le prologue. */
+    public void openCampaign() {
+        goToCampaignMap();
+        playOnce(Story.PROLOGUE, GameState.CAMPAIGN_MAP);
+    }
+
+    // ── Récit ──────────────────────────────────────────────────────────────
+    public void playScene(Story.Scene s, GameState next) {
+        scene = s; sceneLine = 0; sceneTime = 0; afterScene = next;
+        state = GameState.STORY;
+    }
+
+    private void playOnce(Story.Scene s, GameState next) {
+        if ((seenScenes & 1 << s.id()) == 0) playScene(s, next);
+        else state = next;
+    }
+
+    /** Affiche toute la réplique, ou passe à la suivante si elle est déjà complète. */
+    public void advanceScene() {
+        if (state != GameState.STORY) return;
+        if (getSceneLetters() < scene.lines().get(sceneLine).text().length()) { sceneTime = 1e6; return; }
+        if (sceneLine + 1 < scene.lines().size()) { sceneLine++; sceneTime = 0; }
+        else endScene();
+    }
+
+    /** Termine la scène, en entier ou passée : elle ne sera plus rejouée d'elle-même. */
+    public void endScene() {
+        if (state != GameState.STORY) return;
+        state = afterScene;
+        if ((seenScenes & 1 << scene.id()) == 0) {
+            seenScenes |= 1 << scene.id();
+            saveProgress();
+        }
+    }
+
+    public Story.Scene getScene()     { return scene; }
+    public int  getSceneLine()        { return sceneLine; }
+    public int  getSceneLetters()     { return (int) Math.min(1e6, sceneTime * LETTERS_PER_SECOND); }
+    /** Réplique affichée en pleine bataille, ou null. */
+    public Story.Line getBanter()     { return banterLeft > 0 ? banter : null; }
+
+    private void say(Story.Line l) {
+        if (l == null) return;
+        banter     = l;
+        banterLeft = 3 + l.text().length() * 0.05;
+    }
+
+    private void updateBossLines() {
+        Enemy b = getActiveBoss();
+        if (b == null) return;
+        if (b != bossSeen) { bossSeen = b; bossHalf = false; say(Story.boss(b.getName(), 0)); }
+        else if (!bossHalf && b.getHp() * 2 < b.getMaxHp()) { bossHalf = true; say(Story.boss(b.getName(), 1)); }
+    }
 
     public void backFromSettings() {
         confirmReset = false;
@@ -167,12 +240,14 @@ public class Game implements Runnable {
         kills        = 0;
         leaked       = 0;
         lifeFlash    = 0;
+        banterLeft   = 0;
+        bossSeen     = null;
         currentLevel = level;
 
         gold        = startingGold(level);
         gameMap     = new GameMap(level);
         waveManager = new WaveManager(this);
-        state = GameState.PREP;
+        playOnce(Story.intro(level), GameState.PREP);
     }
 
     /** Or de départ d'un niveau, bonus des étoiles du niveau précédent compris. */
@@ -221,7 +296,8 @@ public class Game implements Runnable {
             }
             case VICTORY   -> AudioManager.play("victory.mp3",   false);
             case GAME_OVER -> AudioManager.play("game_over.mp3", false);
-            case SETTINGS, BESTIARY -> {} // garde la musique en cours
+            case STORY -> { if (isInSession()) AudioManager.play("prep.mp3", true); }
+            case SETTINGS, BESTIARY, CHRONICLES -> {} // garde la musique en cours
         }
     }
 
@@ -229,6 +305,8 @@ public class Game implements Runnable {
     private void update(double dt) {
         syncMusic();
         if (lifeFlash > 0) lifeFlash -= dt;
+        if (state == GameState.STORY) sceneTime += dt;
+        if (state == GameState.PLAYING || state == GameState.WAVE_COMPLETE) banterLeft -= dt;
         if (state == GameState.PLAYING) {
             double eff = dt * gameSpeed;
             waveManager.update(eff);
@@ -238,6 +316,7 @@ public class Game implements Runnable {
             updateProjectiles(eff);
             updateAlliedUnits(eff);
             Effects.update(eff);
+            updateBossLines();
             checkGameOver();
             if (state == GameState.PLAYING) checkWaveComplete();
         } else if (state != GameState.PAUSED && state != GameState.SETTINGS) {
@@ -291,6 +370,7 @@ public class Game implements Runnable {
         if (e.isBoss()) {
             Effects.shockwave(e.getX(), e.getY(), 160, new Color(255, 230, 120));
             Effects.floatingText(e.getX(), e.getY() - 40, e.getName() + " est vaincu !", new Color(255, 240, 160));
+            say(Story.boss(e.getName(), 2));
         }
     }
 
@@ -322,7 +402,7 @@ public class Game implements Runnable {
                 state = GameState.WAVE_COMPLETE;
             } else {
                 onVictory();
-                state = GameState.VICTORY;
+                playOnce(Story.outro(currentLevel), GameState.VICTORY);
             }
         }
     }
@@ -353,8 +433,9 @@ public class Game implements Runnable {
 
     /** Une partie est chargée (jeu, fin de partie ou paramètres ouverts depuis le jeu). */
     public boolean isInSession() {
-        GameState s = state == GameState.SETTINGS ? previousState : state;
-        return s != GameState.MENU && s != GameState.CAMPAIGN_MAP && s != GameState.BESTIARY && s != GameState.SETTINGS;
+        GameState s = state == GameState.SETTINGS ? previousState : state == GameState.STORY ? afterScene : state;
+        return s != GameState.MENU && s != GameState.CAMPAIGN_MAP && s != GameState.BESTIARY
+            && s != GameState.CHRONICLES && s != GameState.SETTINGS;
     }
 
     public int getTotalStars() {
@@ -408,7 +489,7 @@ public class Game implements Runnable {
         int bonus = earlyCallBonus();
         gold += bonus;
         Effects.floatingText(TILE_SIZE * MAP_COLS / 2.0, 80, "Vague anticipée !  +" + bonus + " or", new Color(255, 200, 60));
-        waveManager.startNextWave();
+        launchWave();
         return true;
     }
 
@@ -428,8 +509,13 @@ public class Game implements Runnable {
     public void startNextWave() {
         if (state == GameState.PREP || state == GameState.WAVE_COMPLETE) {
             state = GameState.PLAYING;
-            waveManager.startNextWave();
+            launchWave();
         }
+    }
+
+    private void launchWave() {
+        waveManager.startNextWave();
+        say(Story.banter(currentLevel, waveManager.getCurrentWave()));
     }
 
     public void cycleSpeed() { gameSpeed = (gameSpeed % 3) + 1; }

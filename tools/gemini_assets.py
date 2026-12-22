@@ -91,6 +91,19 @@ CATALOG = {
         WALK_SHEET + "Personnage : soldat de la Garde du Roi, armure bleue et or, bouclier rond, épée courte. "),
 }
 
+# Portraits des dialogues, dans l'ordre de la planche (noms : story/Story.java, enum Speaker)
+PORTRAITS = ("edric", "maelle", "oswin", "berthe", "isaure", "urzak")
+CATALOG["portraits"] = ("ui/portrait_edric.png", (0, 0),
+    "Planche de 3 colonnes × 2 lignes de portraits en buste (tête et épaules), de face légèrement tournés vers la droite, "
+    "même taille et même cadrage, bien séparés les uns des autres, dans cet ordre exact. "
+    "Ligne 1 : un roi d'une quarantaine d'années, barbe courte, cernes, couronne d'or simple, cape bleue et or ; "
+    "une capitaine des rangers, cheveux tressés, capuche verte, arc dans le dos, regard dur ; "
+    "un vieux druide, longue barbe grise mêlée de feuilles, bois de cerf, robe brune et verte. "
+    "Ligne 2 : une ingénieure robuste, lunettes de protection sur le front, visage noirci de poudre, tablier de cuir, sourire en coin ; "
+    "une archiviste mage, cheveux gris argent en chignon, robe violette, livre serré contre elle ; "
+    "un vieux chef orc à la peau verte, défense cassée, épaulières de fer usées, regard fatigué. "
+    "Ce sont des bustes, pas des personnages en pied. ")
+
 # ── Cartes : un « pack » par thème ─────────────────────────────────────────
 # Style des planches de carte : opaques, vue de dessus, sans magenta (sauf les portes).
 MAP_STYLE = (
@@ -555,6 +568,16 @@ def process_gates(raw, clear_corner=True):
     return outs
 
 
+def process_portraits(raw, clear_corner=True):
+    """3×2 bustes sur fond magenta → 6 portraits détourés, dans un carré de 172 px."""
+    from PIL import Image
+    sheet = repack_grid(crop_to_content(chroma_key(raw), clear_corner), 3, 2, (3 * 176, 2 * 176))
+    if sheet is None:
+        sys.exit("Portraits illisibles : il faut 6 bustes bien séparés sur fond magenta.")
+    sheet.putalpha(sheet.getchannel("A").point(lambda v: 255 if v > 110 else 0))
+    return [sheet.crop((c * 176, r * 176, (c + 1) * 176, (r + 1) * 176)) for r in range(2) for c in range(3)]
+
+
 def process(raw, name, clear_corner=True):
     """Image brute → asset final transparent, à la taille exacte attendue par le jeu."""
     from PIL import Image
@@ -579,6 +602,10 @@ def process(raw, name, clear_corner=True):
         entry.save(tiles_dir / f"{theme}_gate_entry.png")
         exit_.save(tiles_dir / f"{theme}_gate_exit.png")
         return tiles_dir / f"{theme}_gate_entry.png"
+    if name == "portraits":
+        for who, img in zip(PORTRAITS, process_portraits(raw, clear_corner)):
+            img.save(ASSETS / "ui" / f"portrait_{who}.png")
+        return ASSETS / rel
     if name.startswith("tiles_"):
         return process_tiles(raw, name[len("tiles_"):])
 

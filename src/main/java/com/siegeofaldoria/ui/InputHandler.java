@@ -141,7 +141,8 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
         switch (e.getKeyCode()) {
             case KeyEvent.VK_SPACE, KeyEvent.VK_ENTER -> {
                 switch (st) {
-                    case MENU                -> game.goToCampaignMap();
+                    case MENU                -> game.openCampaign();
+                    case STORY               -> game.advanceScene();
                     case PLAYING, PAUSED     -> game.togglePause();
                     case PREP, WAVE_COMPLETE -> game.startNextWave();
                     case VICTORY             -> game.nextLevel();
@@ -157,7 +158,8 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
             case KeyEvent.VK_ESCAPE -> {
                 switch (st) {
                     case SETTINGS     -> game.backFromSettings();
-                    case CAMPAIGN_MAP, BESTIARY -> game.setState(GameState.MENU);
+                    case STORY        -> game.endScene();
+                    case CAMPAIGN_MAP, BESTIARY, CHRONICLES -> game.setState(GameState.MENU);
                     case VICTORY, GAME_OVER     -> game.goToCampaignMap();
                     default -> {
                         if (selectedTowerType == null && selectedTower == null && st == GameState.PLAYING)

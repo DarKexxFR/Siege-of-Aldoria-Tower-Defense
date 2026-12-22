@@ -31,10 +31,12 @@ public class Screens {
 
     private final Game game;
     private final Hits hits;
+    private final StoryView story;
 
     public Screens(Game game, Hits hits) {
         this.game = game;
         this.hits = hits;
+        this.story = new StoryView(game, hits);
         // Dessiner les six cartes prend quelques secondes : on le fait à part pendant le menu
         Thread t = new Thread(() -> { for (int i = 0; i < thumbs.length(); i++) thumbs.set(i, renderThumb(i + 1)); }, "CampaignThumbs");
         t.setDaemon(true);
@@ -46,10 +48,19 @@ public class Screens {
             case MENU         -> drawMenu(g);
             case CAMPAIGN_MAP -> drawCampaign(g);
             case BESTIARY     -> drawBestiary(g);
+            case CHRONICLES   -> {
+                g.drawImage(cached("page", W, H, Screens::paintPage), 0, 0, null);
+                pageHeader(g, "Chroniques");
+                story.drawChronicles(g);
+            }
+            case STORY        -> {
+                if (!game.isInSession()) drawMenuScene(g);
+                story.drawScene(g);
+            }
             case SETTINGS     -> drawSettings(g);
             case VICTORY      -> drawVictory(g);
             case GAME_OVER    -> drawDefeat(g);
-            default           -> {}
+            default           -> story.drawBanter(g);
         }
     }
 
@@ -70,14 +81,15 @@ public class Screens {
         boolean started = game.getUnlockedLevels() > 1 || game.getLevelStars(1) > 0;
         boolean finished = game.getLevelStars(Game.MAX_LEVELS) > 0;
         int x = 430, y = 188, ch = game.getUnlockedLevels();
-        hits.button(g, Mat.GOLD, x, y, 300, 62, game::goToCampaignMap);
+        hits.button(g, Mat.GOLD, x, y, 300, 62, game::openCampaign);
         textC(g, BOLD, 25, INK, started ? "Continuer la campagne" : "Commencer la campagne", CX, y + 31);
         textC(g, TEXT, 16, ON_GOLD, finished ? "Campagne terminée, " + game.getTotalStars() + " étoiles sur " + Game.MAX_LEVELS * 3
                                              : "Chapitre " + ch + ", " + Lore.NAMES[ch - 1], CX, y + 51);
-        hits.button(g, Mat.STONE, x,       y + 70, 147, 44, "Paramètres", 19, null, game::goToSettings);
+        hits.button(g, Mat.STONE, x,       y + 70, 147, 44, "Chroniques", 19, null, game::goToChronicles);
         hits.button(g, Mat.STONE, x + 153, y + 70, 147, 44, "Bestiaire",  19, null, game::goToBestiary);
+        hits.button(g, Mat.STONE, x,       y + 120, 147, 44, "Paramètres", 19, null, game::goToSettings);
         hits.button(g, Mat.STONE, x + 153, y + 120, 147, 44, AudioManager.isEnabled() ? "Musique : oui" : "Musique : non", 19, null, game::toggleMusic);
-        hits.button(g, Mat.STONE, x,       y + 120, 147, 44, "Quitter", 19, null, () -> System.exit(0));
+        hits.button(g, Mat.STONE, x,       y + 170, 300, 40, "Quitter", 19, null, () -> System.exit(0));
     }
 
     private void drawMenuScene(Graphics2D g) {
@@ -273,6 +285,10 @@ public class Screens {
             int tw = 24 + width(g, MED, 16, cost), hx = x + (w - tw) / 2;
             icon(g, HEART, hx, y + 256, 2);
             text(g, MED, 16, INK, cost, hx + 24, y + 268);
+            int k = i;
+            Rectangle r = new Rectangle(x, y, w, h);
+            hits.add(r, () -> story.openFoe(k));
+            if (hits.hover(r)) textC(g, MED, 16, GREEN, "Lire son histoire", x + w / 2, y + 246);
         }
     }
 
@@ -381,7 +397,7 @@ public class Screens {
         stand(g, cached("defeat:gate", 190, 176, q -> stand(q, grey(fit(art("castle"), 190, 176), .35, .55), 95, 176)), CX, 348);
         endStats(g, new String[][]{{game.getWaveManager().getCurrentWave() + " / " + game.getWaveManager().getTotalWaves(), "vague"},
                                    {num(game.getScore()), "score"}, {String.valueOf(game.getKills()), "ennemis"}});
-        paragraph(g, "Les portes ont cédé. Aldoria compte sur vous pour reprendre la lutte.", 464);
+        paragraph(g, Lore.DEFEATS[level - 1], 464);
 
         BufferedImage troll = cached("defeat:troll", 144, 142, q -> q.drawImage(zoom(art("troll_walk"), 2), 0, 0, null));
         BufferedImage back  = cached("defeat:troll2", 144, 142, q -> q.drawImage(zoom(art("troll_walk"), 2), 144, 0, -144, 142, null));
