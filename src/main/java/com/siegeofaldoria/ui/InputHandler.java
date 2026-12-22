@@ -30,11 +30,14 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
     private int    mouseY            = -1;
     private String selectedTowerType = null;
     private Tower  selectedTower     = null;
+    private Tutorial tutorial;
 
     /** Boutons de l'interface, déclarés à chaque rendu. */
     private final Hits hits;
 
     public InputHandler(Game game, Hits hits) { this.game = game; this.hits = hits; }
+
+    public void setTutorial(Tutorial t) { tutorial = t; }
 
     // ── Mouse ──────────────────────────────────────────────────────────────
     @Override
@@ -144,7 +147,7 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
                     case MENU                -> game.openCampaign();
                     case STORY               -> game.advanceScene();
                     case PLAYING, PAUSED     -> game.togglePause();
-                    case PREP, WAVE_COMPLETE -> game.startNextWave();
+                    case PREP, WAVE_COMPLETE -> { if (!tutorial.consumeSpace()) game.startNextWave(); }
                     case VICTORY             -> game.nextLevel();
                     case GAME_OVER           -> game.goToCampaignMap();
                     default -> {}

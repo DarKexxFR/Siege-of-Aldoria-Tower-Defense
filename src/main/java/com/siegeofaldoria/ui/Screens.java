@@ -89,7 +89,8 @@ public class Screens {
         hits.button(g, Mat.STONE, x + 153, y + 70, 147, 44, "Bestiaire",  19, null, game::goToBestiary);
         hits.button(g, Mat.STONE, x,       y + 120, 147, 44, "Paramètres", 19, null, game::goToSettings);
         hits.button(g, Mat.STONE, x + 153, y + 120, 147, 44, AudioManager.isEnabled() ? "Musique : oui" : "Musique : non", 19, null, game::toggleMusic);
-        hits.button(g, Mat.STONE, x,       y + 170, 300, 40, "Quitter", 19, null, () -> System.exit(0));
+        hits.button(g, Mat.STONE, x,       y + 170, 147, 44, "Tutoriel", 19, null, game::startTutorial);
+        hits.button(g, Mat.STONE, x + 153, y + 170, 147, 44, "Quitter", 19, null, () -> System.exit(0));
     }
 
     private void drawMenuScene(Graphics2D g) {

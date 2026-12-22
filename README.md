@@ -45,6 +45,11 @@ Toutes ces actions ont aussi leur bouton à l'écran, avec la touche indiquée d
 La liste des raccourcis se trouve dans les **Paramètres**, la description des ennemis dans le **Bestiaire** (menu).
 Pendant un dialogue, `ESPACE` ou un clic passe à la réplique suivante, et `ESC` passe la scène.
 
+## 🎓 Tutoriel
+
+Au premier lancement du chapitre 1, Maëlle guide les premiers gestes : choisir et poser une tour, ouvrir sa fiche, lancer
+une vague, mettre en pause. **Passer le tutoriel** le ferme pour de bon ; le bouton **Tutoriel** du menu le relance.
+
 ## 📖 Histoire
 
 Une source de la forêt devient noire, et votre avant-poste est le seul encore debout sur la route.

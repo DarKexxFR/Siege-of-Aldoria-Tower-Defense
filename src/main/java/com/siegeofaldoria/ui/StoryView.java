@@ -57,7 +57,7 @@ class StoryView {
         return k >= 1 && k / fill > 0.85 ? zoom(s, k) : fit(zoom(s, k + 1), w, h);
     }
 
-    private static void medallion(Graphics2D g, Speaker s, int x, int y, int size) {
+    static void medallion(Graphics2D g, Speaker s, int x, int y, int size) {
         panel(g, s.foe ? Mat.CLOTH_RED : Mat.CLOTH, x, y, size, size);
         int m = Math.max(6, size / 14);
         g.drawImage(portrait(s, size - 2 * m, size - 2 * m), x + m, y + m, null);

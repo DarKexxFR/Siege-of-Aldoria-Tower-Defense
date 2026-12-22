@@ -75,7 +75,9 @@ public class Game implements Runnable {
 
     // ── Récit ──────────────────────────────────────────────────────────────
     private static final double LETTERS_PER_SECOND = 65;
-    private int         seenScenes = 0;  // un bit par scène déjà vue
+    private static final int TUTORIAL_BIT = 1 << 20;
+    private int         seenScenes = 0;  // un bit par scène déjà vue, plus celui du tutoriel
+    private boolean     tutorial;
     private Story.Scene scene;
     private int         sceneLine;
     private double      sceneTime;
@@ -192,6 +194,22 @@ public class Game implements Runnable {
         }
     }
 
+    /** Lance le chapitre 1 avec le tutoriel, sans repasser par les dialogues. */
+    public void startTutorial() {
+        selectLevel(1);
+        tutorial = true;
+        state = GameState.PREP;
+    }
+
+    /** Tutoriel terminé ou passé : il ne reviendra plus de lui-même. */
+    public void endTutorial() {
+        if (!tutorial) return;
+        tutorial = false;
+        seenScenes |= TUTORIAL_BIT;
+        saveProgress();
+    }
+
+    public boolean isTutorial()       { return tutorial; }
     public Story.Scene getScene()     { return scene; }
     public int  getSceneLine()        { return sceneLine; }
     public int  getSceneLetters()     { return (int) Math.min(1e6, sceneTime * LETTERS_PER_SECOND); }
@@ -243,6 +261,7 @@ public class Game implements Runnable {
         banterLeft   = 0;
         bossSeen     = null;
         currentLevel = level;
+        tutorial     = level == 1 && levelStars[0] == 0 && (seenScenes & TUTORIAL_BIT) == 0;
 
         gold        = startingGold(level);
         gameMap     = new GameMap(level);
