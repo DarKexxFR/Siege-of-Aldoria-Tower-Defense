@@ -1177,66 +1177,19 @@ public class GameMap {
         gateLabels.clear();
         java.util.Set<String> starts = new java.util.HashSet<>();
         for (List<int[]> p : paths) {
-            int[] start = p.get(0), next = p.size() > 1 ? p.get(1) : start;
+            int[] start = p.get(0);
             if (starts.add(start[0] + "," + start[1]))
-                drawGate(g2, start[0] * ts, start[1] * ts, next[1] == start[1], new Color(170, 40, 40), "Entrée");
+                addGateLabel(start, new Color(170, 40, 40), "Entrée");
         }
-        int[] end = path.get(path.size() - 1), prev = path.size() > 1 ? path.get(path.size() - 2) : end;
-        drawGate(g2, end[0] * ts, end[1] * ts, prev[1] == end[1], new Color(50, 90, 190), "Sortie");
+        addGateLabel(path.get(path.size() - 1), new Color(50, 90, 190), "Sortie");
         g2.dispose();
         return img;
     }
 
-    /** Porte fortifiée : deux tourelles de pierre de part et d'autre du chemin, herse et bannière. */
-    private void drawGate(Graphics2D g2, int px, int py, boolean horizontalPath, Color c, String label) {
-        String theme = tileThemeFor(level);
-        java.awt.image.BufferedImage spr = theme == null ? null
-                : optTile(theme + (label.startsWith("E") ? "_gate_entry" : "_gate_exit"));
-        if (spr != null) {
-            // Sprite de porte posé sur la case, pied aligné sur le bas de la case
-            int ts = Game.TILE_SIZE, W = Game.MAP_COLS * ts;
-            double scale = level == 6 ? 1.80 : level >= 4 ? 2.43 : 1.45; // elles dominent les décors de ces niveaux
-            int h = (int) (ts * scale), w = h * spr.getWidth() / spr.getHeight();
-            // Entièrement dans l'écran : la tour du bord n'est plus coupée
-            int pad = 8; // marge pour que la porte « respire » au bord de l'écran
-            int x = Math.max(pad, Math.min(W - w - pad, px + ts / 2 - w / 2));
-            int y = Math.max(pad, Math.min(Game.MAP_ROWS * ts - h - pad, py + ts + 4 - h));
-            g2.setColor(new Color(0, 0, 0, 70));
-            g2.fillOval(x + 4, y + h - 12, w - 8, 12);
-            g2.drawImage(spr, x, y, w, h, null);
-            int ly = py + ts + 6 + 13 > Game.MAP_ROWS * ts ? y - 16 : py + ts + 6;
-            // Plaque centrée sous la porte elle-même, qui peut être décalée par la marge
-            gateLabels.add(new GateLabel(x + w / 2 - ts / 2, ly < 2 ? y + h + 2 : ly, c, label));
-            return;
-        }
-        int ts = Game.TILE_SIZE, tw = 18, th = 22;
-        Color stone = level == 6 ? new Color(105, 98, 92) : level == 3 ? new Color(200, 165, 115) : new Color(155, 150, 140);
-        int ax, ay, bx, by; // coin haut-gauche des deux tourelles
-        if (horizontalPath) {
-            ax = px + (ts - tw) / 2; ay = py + 8 - th + 4;
-            bx = ax;                 by = py + ts - 8 - 4;
-            g2.setColor(new Color(45, 35, 28, 210));                     // herse levée
-            g2.fillRect(ax + tw / 2 - 2, ay + th - 2, 4, by - ay - th + 6);
-        } else {
-            ax = px + 8 - tw + 3;    ay = py + (ts - th) / 2;
-            bx = px + ts - 8 - 3;    by = ay;
-            g2.setColor(new Color(45, 35, 28, 210));
-            g2.fillRect(ax + tw - 2, ay + th / 2 - 2, bx - ax - tw + 4, 4);
-        }
-        drawTurret(g2, ax, ay, tw, th, stone);
-        drawTurret(g2, bx, by, tw, th, stone);
-
-        // Bannière sur la première tourelle
-        int fx = ax + tw / 2, fy = ay - 2;
-        g2.setColor(new Color(70, 50, 30));
-        g2.setStroke(new BasicStroke(1.5f));
-        g2.drawLine(fx, fy, fx, fy - 12);
-        g2.setColor(c);
-        g2.fillPolygon(new int[]{fx, fx + 11, fx + 8, fx + 11, fx}, new int[]{fy - 12, fy - 12, fy - 9, fy - 6, fy - 6}, 5);
-
-        // Plaque lisible, côté intérieur de la carte (dessinée à part, seulement en préparation)
-        int ly = py - 30 >= 0 ? (horizontalPath ? ay - 30 : py - 16) : py + ts + 14;
-        gateLabels.add(new GateLabel(px, ly, c, label));
+    /** Plaque « Entrée » ou « Sortie » sous la route, au bord de la carte (au-dessus si la route longe le bas). */
+    private void addGateLabel(int[] cell, Color c, String label) {
+        int ts = Game.TILE_SIZE, py = cell[1] * ts;
+        gateLabels.add(new GateLabel(cell[0] * ts, cell[1] == Game.MAP_ROWS - 1 ? py - 14 : py + ts - 2, c, label));
     }
 
     private static final Font PLAQUE_FONT = com.siegeofaldoria.ui.Theme.BOLD.deriveFont(14f);
@@ -1254,28 +1207,6 @@ public class GameMap {
         g2.drawRect(lx + 1, ly + 1, w - 3, 15);
         g2.setColor(Color.WHITE);
         g2.drawString(label, lx + 6, ly + 13);
-    }
-
-    private static void drawTurret(Graphics2D g2, int x, int y, int w, int h, Color stone) {
-        g2.setColor(new Color(0, 0, 0, 80));
-        g2.fillOval(x - 2, y + h - 5, w + 4, 8);
-        g2.setColor(stone.darker());
-        g2.fillRect(x, y + 4, w, h - 4);
-        g2.setColor(stone);
-        g2.fillRect(x + 1, y + 5, w - 2, h - 7);
-        g2.setColor(stone.darker());
-        for (int j = y + 10; j < y + h - 2; j += 5) g2.drawLine(x + 1, j, x + w - 2, j);
-        for (int j = 0; j < 3; j++) {
-            int jx = x + 3 + j * 5 + ((j % 2) * 2);
-            g2.drawLine(jx, y + 5 + (j % 2) * 5, jx, y + 10 + (j % 2) * 5);
-        }
-        // Créneaux
-        g2.setColor(stone.brighter());
-        g2.fillRect(x - 1, y + 2, w + 2, 3);
-        for (int j = 0; j < 3; j++) g2.fillRect(x - 1 + j * (w / 2), y - 1, 5, 4);
-        // Meurtrière
-        g2.setColor(new Color(25, 20, 18));
-        g2.fillRect(x + w / 2 - 1, y + 9, 2, 5);
     }
 
     private boolean isPath(int c, int r) {

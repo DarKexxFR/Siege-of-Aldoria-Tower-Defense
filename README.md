@@ -189,10 +189,11 @@ Les cartes (forêt : niveaux 1-2, désert : 3, marais `swamp` : 4, forteresse `f
   forteresse, `_obj_<nom>.png` sert aux scènes composées à la main dans `GameMap.scenes()` : une case décorée y est bloquée,
   une case nue est constructible. Échelles par objet dans `NAMED_OBJECTS`, contrastes sol / route dans `TONES` ;
 - `<thème>_gate_entry/exit.png` : portail d'entrée et porte du royaume, import de `<thème>_portes` (fond magenta).
+  Images conservées mais plus affichées : seules les plaques « Entrée » / « Sortie » marquent les bords de la route.
 Le script recadre les tuiles, recale la largeur du chemin, nettoie les bords des droites (touffes en dents de scie)
 et retourne un virage mal orienté par Gemini.
 Les tuiles en T et la croix sont composées à partir des deux droites : le pavé du bras efface la bordure qu'il traverse.
-Ordre de dessin : sol, bassins, détails au sol, route, puis arbres et portes. Un bassin trop large est réduit pour ne jamais toucher la route.
+Ordre de dessin : sol, bassins, détails au sol, route, puis arbres et objets. Un bassin trop large est réduit pour ne jamais toucher la route.
 
 ## 🔧 Prérequis
 
