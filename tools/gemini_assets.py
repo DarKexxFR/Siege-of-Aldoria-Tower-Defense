@@ -483,8 +483,8 @@ def _band_classes(tile, axis):
 
 
 def add_junctions(sheet):
-    """Ajoute 4 tuiles en T (N-S-E, N-S-O, E-O-N, E-O-S) composées à partir des deux droites :
-    chaque pixel vient de la tuile qui y a du chemin, sinon de sa bordure, sinon du sol."""
+    """Ajoute 5 tuiles composées à partir des deux droites : T (N-S-E, N-S-O, E-O-N, E-O-S) et croix.
+    Le pavé du bras efface la bordure intérieure de la route principale ; les deux bordures se rejoignent aux angles."""
     import numpy as np
     from PIL import Image, ImageFilter
     c = sheet.height
@@ -493,29 +493,22 @@ def add_junctions(sheet):
     ver = np.asarray(sheet.crop((c, 0, 2 * c, c)).convert("RGBA"))
     ch, cv = _band_classes(Image.fromarray(hor), 0), _band_classes(Image.fromarray(ver), 1)
     ys, xs = np.mgrid[0:c, 0:c]
-    out = Image.new("RGBA", (10 * c, c))
+    out = Image.new("RGBA", (11 * c, c))
     out.paste(sheet, (0, 0))
     half = c // 2
-    for k, (main, arm) in enumerate((("v", xs >= half), ("v", xs < half), ("h", ys < half), ("h", ys >= half))):
+    everywhere = np.ones((c, c), dtype=bool)
+    for k, (main, arm) in enumerate((("v", xs >= half), ("v", xs < half), ("h", ys < half), ("h", ys >= half),
+                                     ("v", everywhere))):
         if main == "v":
-            base, other, kb, ko = ver, hor, cv[xs], np.where(arm, ch[ys], 0)
+            base, other, kb, ko, pos, prof = ver, hor, cv[xs], np.where(arm, ch[ys], 0), xs, cv
         else:
-            base, other, kb, ko = hor, ver, ch[ys], np.where(arm, cv[xs], 0)
-        # Décision adoucie (flou) pour éviter les encoches carrées entre les deux textures
-        d = ko > kb
-        # le bras gagne quelques pixels vers le chemin principal (là, les deux sont du chemin) pour
-        # que le flou ne fasse pas réapparaître la bordure de la droite principale
-        ax = 1 if main == "v" else 0
-        grown = d.copy()
-        for sft in range(1, c // 10 + 1):
-            if ax == 1:
-                grown[:, sft:] |= d[:, :-sft]
-                grown[:, :-sft] |= d[:, sft:]
-            else:
-                grown[sft:] |= d[:-sft]
-                grown[:-sft] |= d[sft:]
-        d = grown
-        m = Image.fromarray((d * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(c / 24))
+            base, other, kb, ko, pos, prof = hor, ver, ch[ys], np.where(arm, cv[xs], 0), ys, ch
+        # Le pavé du bras avance de quelques pixels dans la route, pour couvrir aussi l'ombre de la bordure effacée
+        paved = np.flatnonzero(prof == 2)
+        reach = c // 16
+        inside = (pos > paved[0] + reach) & (pos < paved[-1] - reach)
+        d = (ko == 2) & ~inside | (ko == 1) & (kb == 0)
+        m = Image.fromarray((d * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(c / 90))
         wgt = np.asarray(m).astype(float)[..., None] / 255
         t = base * (1 - wgt) + other * wgt
         out.paste(Image.fromarray(t.astype(np.uint8)), ((6 + k) * c, 0))
@@ -595,6 +588,38 @@ def _match_tone(img, ref, strength=0.7):
     return Image.merge("RGB", bands).convert("RGBA")
 
 
+# Planches <thème>_sol découpées objet par objet (<thème>_decal1.png, 2…) au lieu de textures répétées :
+# (gauche, haut, droite, bas) en fractions de la planche, puis échelle. Le jeu pose chaque objet entier, loin de la route.
+# À revoir si la planche est refaite avec une autre disposition.
+DECALS = {"volcano": [
+    ((.717, .562, .972, .836), .29),                                       # souche calcinée
+    ((.060, .040, .390, .390), .40), ((.250, .060, .497, .400), .40),      # fissures de lave
+    ((.024, .544, .208, .752), .36), ((.276, .549, .469, .752), .36),      # ruines
+    ((.024, .787, .234, .968), .36), ((.312, .782, .486, .972), .36),
+    ((.531, .032, .722, .218), .29), ((.767, .058, .965, .264), .29),      # ossements
+    ((.538, .289, .705, .468), .29), ((.807, .303, .964, .454), .29),
+    ((.564, .579, .703, .694), .32), ((.538, .787, .694, .926), .32),      # branches
+]}
+
+
+def process_decals(raw, theme, ground=None):
+    """Découpe les objets d'une planche de sol ; leurs bords se fondent dans le sol, rien n'est tranché."""
+    from PIL import Image
+    raw = raw.convert("RGBA")
+    if ground is not None:
+        raw = _match_tone(raw, ground)
+    outs = []
+    for (x0, y0, x1, y1), scale in DECALS[theme]:
+        w, h = x1 - x0, y1 - y0
+        # Marge autour de l'objet : c'est elle qui porte le fondu
+        box = (max(0, x0 - w * .1) * raw.width, max(0, y0 - h * .1) * raw.height,
+               min(1, x1 + w * .1) * raw.width, min(1, y1 + h * .1) * raw.height)
+        img = raw.crop(tuple(int(v) for v in box))
+        img = img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS)
+        outs.append(_fade(img, 0.38))
+    return outs
+
+
 def process_groundvar(raw, ground=None):
     """2×2 variantes de sol → 4 textures raccordables à l'échelle et au ton du sol principal."""
     from PIL import Image
@@ -609,14 +634,47 @@ def process_groundvar(raw, ground=None):
     return out
 
 
-def process_pools(raw):
-    """2 bassins (cratère, crevasse) → 2 sprites aux bords fondus."""
+def _close_crevasse(img, start=0.42, tip=0.70):
+    """Referme une crevasse de lave verticale : à chaque bout, les deux parois se rapprochent jusqu'à se toucher.
+    start et tip : distances au centre (0 à 1) où la lave commence à se resserrer et où elle disparaît."""
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(img.convert("RGB")).astype(float)
+    h, w, _ = a.shape
+    lava = (a[..., 0] > 150) & (a[..., 0] - a[..., 2] > 110)
+    mid, half = np.full(h, w / 2.0), np.zeros(h)
+    for y in range(h):
+        xs = np.flatnonzero(lava[y])
+        xs = xs[abs(xs - w / 2) < w * 0.25]          # la coulée, pas les veines autour
+        if len(xs):
+            lo, hi = np.percentile(xs, [2, 98])
+            mid[y], half[y] = (lo + hi) / 2, (hi - lo) / 2 + w * 0.045   # + les parois éclairées
+    k = np.ones(15) / 15
+    mid, half = (np.convolve(np.pad(v, 7, mode="edge"), k, mode="valid") for v in (mid, half))
+    out = a.copy()
+    x = np.arange(w)
+    for y in range(h):
+        t = (abs(2 * y / (h - 1) - 1) - start) / (tip - start)
+        shut = half[y] * np.clip(t, 0, 1) ** 1.5
+        d = x - mid[y]
+        src = np.clip(x + np.where(d < 0, -shut, shut), 0, w - 1)
+        i = np.minimum(src.astype(int), w - 2)
+        f = (src - i)[:, None]
+        out[y] = a[y, i] * (1 - f) + a[y, i + 1] * f
+    return Image.fromarray(out.astype(np.uint8)).convert("RGBA")
+
+
+def process_pools(raw, lava=False):
+    """2 bassins (cratère, crevasse) → 2 sprites aux bords fondus. Une crevasse de lave est refermée à ses deux bouts."""
     from PIL import Image
     a, b = _cells(raw.convert("RGBA"), 2, 1)
     w, h = a.size
     crater = _fade(a.crop((int(w * .08), int(h * .1), int(w * .92), int(h * .92))).resize((160, 156), Image.LANCZOS), 0.22)
     w, h = b.size
-    crev = _fade(b.crop((int(w * .2), int(h * .12), int(w * .86), int(h * .88))).resize((132, 160), Image.LANCZOS), 0.22)
+    crev = b.crop((int(w * .2), int(h * .12), int(w * .86), int(h * .88)))
+    if lava:
+        crev = _close_crevasse(crev)
+    crev = _fade(crev.resize((132, 160), Image.LANCZOS), 0.22)
     return crater, crev
 
 
@@ -672,11 +730,20 @@ def process(raw, name, clear_corner=True):
     if name.endswith("_sol"):
         from PIL import Image
         ground = tiles_dir / f"{name[:-len('_sol')]}_ground.png"
-        process_groundvar(raw, Image.open(ground) if ground.exists() else None).save(ASSETS / rel)
+        ground = Image.open(ground) if ground.exists() else None
+        theme = name[:-len("_sol")]
+        if theme in DECALS:
+            for old in tiles_dir.glob(f"{theme}_decal*.png"):
+                old.unlink()
+            (ASSETS / rel).unlink(missing_ok=True)
+            for i, d in enumerate(process_decals(raw, theme, ground), 1):
+                d.save(tiles_dir / f"{theme}_decal{i}.png")
+            return tiles_dir / f"{theme}_decal1.png"
+        process_groundvar(raw, ground).save(ASSETS / rel)
         return ASSETS / rel
     if name in POOL_NAMES.values():
         theme = rel.split("/")[1].split("_")[0]
-        a, b = process_pools(raw)
+        a, b = process_pools(raw, lava=theme == "volcano")
         a.save(tiles_dir / f"{theme}_pool1.png")
         b.save(tiles_dir / f"{theme}_pool2.png")
         return tiles_dir / f"{theme}_pool1.png"

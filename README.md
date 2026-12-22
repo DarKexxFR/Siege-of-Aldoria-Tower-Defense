@@ -173,17 +173,20 @@ aussi d'icône dans la boutique.
 Les cartes (forêt : niveaux 1-2, désert : 3, marais `swamp` : 4, forteresse `fortress` : 5, volcan : 6) utilisent, par thème, dans `assets/tiles/` :
 - `<thème>_ground/_path/_deco/_water.png` : textures de base (sol, chemin, décor, eau), import de `tiles_<thème>`
   (4 carrés) — à faire en premier pour un nouveau thème ;
-- `<thème>_road.png` : chemin auto-raccordé (horizontal, vertical, 4 virages, puis 4 embranchements en T composés
-  automatiquement par le script), import de `<thème>_road` (planche 3 × 2) ;
+- `<thème>_road.png` : chemin auto-raccordé (horizontal, vertical, 4 virages, puis 4 embranchements en T et une croix
+  composés automatiquement par le script), import de `<thème>_road` (planche 3 × 2) ;
 - `<thème>_litter1.png, 2…` (optionnel) : débris posés sur ~13 % des cases libres ; ceux de la forêt (rochers moussus,
   fougère, cailloux, rondins) sont générés par `tools/forest_litter.py` à partir de l'image `forest_eau` ;
 - `<thème>_groundvar.png` : variantes de sol carrées posées par taches (planche horizontale, côté = hauteur),
   import de `<thème>_sol` (planche 2 × 2) ;
+- `<thème>_decal1.png, 2…` : pour les thèmes listés dans `DECALS` (`gemini_assets.py`), la planche `<thème>_sol` est
+  découpée objet par objet ; le jeu pose chacun entier, jamais sur la route, un bassin, un arbre ou une porte ;
 - `<thème>_pool1/2.png` : bassins (étang, oasis, cratère de lave…), import de `<thème>_eau` (`volcano_lave` pour le volcan) ;
 - `<thème>_gate_entry/exit.png` : portail d'entrée et porte du royaume, import de `<thème>_portes` (fond magenta).
 Le script recadre les tuiles, recale la largeur du chemin, nettoie les bords des droites (touffes en dents de scie)
 et retourne un virage mal orienté par Gemini.
-Les tuiles en T sont composées à partir des deux droites : chaque pixel vient de celle qui y a du chemin.
+Les tuiles en T et la croix sont composées à partir des deux droites : le pavé du bras efface la bordure qu'il traverse.
+Ordre de dessin : sol, bassins, détails au sol, route, puis arbres et portes. Un bassin trop large est réduit pour ne jamais toucher la route.
 
 ## 🔧 Prérequis
 
