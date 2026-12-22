@@ -261,3 +261,38 @@ Fichier : `assets/tiles/volcano_gate_entry.png` — taille libre
 ```
 Deux sprites côte à côte : à gauche une arche de basalte ornée de crânes avec un vortex de lave (portail d'entrée des ennemis), à droite une porte fortifiée en pierre grise avec tourelles et bannières bleues (sortie, le royaume à défendre). Thème : carte du niveau 6. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
 ```
+
+## swamp_objets
+Fichier : `assets/tiles/swamp_obj_dead_tree.png` — taille libre
+
+```
+Planche de 8 colonnes × 5 lignes de petits décors de marais, un seul objet par case, tous à la même échelle, bien séparés les uns des autres, sans cadre ni grille visible. Ligne 1 : souche creuse, tronc couché, tronc brisé à champignons, souche à grosses racines, souche moussue, tas de rondins, tronc couché dans l'eau, arbre mort moussu. Ligne 2 : champignons bleus lumineux, champignons rouges, champignons verts, tronc à polypores, champignons violets, champignon géant, petits champignons lumineux, second tronc à polypores. Ligne 3 : crâne, crâne à cornes, crâne de cerf, cage thoracique, os épars, tas d'os, crâne sur un pieu, mâchoire. Ligne 4 : tonneau, barque, clôture brisée, panneau de bois, totem, caisse, pieux d'amarrage, ponton cassé. Ligne 5 : roseaux, rocher à racines, nénuphars, ronces, lanterne sur potence, croix d'os, jarre brisée, flaque. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## fortress_objets
+Fichier : `assets/tiles/fortress_obj_tent.png` — taille libre
+
+```
+Planche de 8 colonnes × 5 lignes de petits décors de château assiégé, un seul objet par case, tous à la même échelle, bien séparés les uns des autres, sans cadre ni grille visible. Ligne 1 : gravats, mur en ruine, colonne, obélisque, pieux croisés, sacs de sable, pile de blocs, statue de chevalier. Ligne 2 : boulets empilés, canon, roue brisée, bélier, tonneau à corde, tonneau, caisse ferrée, charrette. Ligne 3 : râtelier d'armes, épée dans la pierre, boucliers bleus, lances croisées, mannequin de paille, casque et cuirasse, arbalète, enclume. Ligne 4 : bannière bleue, drapeau déchiré, brasero, torche sur pied, lanterne sur potence, cloche, panneau d'affichage, puits. Ligne 5 : tente rayée, table à cartes, banc, seau, fût couché, grille d'égout, boulet à chaîne, caisse de munitions. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## forest_objets
+Fichier : `assets/tiles/forest_prop1.png` — taille libre
+
+```
+Planche de 8 colonnes × 5 lignes de petits décors de forêt, un seul objet par case, tous à la même échelle, bien séparés les uns des autres, sans cadre ni grille visible. Ligne 1 : souche, tronc couché, arbre brisé, buisson fleuri, rocher moussu, tas de rondins, champignons bruns, fougère. Ligne 2 : feu de camp éteint, banc en rondin, tonneau, caisse, charrette, panneau, séchoir de chasse, tente de toile. Ligne 3 : clôture, pieux croisés, piège à mâchoires, cailloux et fronde, sacs de grain, cible, râtelier d'arcs, ronces. Ligne 4 : pierre gravée, statue brisée, arche en ruine, autel, lanterne, puits, totem hibou et ours, jarre fêlée. Ligne 5 : crâne de cerf, fagot, petit pont, souche creuse, amanites, herbes fleuries, brouette, ruche sur une branche. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## desert_objets
+Fichier : `assets/tiles/desert_prop1.png` — taille libre
+
+```
+Planche de 8 colonnes × 5 lignes de petits décors de désert, un seul objet par case, tous à la même échelle, bien séparés les uns des autres, sans cadre ni grille visible. Ligne 1 : cactus, cactus boule, buisson sec, palmier, rocher rouge, cairn, dune avec un os, arbre mort. Ligne 2 : colonne brisée, bloc sculpté, arche, obélisque, sarcophage, statue de chacal, jarre cassée, ruines. Ligne 3 : tente rayée, tapis et ballots, amphore, panier de dattes, caisse, tonneau, feu de camp éteint, clôture. Ligne 4 : sacs de sable, pieux croisés, cible, râtelier d'armes, boucliers, lance plantée, tas de pierres, crâne à cornes. Ligne 5 : crâne, cage thoracique, os croisés, mâchoire, puits couvert, panneau, jarre, ossements enfouis. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## volcano_objets
+Fichier : `assets/tiles/volcano_prop1.png` — taille libre
+
+```
+Planche de 8 colonnes × 5 lignes de petits décors de volcan, un seul objet par case, tous à la même échelle, bien séparés les uns des autres, sans cadre ni grille visible. Ligne 1 : souche calcinée, tronc couché, arbre mort, rocher fissuré de lave, éboulis, cristaux noirs, petit volcan, trou de lave. Ligne 2 : crâne noirci, crâne à cornes, tas de crânes, cage thoracique, crâne sur une pique, squelette, mâchoire, os croisés. Ligne 3 : pieux de fer, mur en ruine, pilier au crâne, grille, râtelier d'armes, enclume, boucliers, boulets. Ligne 4 : brasero, torche, lanterne, autel aux crânes, gargouille, cloche, tonneau, puits de lave. Ligne 5 : caisse, fût, table à cartes, boulet à chaîne, épée dans la roche, panneau, tente, jarres brisées. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+```

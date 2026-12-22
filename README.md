@@ -128,8 +128,8 @@ Appuyez sur `[X]` pendant une vague, ou cliquez sur le bouton de vitesse à droi
 | 5 | Forteresse | Difficile+ | 310 |
 | 6 | Mont du Dragon | Expert (boss) | 350 |
 
-Chaque niveau a son propre décor. Le Désert Brûlant a **deux entrées** (ouest et nord, qui se rejoignent) et le
-Mont du Dragon une **fourche** : les ennemis au sol alternent entre les deux routes, boss et dragons gardent la route
+Chaque niveau a son propre décor. Le Désert Brûlant et la Forteresse ont **deux entrées** qui se
+rejoignent ; les Marécages Sombres et le Mont du Dragon ont une **fourche** : les ennemis au sol alternent entre les deux routes, boss et dragons gardent la route
 principale. Les plaques « Entrée » / « Sortie » ne s'affichent qu'entre les vagues.
 Terminer un niveau avec 2 ou 3 étoiles donne +25 / +50 or au départ du suivant.
 Étoiles : 3 ★ avec 15 vies ou plus, 2 ★ avec 8 vies ou plus, 1 ★ sinon.
@@ -182,6 +182,12 @@ Les cartes (forêt : niveaux 1-2, désert : 3, marais `swamp` : 4, forteresse `f
 - `<thème>_decal1.png, 2…` : pour les thèmes listés dans `DECALS` (`gemini_assets.py`), la planche `<thème>_sol` est
   découpée objet par objet ; le jeu pose chacun entier, jamais sur la route, un bassin, un arbre ou une porte ;
 - `<thème>_pool1/2.png` : bassins (étang, oasis, cratère de lave…), import de `<thème>_eau` (`volcano_lave` pour le volcan) ;
+- `<thème>_marsh.png` (marais) : grand marécage tiré de la mare de `<thème>_eau` ; dans la forteresse, `_pool2` est le tronçon
+  de la douve, répété sur toute la hauteur de la carte et franchi par la route ;
+- objets des planches 8 × 5 `<thème>_objets` (fond magenta) : pour la forêt, le désert et le volcan, `_obstacle1…` va sur les
+  cases bloquées et `_prop1…` au milieu de cases constructibles (l'objet disparaît quand on y bâtit). Pour le marais et la
+  forteresse, `_obj_<nom>.png` sert aux scènes composées à la main dans `GameMap.scenes()` : une case décorée y est bloquée,
+  une case nue est constructible. Échelles par objet dans `NAMED_OBJECTS`, contrastes sol / route dans `TONES` ;
 - `<thème>_gate_entry/exit.png` : portail d'entrée et porte du royaume, import de `<thème>_portes` (fond magenta).
 Le script recadre les tuiles, recale la largeur du chemin, nettoie les bords des droites (touffes en dents de scie)
 et retourne un virage mal orienté par Gemini.
