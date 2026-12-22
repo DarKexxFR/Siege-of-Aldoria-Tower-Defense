@@ -296,11 +296,11 @@ def repack_grid(img, cols, rows, size):
     return out
 
 
-def _tileable(img):
-    """Rend une texture raccordable : les bords reprennent le centre de l'image décalée d'une demi-taille."""
+def _tileable(img, shift=(0.5, 0.5)):
+    """Rend une texture raccordable : les bords reprennent le centre de l'image décalée (d'une demi-taille par défaut)."""
     from PIL import Image, ImageChops
     w, h = img.size
-    shifted = ImageChops.offset(img, w // 2, h // 2)
+    shifted = ImageChops.offset(img, int(w * shift[0]), int(h * shift[1]))
     mask = Image.new("L", (w, h))
     mp = mask.load()
     for y in range(h):
@@ -533,16 +533,59 @@ def _orient_corner(tile, want):
     return tile
 
 
-def process_groundvar(raw):
-    """2×2 variantes de sol → 4 textures raccordables à l'échelle des autres textures."""
+def _whole_objects_crop(cell):
+    """Carré pris dans une case plus large que haute, là où ses bords coupent le moins d'objets."""
+    from PIL import Image, ImageFilter
+    sq = min(cell.size)
+    if cell.width <= sq:
+        return cell.crop((0, 0, sq, sq))
+    detail = cell.convert("L").filter(ImageFilter.FIND_EDGES).crop((2, 2, cell.width - 2, cell.height - 2))
+    row = detail.resize((cell.width, 1), Image.BOX).load()
+    cols = [row[x, 0] for x in range(cell.width)]
+
+    def cut(x):
+        # Détail près des bords, là où la texture est fondue pour se raccorder
+        return sum(cols[x:x + sq // 6]) + sum(cols[x + sq - sq // 6:x + sq])
+    x = min(range(0, cell.width - sq + 1, 4), key=cut)
+    return cell.crop((x, 0, x + sq, sq))
+
+
+def _plain_shift(img, n=32):
+    """Décalage pour _tileable qui amène sur les bords les zones les plus nues, pour ne pas y couper un objet."""
+    from PIL import Image, ImageFilter, ImageStat
+    g = img.convert("L")
+    mid = ImageStat.Stat(g).median[0]
+    # Un objet se repère à ses contours et à sa clarté, éloignée de celle du sol
+    tone = g.filter(ImageFilter.GaussianBlur(img.width / 100)).point(lambda v: min(255, 3 * abs(v - mid)))
+    small = Image.blend(tone, g.filter(ImageFilter.FIND_EDGES), 0.3).resize((n, n), Image.BOX).load()
+    edge = [(x, y) for x in range(n) for y in range(n) if min(x, y, n - 1 - x, n - 1 - y) < n // 6]
+    best = min(((dx, dy) for dx in range(n // 4, 3 * n // 4 + 1) for dy in range(n // 4, 3 * n // 4 + 1)),
+               key=lambda d: sum(small[(x - d[0]) % n, (y - d[1]) % n] ** 2 for x, y in edge))
+    return best[0] / n, best[1] / n
+
+
+def _match_tone(img, ref, strength=0.7):
+    """Rapproche la couleur moyenne d'une texture de celle du sol, pour que les plaques ne se voient pas."""
+    from PIL import Image, ImageStat
+    have, want = (ImageStat.Stat(i.convert("RGB")).median for i in (img, ref))
+    bands = list(img.convert("RGB").split())
+    for k in range(3):
+        gain = 1 + strength * (want[k] / max(1, have[k]) - 1)
+        bands[k] = bands[k].point(lambda v, g=gain: min(255, int(v * g)))
+    return Image.merge("RGB", bands).convert("RGBA")
+
+
+def process_groundvar(raw, ground=None):
+    """2×2 variantes de sol → 4 textures raccordables à l'échelle et au ton du sol principal."""
     from PIL import Image
     cells = _cells(raw.convert("RGBA"), 2, 2)
     side = 204
     out = Image.new("RGBA", (side * 4, side))
     for i, c in enumerate(cells):
-        sq = min(c.size)
-        c = c.crop((0, 0, sq, sq)).resize((510, 510), Image.LANCZOS)
-        out.paste(_tileable(c).resize((side, side), Image.LANCZOS), (i * side, 0))
+        c = _whole_objects_crop(c).resize((510, 510), Image.LANCZOS)
+        if ground is not None:
+            c = _match_tone(c, ground)
+        out.paste(_tileable(c, _plain_shift(c)).resize((side, side), Image.LANCZOS), (i * side, 0))
     return out
 
 
@@ -607,7 +650,9 @@ def process(raw, name, clear_corner=True):
         process_road(raw).save(ASSETS / rel)
         return ASSETS / rel
     if name.endswith("_sol"):
-        process_groundvar(raw).save(ASSETS / rel)
+        from PIL import Image
+        ground = tiles_dir / f"{name[:-len('_sol')]}_ground.png"
+        process_groundvar(raw, Image.open(ground) if ground.exists() else None).save(ASSETS / rel)
         return ASSETS / rel
     if name in POOL_NAMES.values():
         theme = rel.split("/")[1].split("_")[0]
