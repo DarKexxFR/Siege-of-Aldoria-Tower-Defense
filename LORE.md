@@ -120,4 +120,4 @@ Les tours sont restées debout, sur la route entre l'Est et l'Ouest. On y allume
 | Personnages, dialogues, répliques en bataille | `story/Story.java` |
 | Pages des Chroniques et chapitre qui les débloque | `story/Chronicles.java` |
 | Phrases courtes (annonce, victoire, défaite, bestiaire) | `ui/Lore.java` |
-| Portraits | `assets/ui/portrait_<nom>.png`, prompt `portraits` dans `tools/PROMPTS_GEMINI.md`. Sans image, l'emblème de l'ordre est affiché. |
+| Portraits | `assets/ui/portrait_<nom>.png`, prompt `portraits` dans `tools/PROMPTS_GEMINI.md`. Sans image, un emblème ou un sprite est affiché. |
