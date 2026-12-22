@@ -330,9 +330,25 @@ def process_tiles(raw, theme):
     return tiles_dir / f"{theme}_ground.png"
 
 
+def _trim_separators(cell, limit=0.04, light=200):
+    """Retire les traits blancs que Gemini dessine parfois entre les cases d'une planche."""
+    from PIL import Image
+    g = cell.convert("L")
+    w, h = cell.size
+
+    def border(line):
+        n = max(3, int(len(line) * limit))
+        hits = [i for i in range(n) if line[i] > light]
+        return hits[-1] + 3 if hits else 0   # + 2 px de transition floue
+    col = g.resize((w, 1), Image.BOX).load()
+    row = g.resize((1, h), Image.BOX).load()
+    xs, ys = [col[x, 0] for x in range(w)], [row[0, y] for y in range(h)]
+    return cell.crop((border(xs), border(ys), w - border(xs[::-1]), h - border(ys[::-1])))
+
+
 def _cells(raw, cols, rows):
     w, h = raw.size
-    return [raw.crop((c * w // cols, r * h // rows, (c + 1) * w // cols, (r + 1) * h // rows))
+    return [_trim_separators(raw.crop((c * w // cols, r * h // rows, (c + 1) * w // cols, (r + 1) * h // rows)))
             for r in range(rows) for c in range(cols)]
 
 
