@@ -175,8 +175,8 @@ python tools/gemini_assets.py goblin_walk troll_walk
 
 Les planches de marche font 8 colonnes × 4 lignes (bas, haut, gauche, droite). Le jeu charge automatiquement
 `goblin_walk.png`, `troll_walk.png`, `dragon_fly.png`, `ignaros.png`, `malkarath.png` et `units/soldier_walk.png` (soldats de la Caserne, tournés vers leur cible), en plus de l'Orc et du Slime.
-Les planches `wolf_walk`, `shaman_walk`, `scorpion_walk`, `wisp_walk`, `skeleton_walk`, `shieldbearer_walk` et `golem_walk` sont provisoires,
-dessinées par `tools/mob_sprites.py` ; importer une image du même nom les remplace. Le bouclier du porte-bouclier est dessiné par le jeu.
+S'y ajoutent `wolf_walk`, `shaman_walk`, `scorpion_walk`, `wisp_walk`, `skeleton_walk`, `shieldbearer_walk` et `golem_walk`.
+Le bouclier du porte-bouclier est dessiné par le jeu, qui le fait casser : sa planche n'en montre pas.
 Les tours utilisent une planche 3 × 1 (niveaux 1, 2, 3) en vue de trois-quarts : `towers/archer.png`, `mage.png`,
 `cannon.png`, `caserne.png`, `druide.png` (une tour sans image garde son dessin vectoriel). Le sprite du niveau 1 sert
 aussi d'icône dans la boutique.

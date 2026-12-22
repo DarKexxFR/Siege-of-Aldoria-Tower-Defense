@@ -27,7 +27,7 @@ public class Wolf extends Enemy {
         scoreReward = 14;
         color       = new Color(130, 122, 124);
         size        = 24;
-        loadWalk("wolf_walk", 40, 14.0);
+        loadWalk("wolf_walk", 46, 14.0);
     }
 
     @Override

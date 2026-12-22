@@ -52,12 +52,12 @@ public class ShieldBearer extends Enemy {
     public void draw(Graphics2D g2) {
         if (shield <= 0) { super.draw(g2); return; }
         int cx = (int) x, cy = (int) y + 6;
-        if (moveDir == Direction.UP) { drawShield(g2, cx - 7, cy, 12); super.draw(g2); return; }
+        if (moveDir == Direction.UP) { drawShield(g2, cx - 13, cy, 14); super.draw(g2); return; }
         super.draw(g2);
         switch (moveDir) {
-            case LEFT  -> drawShield(g2, cx - 9, cy, 8);
-            case RIGHT -> drawShield(g2, cx + 9, cy, 8);
-            default    -> drawShield(g2, cx + 6, cy, 12);
+            case LEFT  -> drawShield(g2, cx - 7, cy, 9);
+            case RIGHT -> drawShield(g2, cx + 7, cy, 9);
+            default    -> drawShield(g2, cx + 7, cy, 14);
         }
     }
 
@@ -68,7 +68,7 @@ public class ShieldBearer extends Enemy {
 
     /** Le pavois seul, aussi utilisé pour l'icône de l'interface. */
     public static void paintShield(Graphics2D g2, int cx, int cy, int w, boolean cracked) {
-        int h = 16, l = cx - w / 2, t = cy - h / 2;
+        int h = w > 10 ? 18 : 16, l = cx - w / 2, t = cy - h / 2;
         plate(g2, l - 1, t - 1, w + 2, h + 2, new Color(12, 12, 18));
         plate(g2, l, t, w, h, new Color(92, 104, 130));
         g2.setColor(new Color(172, 186, 212));
