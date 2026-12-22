@@ -23,7 +23,7 @@ mvn package            # → target/SiegeOfAldoria.jar
 
 | Touche / Action | Effet |
 |---|---|
-| `ESPACE` / `ENTREE` | Démarrer la vague / Pause / Reprendre |
+| `ESPACE` / `ENTREE` | Démarrer la vague / Pause / Reprendre / Chapitre suivant après une victoire |
 | `1` … `5` | Sélectionner Archer, Druide, Mage, Canon, Caserne |
 | `Clic gauche` (carte) | Poser la tour sélectionnée |
 | `Maj` + `Clic gauche` | Poser plusieurs tours du même type à la suite |
@@ -38,7 +38,11 @@ mvn package            # → target/SiegeOfAldoria.jar
 | `P` | Paramètres (musique, réinitialisation de la progression) |
 | `M` | Musique on/off |
 | `Q` | Quitter le niveau (en pause, en préparation ou entre deux vagues) |
-| `R` | Rejouer le niveau (Game Over / Victoire) |
+| `R` | Rejouer le niveau (Défaite / Victoire) |
+| `ESC` (Défaite / Victoire) | Revenir à la carte de campagne |
+
+Toutes ces actions ont aussi leur bouton à l'écran, avec la touche indiquée dessus ou dans son infobulle.
+La liste des raccourcis se trouve dans les **Paramètres**, la description des ennemis dans le **Bestiaire** (menu).
 
 ## 🗼 Tours
 
@@ -52,7 +56,7 @@ mvn package            # → target/SiegeOfAldoria.jar
 
 - Les projectiles du **Mage ignorent l'armure** (et le bouclier de Mal'Karath).
 - Les lianes du **Druide** n'atteignent pas les volants (sauf la cible directe).
-- La fiche de tour affiche l'aperçu des statistiques après amélioration (`30 > 42`).
+- La fiche de tour affiche en vert les statistiques après amélioration.
 
 ### Améliorations
 Chaque tour peut être améliorée **jusqu'au niveau 3** (+40 % dégâts, +10 % portée, +15 % cadence par niveau).
@@ -98,10 +102,7 @@ Au chapitre VI, **Ignaros** surgit à la vague 9 et **Mal'Karath** en personne �
 
 ## ⚡ Vitesse de jeu
 
-Appuyez sur `[X]` pendant une vague pour cycler entre les vitesses :
-- **x1** — vitesse normale (gris)
-- **x2** — vitesse rapide (jaune)
-- **x3** — vitesse très rapide (rouge)
+Appuyez sur `[X]` pendant une vague, ou cliquez sur le bouton de vitesse à droite du rempart, pour passer de ×1 à ×2 puis ×3.
 
 ## 🗺️ Niveaux
 
@@ -124,6 +125,12 @@ Terminer un niveau avec 2 ou 3 étoiles donne +25 / +50 or au départ du suivant
 
 La progression (niveaux débloqués, étoiles, records) et le réglage de la musique sont sauvegardés automatiquement dans
 `~/.siegeofaldoria/save.properties`. Elle peut être réinitialisée depuis les **Paramètres** (`P`).
+
+## 🏰 Interface
+
+Le style (pierre, étendard bleu, parchemin, or) est centralisé dans `ui/Theme.java`. Les boutons sont déclarés pendant
+le rendu (`ui/Hits.java`) : leur zone de clic suit toujours leur dessin.
+Polices : **Grenze** et **Grenze Gotisch** (Omnibus-Type), licence SIL OFL, voir `assets/fonts/OFL.txt`.
 
 ## 🎨 Générer des assets avec Gemini
 

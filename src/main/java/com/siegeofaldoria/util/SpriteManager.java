@@ -21,7 +21,7 @@ public class SpriteManager {
      *
      * @param path  Classpath path, e.g. "/assets/enemies/goblin.png"
      */
-    public static BufferedImage load(String path) {
+    public static synchronized BufferedImage load(String path) {
         return cache.computeIfAbsent(path, p -> {
             try (InputStream is = SpriteManager.class.getResourceAsStream(p)) {
                 if (is == null) {

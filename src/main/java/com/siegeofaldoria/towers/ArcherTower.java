@@ -17,7 +17,7 @@ public class ArcherTower extends Tower {
 
     public ArcherTower(int col, int row) {
         super(col, row);
-        name            = "Archer Tower";
+        name            = "Tour d'archers";
         spritePath      = "/assets/towers/archer.png";
         cost            = 60;
         range           = 192;

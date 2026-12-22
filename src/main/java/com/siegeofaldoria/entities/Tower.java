@@ -215,10 +215,7 @@ public abstract class Tower {
 
         // Selection ring
         if (selected) {
-            g2.setColor(new Color(255, 255, 100, 180));
-            g2.setStroke(new BasicStroke(2.5f));
-            g2.drawOval((int)(getCenterX() - range), (int)(getCenterY() - range),
-                        (int)(range * 2), (int)(range * 2));
+            drawRange(g2);
         }
 
         if (specialCooldown > 0 && specialUnlocked) {
@@ -255,14 +252,20 @@ public abstract class Tower {
 
     /** Draw range circle when hovering during placement. */
     public void drawRangePreview(Graphics2D g2) {
-        g2.setColor(new Color(255, 255, 255, 50));
-        g2.fillOval((int)(getCenterX() - range), (int)(getCenterY() - range),
-                    (int)(range * 2), (int)(range * 2));
-        g2.setColor(new Color(255, 255, 255, 150));
-        g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER,
-                                     1f, new float[]{6, 4}, 0));
-        g2.drawOval((int)(getCenterX() - range), (int)(getCenterY() - range),
-                    (int)(range * 2), (int)(range * 2));
+        drawRange(g2);
+    }
+
+    /** Cercle de portée doré, lisible sur tous les décors. */
+    private void drawRange(Graphics2D g2) {
+        int x = (int) (getCenterX() - range), y = (int) (getCenterY() - range), d = (int) (range * 2);
+        g2.setColor(new Color(255, 229, 154, 26));
+        g2.fillOval(x, y, d, d);
+        g2.setStroke(new BasicStroke(4f));
+        g2.setColor(new Color(13, 15, 22, 120));
+        g2.drawOval(x, y, d, d);
+        g2.setStroke(new BasicStroke(2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, new float[]{10, 6}, 0));
+        g2.setColor(new Color(0xFFE59A));
+        g2.drawOval(x, y, d, d);
     }
 
     // ── Upgrade ────────────────────────────────────────────────────────────

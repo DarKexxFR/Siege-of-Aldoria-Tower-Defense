@@ -902,19 +902,21 @@ public class GameMap {
         gateLabels.add(new GateLabel(px, ly, c, label));
     }
 
+    private static final Font PLAQUE_FONT = com.siegeofaldoria.ui.Theme.BOLD.deriveFont(14f);
+
     private void drawPlaque(Graphics2D g2, int px, int ly, Color c, String label) {
         int ts = Game.TILE_SIZE;
-        g2.setFont(new Font("SansSerif", Font.BOLD, 9));
+        g2.setFont(PLAQUE_FONT);
         FontMetrics fm = g2.getFontMetrics();
-        int w = fm.stringWidth(label) + 8;
+        int w = fm.stringWidth(label) + 12;
         int lx = Math.max(2, Math.min(Game.MAP_COLS * ts - w - 2, px + ts / 2 - w / 2));
         ly = Math.max(2, ly);
-        g2.setColor(new Color(20, 15, 10, 200));
-        g2.fillRoundRect(lx, ly, w, 13, 6, 6);
+        g2.setColor(new Color(0x0D0F16));
+        g2.fillRect(lx, ly, w, 18);
         g2.setColor(c.brighter());
-        g2.drawRoundRect(lx, ly, w, 13, 6, 6);
+        g2.drawRect(lx + 1, ly + 1, w - 3, 15);
         g2.setColor(Color.WHITE);
-        g2.drawString(label, lx + 4, ly + 10);
+        g2.drawString(label, lx + 6, ly + 13);
     }
 
     private static void drawTurret(Graphics2D g2, int x, int y, int w, int h, Color stone) {

@@ -20,7 +20,7 @@ public final class Effects {
 
     private static final List<Effect> EFFECTS = new ArrayList<>();
     private static final Random RNG = new Random();
-    private static final Font TEXT_FONT = new Font("SansSerif", Font.BOLD, 12);
+    private static final Font TEXT_FONT = com.siegeofaldoria.ui.Theme.BOLD.deriveFont(17f);
 
     private Effects() {}
 
@@ -80,7 +80,10 @@ public final class Effects {
             FontMetrics fm = g2.getFontMetrics();
             int tx = (int) x - fm.stringWidth(text) / 2;
             g2.setColor(Color.BLACK);
-            g2.drawString(text, tx + 1, (int) y + 1);
+            g2.drawString(text, tx - 1, (int) y);
+            g2.drawString(text, tx + 1, (int) y);
+            g2.drawString(text, tx, (int) y - 1);
+            g2.drawString(text, tx, (int) y + 2);
             g2.setColor(color);
             g2.drawString(text, tx, (int) y);
         }

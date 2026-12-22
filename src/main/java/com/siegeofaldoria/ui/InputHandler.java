@@ -1,6 +1,6 @@
 package com.siegeofaldoria.ui;
 
-import java.awt.Rectangle;
+import java.awt.Cursor;
 import java.awt.event.KeyEvent;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
@@ -31,14 +31,10 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
     private String selectedTowerType = null;
     private Tower  selectedTower     = null;
 
-    // Zones cliquables de la fiche de tour (mises à jour à chaque rendu)
-    private Rectangle popupBounds = null;
-    private Rectangle btnUpgrade  = null;
-    private Rectangle btnSell     = null;
-    private Rectangle btnSpecial  = null;
-    private Rectangle btnTarget   = null;
+    /** Boutons de l'interface, déclarés à chaque rendu. */
+    private final Hits hits;
 
-    public InputHandler(Game game) { this.game = game; }
+    public InputHandler(Game game, Hits hits) { this.game = game; this.hits = hits; }
 
     // ── Mouse ──────────────────────────────────────────────────────────────
     @Override
@@ -51,67 +47,14 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
         int mx = e.getX();
         int my = e.getY();
 
-        switch (game.getState()) {
-            case MENU          -> { game.goToCampaignMap(); return; }
-            case CAMPAIGN_MAP  -> { handleCampaignMapClick(mx, my); return; }
-            case SETTINGS      -> { handleSettingsClick(mx, my); return; }
-            default            -> {}
-        }
-
-        if (mx >= Game.TILE_SIZE * Game.MAP_COLS) return; // sidebar (géré par TowerShop)
-        if (my >= Game.TILE_SIZE * Game.MAP_ROWS) return; // HUD bar
+        if (e.getButton() == MouseEvent.BUTTON1 && hits.click(mx, my)) return;
         if (!game.canBuild()) return;
 
-        if (e.getButton() == MouseEvent.BUTTON3) {
-            handleRightClick();
-            return;
-        }
+        if (e.getButton() == MouseEvent.BUTTON3) { cancel(); return; }
         if (e.getButton() != MouseEvent.BUTTON1) return;
-
-        // Fiche de tour ouverte : ses boutons sont prioritaires
-        if (selectedTower != null && popupBounds != null && popupBounds.contains(mx, my)) {
-            if      (hit(btnUpgrade, mx, my)) game.upgradeTower(selectedTower);
-            else if (hit(btnSell, mx, my))    { game.sellTower(selectedTower); selectedTower = null; }
-            else if (hit(btnSpecial, mx, my)) game.buySpecial(selectedTower);
-            else if (hit(btnTarget, mx, my))  selectedTower.cycleTargetMode();
-            return;
-        }
+        if (mx >= Game.TILE_SIZE * Game.MAP_COLS || my >= Game.TILE_SIZE * Game.MAP_ROWS) return;
 
         handleLeftClick(mx / Game.TILE_SIZE, my / Game.TILE_SIZE, e.isShiftDown());
-    }
-
-    private static boolean hit(Rectangle r, int x, int y) { return r != null && r.contains(x, y); }
-
-    private void handleSettingsClick(int mx, int my) {
-        if (mx >= Game.SET_MUS_X && mx <= Game.SET_MUS_X + Game.SET_MUS_W
-                && my >= Game.SET_MUS_Y && my <= Game.SET_MUS_Y + Game.SET_MUS_H) {
-            game.toggleMusic();
-            return;
-        }
-        if (mx >= Game.SET_RST_X && mx <= Game.SET_RST_X + Game.SET_RST_W
-                && my >= Game.SET_RST_Y && my <= Game.SET_RST_Y + Game.SET_RST_H) {
-            game.requestResetProgress();
-            return;
-        }
-        if (mx >= Game.SET_BACK_X && mx <= Game.SET_BACK_X + Game.SET_BACK_W
-                && my >= Game.SET_BACK_Y && my <= Game.SET_BACK_Y + Game.SET_BACK_H) {
-            game.backFromSettings();
-        }
-    }
-
-    private void handleCampaignMapClick(int mx, int my) {
-        for (int i = 0; i < Game.MAX_LEVELS; i++) {
-            int dx = mx - Game.MAP_NODE_X[i];
-            int dy = my - Game.MAP_NODE_Y[i];
-            int r  = Game.MAP_NODE_R;
-            if (dx * dx + dy * dy <= r * r) {
-                if (game.isLevelUnlocked(i + 1)) {
-                    clearSelection();
-                    game.selectLevel(i + 1);
-                }
-                return;
-            }
-        }
     }
 
     private void handleLeftClick(int col, int row, boolean keepType) {
@@ -134,7 +77,7 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
         }
     }
 
-    private void handleRightClick() {
+    private void cancel() {
         selectedTowerType = null;
         deselectAll();
     }
@@ -144,10 +87,17 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
         selectedTower = null;
     }
 
-    private void clearSelection() {
-        selectedTowerType = null;
-        deselectAll();
-        setPopupBounds(null, null, null, null, null);
+    /** Vend la tour ouverte. */
+    void sellSelected() {
+        if (selectedTower == null) return;
+        game.sellTower(selectedTower);
+        selectedTower = null;
+    }
+
+    /** Abandonne la partie en cours et revient à la carte de campagne. */
+    void quitLevel() {
+        cancel();
+        game.abandonLevel();
     }
 
     public static Tower createTower(String type, int col, int row) {
@@ -165,7 +115,9 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
     public void mouseMoved(MouseEvent e) {
         int mx = e.getX(), my = e.getY();
         mouseX = mx; mouseY = my;
-        if (mx < Game.TILE_SIZE * Game.MAP_COLS && my < Game.TILE_SIZE * Game.MAP_ROWS) {
+        hits.setMouse(mx, my);
+        e.getComponent().setCursor(Cursor.getPredefinedCursor(hits.actionable(mx, my) ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
+        if (mx < Game.TILE_SIZE * Game.MAP_COLS && my < Game.TILE_SIZE * Game.MAP_ROWS && !hits.covers(mx, my)) {
             hoverCol = mx / Game.TILE_SIZE;
             hoverRow = my / Game.TILE_SIZE;
         } else {
@@ -175,7 +127,7 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
     }
 
     @Override public void mouseDragged(MouseEvent e) { mouseMoved(e); }
-    @Override public void mouseExited(MouseEvent e)  { hoverCol = -1; hoverRow = -1; mouseX = -1; mouseY = -1; }
+    @Override public void mouseExited(MouseEvent e)  { hoverCol = -1; hoverRow = -1; mouseX = -1; mouseY = -1; hits.setMouse(-1, -1); }
 
     // ── Keyboard ───────────────────────────────────────────────────────────
     @Override
@@ -192,7 +144,8 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
                     case MENU                -> game.goToCampaignMap();
                     case PLAYING, PAUSED     -> game.togglePause();
                     case PREP, WAVE_COMPLETE -> game.startNextWave();
-                    case VICTORY, GAME_OVER  -> { clearSelection(); game.goToCampaignMap(); }
+                    case VICTORY             -> game.nextLevel();
+                    case GAME_OVER           -> game.goToCampaignMap();
                     default -> {}
                 }
             }
@@ -204,11 +157,12 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
             case KeyEvent.VK_ESCAPE -> {
                 switch (st) {
                     case SETTINGS     -> game.backFromSettings();
-                    case CAMPAIGN_MAP -> game.setState(GameState.MENU);
+                    case CAMPAIGN_MAP, BESTIARY -> game.setState(GameState.MENU);
+                    case VICTORY, GAME_OVER     -> game.goToCampaignMap();
                     default -> {
                         if (selectedTowerType == null && selectedTower == null && st == GameState.PLAYING)
                             game.togglePause();
-                        else { selectedTowerType = null; deselectAll(); }
+                        else cancel();
                     }
                 }
             }
@@ -219,10 +173,7 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
             }
             case KeyEvent.VK_M -> game.toggleMusic();
             case KeyEvent.VK_S -> {
-                if (selectedTower != null) {
-                    game.sellTower(selectedTower);
-                    selectedTower = null;
-                }
+                sellSelected();
             }
             case KeyEvent.VK_U -> game.upgradeTower(selectedTower);
             case KeyEvent.VK_A -> { if (selectedTower != null) game.buySpecial(selectedTower); }
@@ -230,16 +181,10 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
             case KeyEvent.VK_N -> game.callNextWaveEarly();
             case KeyEvent.VK_X -> { if (st == GameState.PLAYING) game.cycleSpeed(); }
             case KeyEvent.VK_Q -> {
-                if (st == GameState.PAUSED || st == GameState.PREP || st == GameState.WAVE_COMPLETE) {
-                    clearSelection();
-                    game.abandonLevel();
-                }
+                if (st == GameState.PAUSED || st == GameState.PREP || st == GameState.WAVE_COMPLETE) quitLevel();
             }
             case KeyEvent.VK_R -> {
-                if (st == GameState.GAME_OVER || st == GameState.VICTORY) {
-                    clearSelection();
-                    game.retryLevel();
-                }
+                if (st == GameState.GAME_OVER || st == GameState.VICTORY) game.retryLevel();
             }
             default -> {}
         }
@@ -257,16 +202,15 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
     public int    getHoverRow()          { return hoverRow; }
     public int    getMouseX()            { return mouseX; }
     public int    getMouseY()            { return mouseY; }
-    public String getSelectedTowerType() { return selectedTowerType; }
+    public String getSelectedTowerType() {
+        // Partie finie ou quittée : rien ne reste « en main » pour la suivante
+        if (!game.canBuild() && game.getState() != GameState.SETTINGS) selectedTowerType = null;
+        return selectedTowerType;
+    }
     public Tower  getSelectedTower()     {
         // Une tour vendue ou un niveau quitté ne doit plus être « sélectionné »
         if (selectedTower != null && !game.getTowers().contains(selectedTower)) selectedTower = null;
         return selectedTower;
     }
     public void   setSelectedTowerType(String t) { selectedTowerType = t; deselectAll(); }
-
-    public void setPopupBounds(Rectangle popup, Rectangle upgrade, Rectangle sell,
-                               Rectangle special, Rectangle target) {
-        popupBounds = popup; btnUpgrade = upgrade; btnSell = sell; btnSpecial = special; btnTarget = target;
-    }
 }
