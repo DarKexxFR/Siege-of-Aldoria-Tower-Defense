@@ -267,29 +267,30 @@ public class Screens {
     private void drawBestiary(Graphics2D g) {
         g.drawImage(cached("page", W, H, Screens::paintPage), 0, 0, null);
         pageHeader(g, "Bestiaire");
+        textC(g, TEXT, 16, INK_2, "Le cœur indique les vies perdues si l'ennemi passe. Cliquez sur une carte pour lire son histoire.", CX, 695);
         int frame = (int) (seconds() / 0.14) % 8;
         for (int i = 0; i < Lore.FOES.length; i++) {
-            boolean big = i >= 4;
-            int w = big ? 332 : 244, h = 282, gap = 20;
-            int x = 62 + (big ? i - 4 : i) * (w + gap), y = big ? 402 : 108;
+            int row = i / 5, w = row < 2 ? 196 : 250, h = 185, gap = 12;
+            int x = 66 + (i % 5) * (w + gap), y = 102 + row * (h + 10);
             Lore.Foe f = Lore.FOES[i];
-            drop(g, x, y, w, h, 5);
-            panel(g, Mat.CARD, x, y, w, h);
-            panel(g, f.lives() >= 10 ? Mat.CLOTH_RED : Mat.CLOTH, x + 8, y + 8, w - 16, 142);
-            BufferedImage s = enemy(f.type(), 0, frame, w - 40, 128);
-            shadow(g, x + w / 2, y + 136, Math.min(110, s.getWidth()), 14);
-            stand(g, s, x + w / 2, y + 140);
-            textC(g, BOLD, 23, INK, f.name(), x + w / 2, y + 176);
-            List<String> lines = wrap(g, TEXT, 17, f.text(), w - 36);
-            for (int l = 0; l < lines.size(); l++) textC(g, TEXT, 17, INK_2, lines.get(l), x + w / 2, y + 199 + l * 19);
-            String cost = f.lives() + (f.lives() > 1 ? " vies perdues" : " vie perdue");
-            int tw = 24 + width(g, MED, 16, cost), hx = x + (w - tw) / 2;
-            icon(g, HEART, hx, y + 256, 2);
-            text(g, MED, 16, INK, cost, hx + 24, y + 268);
-            int k = i;
             Rectangle r = new Rectangle(x, y, w, h);
+            drop(g, x, y, w, h, 4);
+            panel(g, Mat.CARD, x, y, w, h);
+            panel(g, f.lives() >= 10 ? Mat.CLOTH_RED : Mat.CLOTH, x + 7, y + 7, w - 14, 98);
+            if (hits.hover(r)) {
+                g.setColor(new Color(255, 206, 110, 70));
+                g.fillRect(x + 4, y + 4, w - 8, h - 8);
+            }
+            BufferedImage s = enemy(f.type(), 0, frame, w - 30, 88);
+            shadow(g, x + w / 2, y + 97, Math.min(80, s.getWidth()), 10);
+            stand(g, s, x + w / 2, y + 100);
+            text(g, BOLD, 17, IVORY, String.valueOf(f.lives()), x + 34, y + 27);
+            icon(g, HEART, x + 15, y + 14, 2);
+            textC(g, BOLD, 19, INK, f.name(), x + w / 2, y + 125);
+            List<String> lines = wrap(g, TEXT, 15, f.text(), w - 20);
+            for (int l = 0; l < lines.size(); l++) textC(g, TEXT, 15, INK_2, lines.get(l), x + w / 2, y + 143 + l * 16);
+            int k = i;
             hits.add(r, () -> story.openFoe(k));
-            if (hits.hover(r)) textC(g, MED, 16, GREEN, "Lire son histoire", x + w / 2, y + 246);
         }
     }
 

@@ -41,7 +41,7 @@ public class CannonTower extends Tower {
     protected void triggerSpecial(List<Enemy> enemies, List<Projectile> projectiles) {
         int count = 0;
         for (Enemy e : enemies) {
-            if (!e.isAlive()) continue;
+            if (!e.isAlive() || e.isHidden()) continue;
             double dx = e.getX() - getCenterX();
             double dy = e.getY() - getCenterY();
             if (Math.sqrt(dx * dx + dy * dy) > range * 1.3) continue;

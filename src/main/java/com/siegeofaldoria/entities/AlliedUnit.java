@@ -60,7 +60,7 @@ public class AlliedUnit {
         Enemy nearest = null;
         double nearestDist = Double.MAX_VALUE;
         for (Enemy e : enemies) {
-            if (!e.isAlive() || e.isFlying()) continue;
+            if (!e.isAlive() || !e.isGrounded()) continue;
             double dx = e.getX() - x, dy = e.getY() - y;
             double dist = Math.sqrt(dx * dx + dy * dy);
             if (dist < attackRange && dist < nearestDist) {
@@ -82,7 +82,7 @@ public class AlliedUnit {
         inCombat = false;
         double worstDps = 0;
         for (Enemy e : enemies) {
-            if (!e.isAlive() || e.isFlying()) continue;
+            if (!e.isAlive() || !e.isGrounded()) continue;
             double dx = e.getX() - x, dy = e.getY() - y;
             if (Math.sqrt(dx * dx + dy * dy) < CONTACT_RANGE) {
                 worstDps = Math.max(worstDps, CONTACT_DPS + 8.0 * e.getLivesCost());

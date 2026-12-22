@@ -41,13 +41,21 @@ final class Lore {
     /** Fiche d'ennemi : type interne, nom, vies perdues s'il passe, description. */
     record Foe(String type, String name, int lives, String text) {}
 
+    /** Même ordre que Chronicles.FOES : le bestiaire ouvre l'article de même rang. */
     static final Foe[] FOES = {
-        new Foe("slim",      "Slime",      1,  "Fragile, mais il arrive en nombre."),
-        new Foe("goblin",    "Gobelin",    1,  "Très rapide. Il file entre les tours lentes."),
-        new Foe("orc",       "Orc",        1,  "Résistant, avec 10 % d'armure."),
-        new Foe("troll",     "Troll",      2,  "20 % d'armure. Il se régénère si on le laisse souffler."),
-        new Foe("dragon",    "Dragon",     3,  "Il vole : les soldats et les lianes ne l'arrêtent pas."),
-        new Foe("ignaros",   "Ignaros",    10, "Le gardien asservi. Il vole, et ses accès de rage le font accélérer."),
+        new Foe("slim", "Slime", 1, "Fragile, mais il arrive en nombre."),
+        new Foe("goblin", "Gobelin", 1, "Très rapide. Il file entre les tours lentes."),
+        new Foe("wolf", "Loup affamé", 1, "Le plus rapide. Il saute par-dessus le premier soldat."),
+        new Foe("orc", "Orc", 1, "Résistant, avec 10 % d'armure."),
+        new Foe("shaman", "Chamane gobelin", 1, "Il soigne ceux qui marchent près de lui. À abattre en premier."),
+        new Foe("scorpion", "Scorpion des sables", 1, "Il plonge sous la route : rien ne peut alors l'atteindre."),
+        new Foe("troll", "Troll", 2, "20 % d'armure. Il se régénère si on le laisse souffler."),
+        new Foe("wisp", "Feu follet", 1, "Ni les soldats, ni les ralentissements ne l'arrêtent."),
+        new Foe("skeleton", "Squelette", 1, "Il sort du sol au milieu de la route. Protégez aussi la fin."),
+        new Foe("shield", "Porte-bouclier", 1, "Son bouclier arrête tout, sauf la magie, jusqu'à ce qu'il casse."),
+        new Foe("golem", "Golem de lave", 2, "Une fois abattu, il se brise en deux petits golems."),
+        new Foe("dragon", "Dragon", 3, "Il vole : les soldats et les lianes ne l'arrêtent pas."),
+        new Foe("ignaros", "Ignaros", 10, "Le gardien asservi. Il vole, et ses accès de rage le font accélérer."),
         new Foe("malkarath", "Mal'Karath", 20, "Le sorcier banni. Il invoque des slimes et se protège d'un bouclier."),
     };
 

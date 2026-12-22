@@ -95,8 +95,15 @@ La Caserne invoque une escouade permanente de soldats mêlée autour d'elle :
 |---|---|---|---|---|---|
 | **Slime** | 45 | Moyenne | 10 or | — | 1 |
 | **Goblin** | 55 | Rapide | 11 or | — | 1 |
+| **Loup affamé** (dès le chapitre I) | 70 | Très rapide | 11 or | Saute par-dessus le premier soldat | 1 |
 | **Orc** | 180 | Moyenne | 15 or | Armure 10 % | 1 |
+| **Chamane gobelin** (II) | 140 | Moyenne | 22 or | Soigne 10 % des PV autour de lui toutes les 2,5 s | 1 |
+| **Scorpion des sables** (III) | 170 | Moyenne | 20 or | Armure 10 %, plonge sous la route 1,4 s : intouchable | 1 |
 | **Troll** | 450 | Lente | 30 or | Armure 20 %, se régénère après 2 s sans dégâts | 2 |
+| **Feu follet** (IV) | 115 | Rapide | 16 or | Insensible aux soldats, ralentissements et racines | 1 |
+| **Squelette** (IV) | 90 | Moyenne | 12 or | **Sort du sol** entre 10 et 38 % de la route | 1 |
+| **Porte-bouclier** (V) | 190 | Lente | 24 or | Armure 10 %, bouclier de 170 que seule la magie traverse | 1 |
+| **Golem de lave** (VI) | 270 | Lente | 20 or | Armure 15 %, se brise en deux petits golems (80 PV) | 2 |
 | **Dragon** | 900 | Moyenne | 80 or | **Volant** : ignore les soldats | 3 |
 | **Ignaros** (boss) | 4500 | Lente | 300 or | Volant, accès de rage (vitesse ×1.6) | 10 |
 | **Mal'Karath** (boss final) | 6000 | Très lente | 500 or | Invoque des Slimes, bouclier de Cristal Noir | 20 |
@@ -106,7 +113,8 @@ Les boss résistent aux ralentissements et disposent d'une barre de vie dédiée
 
 ## 🌊 Vagues
 
-10 vagues par niveau. La composition monte en puissance : Slims et Goblins en début de partie, Trolls et Dragons à partir de la vague 7.
+10 vagues par niveau, propres à chaque chapitre : chacun apporte un nouvel ennemi (deux aux Marécages), qui revient ensuite. Les Dragons arrivent à la vague 7.
+La composition se règle dans le tableau `WAVES` de `map/WaveManager.java` (`"wolf4 orc6"` = 4 loups puis 6 orcs).
 Au chapitre VI, **Ignaros** surgit à la vague 9 et **Mal'Karath** en personne à la vague 10.
 
 - **Aperçu** : la composition de la prochaine vague est affichée dans la barre latérale.
@@ -167,6 +175,8 @@ python tools/gemini_assets.py goblin_walk troll_walk
 
 Les planches de marche font 8 colonnes × 4 lignes (bas, haut, gauche, droite). Le jeu charge automatiquement
 `goblin_walk.png`, `troll_walk.png`, `dragon_fly.png`, `ignaros.png`, `malkarath.png` et `units/soldier_walk.png` (soldats de la Caserne, tournés vers leur cible), en plus de l'Orc et du Slime.
+S'y ajoutent `wolf_walk`, `shaman_walk`, `scorpion_walk`, `wisp_walk`, `skeleton_walk`, `shieldbearer_walk` et `golem_walk`.
+Le bouclier du porte-bouclier est dessiné par le jeu, qui le fait casser : sa planche n'en montre pas.
 Les tours utilisent une planche 3 × 1 (niveaux 1, 2, 3) en vue de trois-quarts : `towers/archer.png`, `mage.png`,
 `cannon.png`, `caserne.png`, `druide.png` (une tour sans image garde son dessin vectoriel). Le sprite du niveau 1 sert
 aussi d'icône dans la boutique.
