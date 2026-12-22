@@ -165,6 +165,55 @@ for theme, (lv, sol, road, deco, eau, var, pools, entry, exit_) in MAP_THEMES.it
 MAP_SHEETS = {n for n in CATALOG if n.startswith("tiles_") or n.endswith(("_road", "_sol")) or n in POOL_NAMES.values()}
 
 
+CATALOG["swamp_objets"] = ("tiles/swamp_prop1.png", (0, 0),
+    "Planche de 8 colonnes × 5 lignes de petits décors de marais, un seul objet par case, tous à la même échelle, "
+    "bien séparés les uns des autres, sans cadre ni grille visible. "
+    "Ligne 1 : souche creuse, tronc couché, tronc brisé à champignons, souche à grosses racines, souche moussue, "
+    "tas de rondins, tronc couché dans l'eau, arbre mort moussu. "
+    "Ligne 2 : champignons bleus lumineux, champignons rouges, champignons verts, tronc à polypores, champignons violets, "
+    "champignon géant, petits champignons lumineux, second tronc à polypores. "
+    "Ligne 3 : crâne, crâne à cornes, crâne de cerf, cage thoracique, os épars, tas d'os, crâne sur un pieu, mâchoire. "
+    "Ligne 4 : tonneau, barque, clôture brisée, panneau de bois, totem, caisse, pieux d'amarrage, ponton cassé. "
+    "Ligne 5 : roseaux, rocher à racines, nénuphars, ronces, lanterne sur potence, croix d'os, jarre brisée, flaque. ")
+
+
+CATALOG["fortress_objets"] = ("tiles/fortress_prop1.png", (0, 0),
+    "Planche de 8 colonnes × 5 lignes de petits décors de château assiégé, un seul objet par case, tous à la même échelle, "
+    "bien séparés les uns des autres, sans cadre ni grille visible. "
+    "Ligne 1 : gravats, mur en ruine, colonne, obélisque, pieux croisés, sacs de sable, pile de blocs, statue de chevalier. "
+    "Ligne 2 : boulets empilés, canon, roue brisée, bélier, tonneau à corde, tonneau, caisse ferrée, charrette. "
+    "Ligne 3 : râtelier d'armes, épée dans la pierre, boucliers bleus, lances croisées, mannequin de paille, casque et cuirasse, "
+    "arbalète, enclume. "
+    "Ligne 4 : bannière bleue, drapeau déchiré, brasero, torche sur pied, lanterne sur potence, cloche, panneau d'affichage, puits. "
+    "Ligne 5 : tente rayée, table à cartes, banc, seau, fût couché, grille d'égout, boulet à chaîne, caisse de munitions. ")
+
+
+CATALOG["forest_objets"] = ("tiles/forest_prop1.png", (0, 0),
+    "Planche de 8 colonnes × 5 lignes de petits décors de forêt, un seul objet par case, tous à la même échelle, "
+    "bien séparés les uns des autres, sans cadre ni grille visible. "
+    "Ligne 1 : souche, tronc couché, arbre brisé, buisson fleuri, rocher moussu, tas de rondins, champignons bruns, fougère. "
+    "Ligne 2 : feu de camp éteint, banc en rondin, tonneau, caisse, charrette, panneau, séchoir de chasse, tente de toile. "
+    "Ligne 3 : clôture, pieux croisés, piège à mâchoires, cailloux et fronde, sacs de grain, cible, râtelier d'arcs, ronces. "
+    "Ligne 4 : pierre gravée, statue brisée, arche en ruine, autel, lanterne, puits, totem hibou et ours, jarre fêlée. "
+    "Ligne 5 : crâne de cerf, fagot, petit pont, souche creuse, amanites, herbes fleuries, brouette, ruche sur une branche. ")
+CATALOG["desert_objets"] = ("tiles/desert_prop1.png", (0, 0),
+    "Planche de 8 colonnes × 5 lignes de petits décors de désert, un seul objet par case, tous à la même échelle, "
+    "bien séparés les uns des autres, sans cadre ni grille visible. "
+    "Ligne 1 : cactus, cactus boule, buisson sec, palmier, rocher rouge, cairn, dune avec un os, arbre mort. "
+    "Ligne 2 : colonne brisée, bloc sculpté, arche, obélisque, sarcophage, statue de chacal, jarre cassée, ruines. "
+    "Ligne 3 : tente rayée, tapis et ballots, amphore, panier de dattes, caisse, tonneau, feu de camp éteint, clôture. "
+    "Ligne 4 : sacs de sable, pieux croisés, cible, râtelier d'armes, boucliers, lance plantée, tas de pierres, crâne à cornes. "
+    "Ligne 5 : crâne, cage thoracique, os croisés, mâchoire, puits couvert, panneau, jarre, ossements enfouis. ")
+CATALOG["volcano_objets"] = ("tiles/volcano_prop1.png", (0, 0),
+    "Planche de 8 colonnes × 5 lignes de petits décors de volcan, un seul objet par case, tous à la même échelle, "
+    "bien séparés les uns des autres, sans cadre ni grille visible. "
+    "Ligne 1 : souche calcinée, tronc couché, arbre mort, rocher fissuré de lave, éboulis, cristaux noirs, petit volcan, trou de lave. "
+    "Ligne 2 : crâne noirci, crâne à cornes, tas de crânes, cage thoracique, crâne sur une pique, squelette, mâchoire, os croisés. "
+    "Ligne 3 : pieux de fer, mur en ruine, pilier au crâne, grille, râtelier d'armes, enclume, boucliers, boulets. "
+    "Ligne 4 : brasero, torche, lanterne, autel aux crânes, gargouille, cloche, tonneau, puits de lave. "
+    "Ligne 5 : caisse, fût, table à cartes, boulet à chaîne, épée dans la roche, panneau, tente, jarres brisées. ")
+
+
 def full_prompt(name):
     """Prompt complet : style « sprite sur magenta » ou style « tuiles de carte opaques »."""
     prompt = CATALOG[name][2]
@@ -313,13 +362,77 @@ def _tileable(img, shift=(0.5, 0.5)):
 
 
 # Agrandissement du sol principal, quand ses motifs seraient plus petits que ceux de la planche <thème>_sol
-GROUND_ZOOM = {"volcano": 1.6}
+GROUND_ZOOM = {"volcano": 1.6, "swamp": 1.6}
+
+
+# Thèmes dallés : le sol est un quadrillage de dalles, ramenées à la taille d'une case du jeu (48 px)
+SLAB_THEMES = {"fortress"}
+CELL = 48
+
+
+def _slabs(img, n):
+    """Découpe un dallage régulier en dalles de n px : {(ligne, colonne): image}."""
+    return {(r, c): img.crop((c * n, r * n, (c + 1) * n, (r + 1) * n))
+            for r in range(img.height // n) for c in range(img.width // n)}
+
+
+def _drop_specks(mask, smallest):
+    """Efface d'un masque noir et blanc les taches de moins de smallest pixels."""
+    from PIL import ImageDraw
+    px = mask.load()
+    for y in range(mask.height):
+        for x in range(mask.width):
+            if px[x, y] != 255:
+                continue
+            before = mask.histogram()[128]
+            ImageDraw.floodfill(mask, (x, y), 128)
+            size = mask.histogram()[128] - before
+            ImageDraw.floodfill(mask, (x, y), 64 if size >= smallest else 0)
+            px = mask.load()
+    return mask.point(lambda v: 255 if v == 64 else 0)
+
+
+def _cutout(img, bare, box=None, threshold=16, smallest=60):
+    """Détoure ce qui dépasse d'un fond connu : garde les pixels qui diffèrent de la même image sans objet."""
+    from PIL import Image, ImageChops, ImageFilter
+    box = box or (0, 0, *img.size)
+    img, bare = img.convert("RGB").crop(box), bare.convert("RGB").crop(box)
+    r, g, b = ImageChops.difference(img, bare).split()
+    m = ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 255 if v > threshold else 0)
+    m = m.filter(ImageFilter.MedianFilter(5))                                       # joints et grain du sol
+    m = _drop_specks(m, smallest)
+    m = m.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.MinFilter(9))        # trous dans l'objet
+    out = img.convert("RGBA")
+    out.putalpha(m)
+    return out.crop(m.getbbox())
+
+
+def process_slab_tiles(raw, theme):
+    """Comme process_tiles, pour un thème dallé : sol de 4 × 4 dalles et décor détouré (le sol nu sert de fond connu)."""
+    from PIL import Image
+    raw = raw.convert("RGBA")
+    n = raw.height
+    raw = raw.resize((4 * n, n), Image.LANCZOS)
+    tiles_dir = ASSETS / "tiles"
+    ground = raw.crop((0, 0, n, n))
+    ground.resize((4 * CELL, 4 * CELL), Image.LANCZOS).save(tiles_dir / f"{theme}_ground.png")
+    for name, i in (("path", 1), ("water", 3)):
+        t = _tileable(raw.crop((i * n + n // 50, n // 50, (i + 1) * n - n // 50, n - n // 50)))
+        t.resize((2 * CELL, 2 * CELL), Image.LANCZOS).save(tiles_dir / f"{theme}_{name}.png")
+    deco = _cutout(raw.crop((2 * n, 0, 3 * n, n)), ground)
+    deco.thumbnail((96, 96), Image.LANCZOS)
+    square = Image.new("RGBA", (96, 96))
+    square.paste(deco, ((96 - deco.width) // 2, 96 - deco.height))   # pied en bas de la case
+    square.save(tiles_dir / f"{theme}_deco.png")
+    return tiles_dir / f"{theme}_ground.png"
 
 
 def process_tiles(raw, theme):
     """4 carrés (sol, chemin, décor, eau) → <thème>_ground/_path/_deco/_water.png.
     Sol, chemin et eau deviennent des textures raccordables à l'échelle commune (40 %)."""
     from PIL import Image
+    if theme in SLAB_THEMES:
+        return process_slab_tiles(raw, theme)
     raw = raw.convert("RGBA").resize((1024, 256), Image.LANCZOS)
     tiles_dir = ASSETS / "tiles"
 
@@ -436,21 +549,48 @@ def _tileable_axis(img, axis):
     return Image.composite(img, shifted, mask)
 
 
-def process_road(raw):
+# Largeur de la route (bordures comprises) quand le sol est trop proche d'elle pour la mesurer, en fractions de la case
+ROAD_BAND = {"fortress": (0.253, 0.752)}
+
+
+def _levels(img, gamma, gain):
+    """Courbe de tons : gamma > 1 creuse les tons moyens, gain remonte l'ensemble."""
+    from PIL import Image
+    r, g, b, a = img.convert("RGBA").split()
+    lut = [min(255, round(255 * gain * (v / 255) ** gamma)) for v in range(256)]
+    return Image.merge("RGBA", [c.point(lut) for c in (r, g, b)] + [a])
+
+
+# Retouche des planches de terrain trop sombres : (gamma, gain)
+TERRAIN_LEVELS = {"swamp": (0.86, 1.18)}
+# Route assombrie entre ses bordures claires, pour la détacher d'un sol de même couleur
+ROAD_LEVELS = {"fortress": (2.3, 2.05)}
+
+
+def process_road(raw, band=None):
     """3×2 tuiles de chemin → 6 cases de 96 px, recadrées au centre (le chemin y fait ~70 % de la case).
     Les tuiles droites sont recalées sur la largeur réelle de leur chemin pour se raccorder aux virages."""
     from PIL import Image
     out = Image.new("RGBA", (576, 96))
+    halves = []
     for i, c in enumerate(_cells(raw.convert("RGBA"), 3, 2)):
         w, h = c.size
         box = [int(w * 0.21), int(h * 0.21), int(w * 0.79), int(h * 0.79)]
         if i in (0, 1):
-            c = _clean_margins(c, 0 if i == 0 else 1)
-            a, b = _band(c, 0 if i == 0 else 1)
+            if band:
+                a, b = (v * (h if i == 0 else w) for v in band)
+            else:
+                c = _clean_margins(c, 0 if i == 0 else 1)
+                a, b = _band(c, 0 if i == 0 else 1)
             half = (b - a) / 0.64 / 2
+            halves.append(half / (h if i == 0 else w))
             mid = (a + b) / 2
             if i == 0: box[1], box[3] = int(max(0, mid - half)), int(min(h, mid + half))
             else:      box[0], box[2] = int(max(0, mid - half)), int(min(w, mid + half))
+        else:
+            # Virages au même cadrage que les droites, pour que les bordures se rejoignent
+            k = min(0.5, sum(halves) / len(halves))
+            box = [int(w * (0.5 - k)), int(h * (0.5 - k)), int(w * (0.5 + k)), int(h * (0.5 + k))]
         tile = c.crop(tuple(box)).resize((96, 96), Image.LANCZOS)
         if i in (0, 1):
             tile = _tileable_axis(tile, 0 if i == 0 else 1)
@@ -591,7 +731,92 @@ def _match_tone(img, ref, strength=0.7):
 # Planches <thème>_sol découpées objet par objet (<thème>_decal1.png, 2…) au lieu de textures répétées :
 # (gauche, haut, droite, bas) en fractions de la planche, puis échelle. Le jeu pose chaque objet entier, loin de la route.
 # À revoir si la planche est refaite avec une autre disposition.
-DECALS = {"volcano": [
+# Planche d'objets <thème>_objets (8 × 5) : case (ligne, colonne) → usage dans le jeu, puis échelle.
+# obstacle : posé sur les cases bloquées ; float : posé sur l'eau ; prop : simple détail au sol
+OBJECTS = {"swamp": {
+    "obstacle": (.44, [(0, 7), (1, 5), (4, 1), (0, 2), (4, 3), (0, 3), (3, 4), (0, 0), (0, 5)]),
+    "float":    (.40, [(3, 1), (3, 6), (4, 2), (0, 6)]),
+    "prop":     (.27, [(3, 7), (4, 4), (3, 3), (3, 2), (2, 1), (2, 2), (1, 0), (1, 1), (1, 7), (2, 3), (3, 0), (3, 5),
+                       (4, 6), (1, 6), (2, 6), (0, 1), (1, 2), (2, 5), (4, 5), (0, 4), (1, 4), (2, 7), (1, 3), (2, 0),
+                       (2, 4), (4, 0), (4, 7)]),
+}, "fortress": {
+    "obstacle": (.42, [(0, 7), (0, 1), (1, 1), (1, 3), (4, 0), (3, 7), (0, 6), (3, 5), (1, 7), (0, 2), (0, 3), (0, 0)]),
+    "prop":     (.27, [(2, 0), (1, 6), (2, 4), (4, 7), (3, 2), (3, 6), (2, 1), (4, 1), (0, 4), (1, 0), (3, 0), (2, 7),
+                       (1, 2), (4, 4), (0, 5), (3, 4), (2, 2), (4, 5), (1, 4), (3, 1), (2, 3), (4, 3), (2, 5), (3, 3),
+                       (2, 6), (4, 6), (4, 2), (1, 5)]),
+}, "forest": {
+    "obstacle": (.42, [(0, 4), (3, 0), (0, 2), (3, 5), (0, 3), (3, 2), (1, 7), (0, 0), (3, 6), (3, 3), (4, 7), (3, 1)]),
+    "prop":     (.27, [(1, 0), (2, 5), (0, 6), (4, 2), (1, 5), (1, 2), (2, 4), (4, 4), (2, 0), (3, 4), (0, 1), (4, 5),
+                       (1, 1), (2, 6), (0, 7), (4, 6), (3, 7), (2, 1), (4, 1), (2, 3), (4, 0), (1, 3), (1, 6), (2, 2),
+                       (4, 3), (1, 4), (0, 5), (2, 7)]),
+}, "desert": {
+    "obstacle": (.42, [(0, 0), (1, 5), (0, 4), (1, 0), (0, 3), (2, 0), (1, 3), (0, 1), (1, 2), (4, 4), (0, 7), (1, 7),
+                       (1, 4), (0, 5), (1, 1)]),
+    "prop":     (.27, [(2, 2), (3, 7), (2, 1), (0, 2), (3, 2), (2, 3), (4, 1), (2, 6), (3, 3), (4, 5), (0, 6), (3, 4),
+                       (1, 6), (2, 4), (4, 7), (3, 0), (3, 5), (4, 0), (2, 5), (3, 1), (4, 6), (3, 6), (4, 2), (2, 7),
+                       (4, 3)]),
+}, "volcano": {
+    "obstacle": (.42, [(0, 5), (0, 2), (2, 1), (0, 3), (3, 4), (0, 6), (2, 2), (0, 1), (3, 3), (3, 7), (0, 0), (0, 4)]),
+    "prop":     (.27, [(3, 0), (1, 1), (2, 4), (1, 0), (4, 4), (0, 7), (1, 2), (3, 5), (2, 7), (1, 4), (3, 2), (4, 2),
+                       (2, 0), (1, 5), (4, 6), (2, 5), (1, 3), (3, 1), (4, 3), (2, 6), (4, 0), (1, 6), (4, 7), (2, 3),
+                       (4, 5), (1, 7), (3, 6), (4, 1)]),
+}}
+PURPLE_CELL = {"swamp": (1, 4)}
+PROP_LEVELS = {"volcano": (0.85, 1.2)}    # objets sombres sur roche sombre : (gamma, gain)
+
+
+def unmix_magenta(img, purple=False, sand=False):
+    """Soustrait le fond magenta de chaque pixel : ombres et halos lumineux gardent leur couleur et leur transparence.
+    purple : l'objet est lui-même violet, seuls les abords immédiats du fond sont traités.
+    sand : les socles de sable, dont le jaune masque une partie du magenta mêlé à leur bord."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+    a = np.asarray(img.convert("RGB")).astype(float)
+    k = np.clip(np.minimum(a[..., 0], a[..., 2]) - a[..., 1], 0, 255)     # part de magenta
+    use = k > 6
+    if purple:
+        back = Image.fromarray(((k > 150) * 255).astype("uint8"))
+        use &= np.asarray(back.filter(ImageFilter.MaxFilter(5))) > 0
+    if sand:
+        back = Image.fromarray(((k > 150) * 255).astype("uint8"))
+        edge = np.asarray(back.filter(ImageFilter.MaxFilter(11))) > 0
+        mixed = np.clip((a[..., 2] - a[..., 1] + 70) / 325 * 255, 0, 255)    # sable pur : bleu ≈ vert - 70
+        k = np.where(edge & (a[..., 0] > 170) & (mixed > 12), np.maximum(k, mixed), k)
+        use |= edge & (k > 12)
+    alpha = np.where(k > 200, 0, np.where(use, 1 - k / 255, 1.0))
+    rgb = (a - (1 - alpha[..., None]) * np.array([255, 0, 255])) / np.maximum(alpha, .02)[..., None]
+    if not purple:
+        # La compression fait baver le fond sur les pièces fines (cordes, bois) : on y plafonne le rouge en excès
+        back = Image.fromarray(((k > 150) * 255).astype("uint8"))
+        bled = (np.asarray(back.filter(ImageFilter.MaxFilter(13))) > 0) & (a[..., 2] > a[..., 1] - 14) & (a[..., 0] < 200)
+        rgb[..., 0] = np.where(bled, np.minimum(rgb[..., 0], rgb[..., 1] * 1.45 + 8), rgb[..., 0])
+    return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), alpha * 255]).astype("uint8"), "RGBA")
+
+
+def process_objects(raw, theme):
+    """Planche 8 × 5 d'objets sur magenta → {usage: [sprites détourés, à l'échelle du jeu]}."""
+    from PIL import Image
+    w, h = raw.width / 8, raw.height / 5
+    k = 168 / w     # échelles données pour une planche de 1344 px de large
+    out = {}
+    for kind, (scale, cells) in OBJECTS[theme].items():
+        out[kind] = []
+        for row, col in cells:
+            c = raw.crop((round(col * w), round(row * h), round((col + 1) * w), round((row + 1) * h)))
+            c = unmix_magenta(c, (row, col) == PURPLE_CELL.get(theme), theme == "desert")
+            if kind == "prop" and theme in PROP_LEVELS:
+                c = _levels(c, *PROP_LEVELS[theme])
+            solid = c.getchannel("A").point(lambda v: 255 if v > 40 else 0)
+            c = c.crop(solid.getbbox())
+            # Réduction en alpha prémultiplié : pas de liseré sombre
+            out[kind].append(c.convert("RGBa").resize((max(1, round(c.width * scale * k)), max(1, round(c.height * scale * k))),
+                                                      Image.LANCZOS).convert("RGBA"))
+    return out
+
+
+DECALS = {"desert": [], "swamp": [
+    ((.030, .055, .272, .240), .27), ((.243, .265, .490, .455), .27),      # mares aux nénuphars
+], "volcano": [
     ((.717, .562, .972, .836), .29),                                       # souche calcinée
     ((.060, .040, .390, .390), .40), ((.250, .060, .497, .400), .40),      # fissures de lave
     ((.024, .544, .208, .752), .36), ((.276, .549, .469, .752), .36),      # ruines
@@ -600,6 +825,45 @@ DECALS = {"volcano": [
     ((.538, .289, .705, .468), .29), ((.807, .303, .964, .454), .29),
     ((.564, .579, .703, .694), .32), ((.538, .787, .694, .926), .32),      # branches
 ]}
+
+
+# Même chose pour un thème dallé : boîtes en px sur une planche de 1152 × 864 (8 × 6 dalles de 144 px), puis échelle
+SLAB_DECALS = {"fortress": [
+    ((900, 470, 1152, 650), .24), ((588, 680, 838, 850), .24),             # éboulis
+]}
+
+
+# Autres objets de la planche, repris en mieux par <thème>_objets : leurs dalles sont seulement écartées du sol
+SLAB_SKIP = {"fortress": [(838, 40, 1125, 275), (350, 668, 505, 795), (88, 515, 240, 622), (45, 700, 278, 812), (372, 505, 522, 600)]}
+
+
+def process_slab_ground(raw, theme, ground=None):
+    """Planche de sol d'un thème dallé → (bande de dalles de 48 px, objets détourés)."""
+    from PIL import Image, ImageChops, ImageStat
+    raw = raw.convert("RGB").resize((1152, 864), Image.LANCZOS)
+    if ground is not None:
+        raw = _match_tone(raw, ground, 1.0).convert("RGB")
+    n = 144
+    slabs = _slabs(raw, n)
+    boxes = [b for b, _ in SLAB_DECALS[theme]] + SLAB_SKIP[theme]
+    clean = {k: v for k, v in slabs.items()
+             if not any(b[0] < (k[1] + 1) * n and b[2] > k[1] * n and b[1] < (k[0] + 1) * n and b[3] > k[0] * n for b in boxes)}
+
+    def gap(a, b):
+        return ImageStat.Stat(ImageChops.difference(a, b).convert("L").point(lambda v: min(v, 40))).mean[0]
+    # Le même motif de dalles revient sur la planche : la dalle nue la plus proche donne le fond sous chaque objet
+    bare = raw.copy()
+    for (r, c), v in slabs.items():
+        if (r, c) not in clean:
+            bare.paste(min(clean.values(), key=lambda u: gap(u, v)), (c * n, r * n))
+    objects = []
+    for box, scale in SLAB_DECALS[theme]:
+        o = _cutout(raw, bare, box, 26, 150)
+        objects.append(o.resize((round(o.width * scale), round(o.height * scale)), Image.LANCZOS))
+    strip = Image.new("RGB", (len(clean) * CELL, CELL))
+    for i, v in enumerate(clean.values()):
+        strip.paste(v.resize((CELL, CELL), Image.LANCZOS), (i * CELL, 0))
+    return strip, objects
 
 
 def process_decals(raw, theme, ground=None):
@@ -664,7 +928,41 @@ def _close_crevasse(img, start=0.42, tip=0.70):
     return Image.fromarray(out.astype(np.uint8)).convert("RGBA")
 
 
-def process_pools(raw, lava=False):
+# Thèmes dont la 2e case de <thème>_eau est une rivière : elle sort d'un bassin et quitte la carte par le bas
+RIVER_THEMES = {"swamp"}
+
+
+def process_river(cell):
+    """Tronçon de rivière : rives fondues à gauche et à droite, début fondu pour se mêler à l'eau du bassin."""
+    from PIL import Image
+    w, h = cell.size
+    img = cell.convert("RGBA").crop((int(w * .12), int(h * .02), int(w * .90), int(h * .98))).resize((130, 160), Image.LANCZOS)
+    m = Image.new("L", img.size)
+    mp = m.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            side = min(x, img.width - 1 - x) / (img.width * .17)
+            mp[x, y] = int(255 * min(1, side) * min(1, y / (img.height * .22)))
+    img.putalpha(m)
+    return img
+
+
+def process_stone_pools(raw):
+    """Bassin maçonné et canal → le bassin détouré à ses angles arrondis (le jeu l'étire par tranches,
+    sans déformer la margelle) et un tronçon de canal qui se répète."""
+    from PIL import Image, ImageDraw
+    w, h = raw.size
+    basin = raw.convert("RGBA").crop((int(w * .0945), int(h * .152), int(w * .406), int(h * .846)))
+    m = Image.new("L", (basin.width * 4, basin.height * 4))
+    ImageDraw.Draw(m).rounded_rectangle((0, 0, m.width - 1, m.height - 1), int(basin.width * .245 * 4), fill=255)
+    basin.putalpha(m.resize(basin.size, Image.LANCZOS))
+    canal = raw.convert("RGBA").crop((int(w * .667), 0, int(w * .833), h))
+    k = 96 / basin.width
+    return (basin.resize((96, round(basin.height * k)), Image.LANCZOS),
+            canal.resize((round(canal.width * k), round(canal.height * k)), Image.LANCZOS))
+
+
+def process_pools(raw, lava=False, river=False):
     """2 bassins (cratère, crevasse) → 2 sprites aux bords fondus. Une crevasse de lave est refermée à ses deux bouts."""
     from PIL import Image
     a, b = _cells(raw.convert("RGBA"), 2, 1)
@@ -675,16 +973,42 @@ def process_pools(raw, lava=False):
     if lava:
         crev = _close_crevasse(crev)
     crev = _fade(crev.resize((132, 160), Image.LANCZOS), 0.22)
-    return crater, crev
+    return crater, process_river(b) if river else crev
 
 
-def process_gates(raw, clear_corner=True):
-    """2 portes sur fond magenta → 2 sprites détourés de 128 px de haut."""
-    from PIL import Image
+def _fill_holes(cut, original):
+    """Rend opaques les trous entourés par le sprite : seul le fond relié aux bords de l'image est retiré."""
+    from PIL import Image, ImageDraw
+    m = Image.new("L", (cut.width + 2, cut.height + 2), 0)
+    m.paste(cut.getchannel("A").point(lambda v: 255 if v > 110 else 0), (1, 1))
+    ImageDraw.floodfill(m, (0, 0), 128)
+    outside = m.crop((1, 1, 1 + cut.width, 1 + cut.height))
+    out = original.convert("RGBA")
+    px, keep, op = cut.load(), outside.load(), out.load()
+    for y in range(cut.height):
+        for x in range(cut.width):
+            r, g, b, _ = op[x, y]
+            pure = min(r, b) - g > 130            # vrai fond magenta enfermé
+            op[x, y] = px[x, y] if keep[x, y] != 0 or pure else (r, g, b, 255)
+            if keep[x, y] == 128:
+                op[x, y] = (0, 0, 0, 0)
+    return out
+
+
+def process_gates(raw, clear_corner=True, no_pink=False):
+    """2 portes sur fond magenta → 2 sprites détourés de 128 px de haut. no_pink : aucun rose voulu dans l'image."""
+    from PIL import Image, ImageChops
     w, h = raw.size
     outs = []
-    for half in (raw.crop((0, 0, w // 2, h)), raw.crop((w // 2, 0, w, h))):
-        g = crop_to_content(chroma_key(half), clear_corner)
+    for i, half in enumerate((raw.crop((0, 0, w // 2, h)), raw.crop((w // 2, 0, w, h)))):
+        g = chroma_key(half)
+        if i == 0:
+            g = _fill_holes(g, half)      # reflets roses du portail pris pour du fond
+        if no_pink:
+            r, v, b, a = g.split()        # brume mêlée au fond magenta
+            pink = ImageChops.subtract(ImageChops.darker(r, b), v).point(lambda t: 0 if t > 14 else 255)
+            g.putalpha(ImageChops.darker(a, pink))
+        g = crop_to_content(g, clear_corner)
         g = g.resize((round(g.width * 128 / g.height), 128), Image.LANCZOS)
         g.putalpha(g.getchannel("A").point(lambda v: 255 if v > 110 else 0))
         outs.append(remove_fringe(g))
@@ -702,7 +1026,7 @@ def remove_fringe(img, reach=2):
         for x in range(img.width):
             r, g, b, a = px[x, y]
             tint = min(r, b) - g
-            if a and not ip[x, y] and tint > 0:
+            if a and not ip[x, y] and tint > 0 and r > 0.8 * b:   # un violet franc n'est pas un reste de fond
                 px[x, y] = (r - tint, g, b - tint, a)
     return img
 
@@ -724,32 +1048,51 @@ def process(raw, name, clear_corner=True):
     rel, size, _ = CATALOG[name]
     tiles_dir = ASSETS / "tiles"
     tiles_dir.mkdir(parents=True, exist_ok=True)
+    for theme, levels in TERRAIN_LEVELS.items():
+        if name in (f"tiles_{theme}", f"{theme}_road", f"{theme}_sol", f"{theme}_eau"):
+            raw = _levels(raw, *levels)
     if name.endswith("_road"):
-        process_road(raw).save(ASSETS / rel)
+        theme = name[:-len("_road")]
+        if theme in ROAD_LEVELS:
+            raw = _levels(raw, *ROAD_LEVELS[theme])
+        process_road(raw, ROAD_BAND.get(theme)).save(ASSETS / rel)
         return ASSETS / rel
     if name.endswith("_sol"):
         from PIL import Image
         ground = tiles_dir / f"{name[:-len('_sol')]}_ground.png"
         ground = Image.open(ground) if ground.exists() else None
         theme = name[:-len("_sol")]
-        if theme in DECALS:
+        if theme in DECALS or theme in SLAB_THEMES:
             for old in tiles_dir.glob(f"{theme}_decal*.png"):
                 old.unlink()
             (ASSETS / rel).unlink(missing_ok=True)
-            for i, d in enumerate(process_decals(raw, theme, ground), 1):
+            if theme in SLAB_THEMES:
+                strip, objects = process_slab_ground(raw, theme, ground)
+                strip.save(ASSETS / rel)
+            else:
+                objects = process_decals(raw, theme, ground)
+            for i, d in enumerate(objects, 1):
                 d.save(tiles_dir / f"{theme}_decal{i}.png")
             return tiles_dir / f"{theme}_decal1.png"
         process_groundvar(raw, ground).save(ASSETS / rel)
         return ASSETS / rel
     if name in POOL_NAMES.values():
         theme = rel.split("/")[1].split("_")[0]
-        a, b = process_pools(raw, lava=theme == "volcano")
+        a, b = process_stone_pools(raw) if theme in SLAB_THEMES else process_pools(raw, theme == "volcano", theme in RIVER_THEMES)
         a.save(tiles_dir / f"{theme}_pool1.png")
         b.save(tiles_dir / f"{theme}_pool2.png")
         return tiles_dir / f"{theme}_pool1.png"
+    if name.endswith("_objets"):
+        theme = name[:-len("_objets")]
+        for kind, sprites in process_objects(raw, theme).items():
+            for old in tiles_dir.glob(f"{theme}_{kind}*.png"):
+                old.unlink()
+            for i, o in enumerate(sprites, 1):
+                o.save(tiles_dir / f"{theme}_{kind}{i}.png")
+        return ASSETS / rel
     if name.endswith("_portes"):
         theme = name.split("_")[0]
-        entry, exit_ = process_gates(raw, clear_corner)
+        entry, exit_ = process_gates(raw, clear_corner, no_pink=name == "swamp_portes")
         entry.save(tiles_dir / f"{theme}_gate_entry.png")
         exit_.save(tiles_dir / f"{theme}_gate_exit.png")
         return tiles_dir / f"{theme}_gate_entry.png"
