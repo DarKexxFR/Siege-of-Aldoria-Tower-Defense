@@ -170,10 +170,7 @@ public class Caserne extends Tower {
         int py = row * Game.TILE_SIZE;
         int ts = Game.TILE_SIZE;
 
-        if (drawSprite(g2, px, py, ts)) {
-            drawPips(g2, px, py, ts);
-            return;
-        }
+        if (drawSprite(g2, px, py, ts)) return;
 
         // Socle
         g2.setColor(new Color(75, 55, 30));
@@ -195,16 +192,15 @@ public class Caserne extends Tower {
         g2.setColor(baseColor.darker());
         g2.setStroke(new BasicStroke(1.5f));
         g2.drawRoundRect(px + 2, py + 2, ts - 4, ts - 4, 6, 6);
-
-        drawPips(g2, px, py, ts);
     }
 
-    private void drawPips(Graphics2D g2, int px, int py, int ts) {
-        // Pips de niveau
-        for (int i = 0; i < level - 1; i++) {
-            g2.setColor(Color.YELLOW);
-            g2.fillOval(px + 7 + i * 7, py + ts - 10, 5, 5);
-        }
+    /** Ses bannières bleues suffisent. */
+    @Override protected boolean fliesPennant() { return false; }
+
+    @Override
+    public void drawMarks(Graphics2D g2) {
+        int px = col * Game.TILE_SIZE, py = row * Game.TILE_SIZE, ts = Game.TILE_SIZE;
+        drawPips(g2, px, py, ts);
 
         // Étoile Fureur
         if (specialUnlocked) {

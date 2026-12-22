@@ -1,6 +1,7 @@
 package com.siegeofaldoria.map;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
@@ -26,6 +27,8 @@ public class WaveManager {
     private final Game        game;
     private final List<List<int[]>> paths;
     private int spawnCount = 0;
+    /** Rang de chaque ennemi parmi ceux de son type : deux voisins semblables n'ont jamais leur barre de vie à la même hauteur. */
+    private final Map<String, Integer> placeInLine = new HashMap<>();
 
     private int  currentWave      = 0;
     private static final int TOTAL_WAVES = 10;
@@ -71,6 +74,7 @@ public class WaveManager {
         boolean main = isBossType(entry.type) || entry.type.equals("dragon");
         // les ennemis au sol alternent entre les routes
         int route = main || paths.size() < 2 ? 0 : spawnCount++ % 2;
+        int place = placeInLine.merge(entry.type, 1, Integer::sum);
         List<int[]> p = new ArrayList<>(paths.get(route));
         Enemy e = switch (entry.type) {
             case "goblin"    -> new Goblin(p, entry.boost);
@@ -82,7 +86,10 @@ public class WaveManager {
             case "malkarath" -> new MalKarath(p, entry.boost);
             default          -> null;
         };
-        if (e != null) game.getEnemies().add(e);
+        if (e != null) {
+            e.setPlaceInLine(place);
+            game.getEnemies().add(e);
+        }
     }
 
     // ── Wave start ─────────────────────────────────────────────────────────

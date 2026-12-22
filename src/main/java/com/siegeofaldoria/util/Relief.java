@@ -13,7 +13,7 @@ import java.util.WeakHashMap;
 public final class Relief {
     private Relief() {}
 
-    private static final int OUTLINE_ALPHA = 165, OPAQUE = 110;
+    private static final int OUTLINE_ALPHA = 215, OPAQUE = 110;
     private static final Map<Integer, BufferedImage> SHADOWS = new HashMap<>();
     private static final Map<BufferedImage, BufferedImage> OUTLINED = new WeakHashMap<>();
     private static final Map<BufferedImage, Rectangle> BOUNDS = new WeakHashMap<>();
@@ -61,6 +61,34 @@ public final class Relief {
             return out;
         });
     }
+
+    private static final Map<BufferedImage, BufferedImage> FIGHTERS = new WeakHashMap<>(), FLASHES = new WeakHashMap<>();
+
+    /** Sprite d'ennemi : contraste et couleurs légèrement relevés, contour net, pour ressortir sur les pavés gris. */
+    public static BufferedImage fighter(BufferedImage img) {
+        return FIGHTERS.computeIfAbsent(img, k -> {
+            BufferedImage out = new BufferedImage(k.getWidth(), k.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            for (int y = 0; y < k.getHeight(); y++) for (int x = 0; x < k.getWidth(); x++) {
+                int p = k.getRGB(x, y), r = p >> 16 & 255, g = p >> 8 & 255, b = p & 255;
+                double l = r * .3 + g * .59 + b * .11, up = (l - 96) * .22 + 8; // sombres plus sombres, clairs plus clairs
+                out.setRGB(x, y, p & 0xFF000000 | clamp(l + (r - l) * 1.18 + up) << 16 | clamp(l + (g - l) * 1.18 + up) << 8
+                        | clamp(l + (b - l) * 1.18 + up));
+            }
+            return outlined(out);
+        });
+    }
+
+    /** Silhouette blanche translucide, pour l'éclair d'un coup reçu. */
+    public static BufferedImage flash(BufferedImage img) {
+        return FLASHES.computeIfAbsent(img, k -> {
+            BufferedImage out = new BufferedImage(k.getWidth(), k.getHeight(), BufferedImage.TYPE_INT_ARGB);
+            for (int y = 0; y < k.getHeight(); y++) for (int x = 0; x < k.getWidth(); x++)
+                if (solid(k, x, y)) out.setRGB(x, y, 70 << 24 | 0xFFFFFF);
+            return out;
+        });
+    }
+
+    private static int clamp(double v) { return (int) Math.max(0, Math.min(255, v)); }
 
     private static boolean solid(BufferedImage k, int x, int y) {
         return x >= 0 && y >= 0 && x < k.getWidth() && y < k.getHeight() && k.getRGB(x, y) >>> 24 > OPAQUE;

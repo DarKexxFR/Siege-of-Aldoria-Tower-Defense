@@ -3,6 +3,7 @@ package com.siegeofaldoria.entities;
 import com.siegeofaldoria.Game;
 import com.siegeofaldoria.entities.Projectile.ProjectileType;
 import com.siegeofaldoria.util.Relief;
+import com.siegeofaldoria.util.TowerArt;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -139,6 +140,7 @@ public abstract class Tower {
             try (var in = Tower.class.getResourceAsStream(p)) {
                 if (in == null) return new BufferedImage[0];
                 BufferedImage sheet = javax.imageio.ImageIO.read(in);
+                if (p.endsWith("archer.png")) sheet = TowerArt.royalCloth(sheet); // bannières vertes → bleu royal
                 int w = sheet.getWidth() / 3;
                 BufferedImage[] f = new BufferedImage[3];
                 for (int i = 0; i < 3; i++) f[i] = sheet.getSubimage(i * w, 0, w, sheet.getHeight());
@@ -158,20 +160,17 @@ public abstract class Tower {
     /** Dessine le sprite du niveau courant ; false si aucun sprite n'est disponible. */
     protected boolean hasSprite() { return spritePath != null && loadSprites(spritePath).length >= 3; }
 
+    /** Fanion royal planté sur le socle ; inutile pour une tour qui porte déjà des bannières. */
+    protected boolean fliesPennant() { return true; }
+
     protected boolean drawSprite(Graphics2D g2, int px, int py, int ts) {
         if (spritePath == null) return false;
         BufferedImage[] f = loadSprites(spritePath);
         if (f.length < 3) return false;
         BufferedImage img = f[Math.min(level, 3) - 1];
-        // Hauteur plafonnée : une tour de niveau 3 ne masque pas sa voisine de la rangée du dessus
-        int dh = Math.min((ts + 10) * img.getHeight() / img.getWidth(), (int) (ts * 1.15));
-        int dw = dh * img.getWidth() / img.getHeight();
-        int dx = px + (ts - dw) / 2;
-        int dy = py + ts - 1 - dh + (recoil > 0 ? 1 : 0);
-        BufferedImage body = Relief.scaled(img, dw, dh);
-        Rectangle b = Relief.bounds(body);
-        Relief.shadow(g2, dx + b.x + b.width / 2, py + ts - 1 - dh + b.y + b.height - 2, b.width);
-        g2.drawImage(Relief.outlined(body), dx - 1, dy - 1, null);
+        TowerArt.Art art = TowerArt.of(img, level, fliesPennant());
+        Relief.shadow(g2, px + ts / 2, py + ts - 3, art.base());
+        g2.drawImage(art.img(), px + ts / 2 - art.ax(), py + ts - 1 - art.ay() + (recoil > 0 ? 1 : 0), null);
         return true;
     }
 
@@ -182,7 +181,24 @@ public abstract class Tower {
         int ts = Game.TILE_SIZE;
 
         if (!drawSprite(g2, px, py, ts)) drawBody(g2, px, py, ts);
-        drawOverlay(g2, px, py, ts);
+    }
+
+    /** Niveau, portée et recharge : dessinés après toutes les tours et unités, pour rester visibles. */
+    public void drawMarks(Graphics2D g2) {
+        drawOverlay(g2, col * Game.TILE_SIZE, row * Game.TILE_SIZE, Game.TILE_SIZE);
+    }
+
+    /** Pastilles d'or sur le devant du socle, une par amélioration. */
+    protected void drawPips(Graphics2D g2, int px, int py, int ts) {
+        for (int i = 0; i < level - 1; i++) {
+            int x = px + ts / 2 - (level - 1) * 4 + i * 8 + 1, y = py + ts - 8;
+            g2.setColor(new Color(0x0A0C12));
+            g2.fillRect(x - 1, y - 1, 8, 7);
+            g2.setColor(new Color(0xFFD65A));
+            g2.fillRect(x, y, 6, 5);
+            g2.setColor(new Color(0xFFF2B8));
+            g2.fillRect(x + 1, y + 1, 2, 2);
+        }
     }
 
     private void drawBody(Graphics2D g2, int px, int py, int ts) {
@@ -206,11 +222,7 @@ public abstract class Tower {
     }
 
     private void drawOverlay(Graphics2D g2, int px, int py, int ts) {
-        // Level pips
-        for (int i = 0; i < level - 1; i++) {
-            g2.setColor(Color.YELLOW);
-            g2.fillOval(px + 7 + i * 7, py + ts - 14, 5, 5);
-        }
+        drawPips(g2, px, py, ts);
 
         // Selection ring
         if (selected) {

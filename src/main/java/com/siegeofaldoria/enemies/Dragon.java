@@ -91,7 +91,6 @@ public class Dragon extends Enemy {
         g2.fillOval(px - 6, py - 5, 3, 3);
         g2.fillOval(px + 4, py - 5, 3, 3);
 
-        drawHpBar(g2);
         drawSlowRing(g2);
     }
 
@@ -105,19 +104,17 @@ public class Dragon extends Enemy {
         int py = (int) y - spriteH / 2 - 8 + bob;
 
         com.siegeofaldoria.util.Relief.shadow(g2, (int) x, (int) y + spriteH / 2 - 4, spriteW / 2);
+        drawSlowRing(g2);
 
         Object prev = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
         g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         if (frame.getWidth() == spriteW && frame.getHeight() == spriteH)
-            g2.drawImage(com.siegeofaldoria.util.Relief.outlined(frame), px - 1, py - 1, null);
+            g2.drawImage(com.siegeofaldoria.util.Relief.fighter(frame), px - 1, py - 1, null);
         else g2.drawImage(frame, px, py, spriteW, spriteH, null);
         if (prev != null) g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, prev);
 
         if (hitFlash > 0) {
-            g2.setColor(new Color(255, 255, 255, 60));
-            g2.fillOval(px + spriteW / 4, py + spriteH / 4, spriteW / 2, spriteH / 2);
+            g2.drawImage(com.siegeofaldoria.util.Relief.flash(frame), px, py, spriteW, spriteH, null);
         }
-        drawHpBar(g2);
-        drawSlowRing(g2);
     }
 }

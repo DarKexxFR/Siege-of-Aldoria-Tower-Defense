@@ -114,11 +114,11 @@ public final class Effects {
         @Override void draw(Graphics2D g2) {
             float a = alpha();
             int r = (int) (radius * (1.0 - a * 0.7));
-            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, a * 0.8f));
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, a * 0.6f));
             g2.setColor(color);
-            g2.setStroke(new BasicStroke(3f));
+            g2.setStroke(new BasicStroke(2f));
             g2.drawOval((int) x - r, (int) y - r, r * 2, r * 2);
-            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, a * 0.25f));
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, a * 0.12f));
             g2.fillOval((int) x - r, (int) y - r, r * 2, r * 2);
         }
     }

@@ -656,17 +656,16 @@ def _curbs(tile, axis):
 
 
 def _corner_stone(size, color):
-    """Borne d'angle : une pierre de bordure carrée, arête claire en haut à gauche et contour sombre."""
+    """Borne d'angle : une pierre de bordure carrée, arête claire en haut à gauche, joint sombre en bas à droite."""
     from PIL import Image, ImageDraw
 
     def shade(k):
         return tuple(min(255, int(v * k)) for v in color) + (255,)
-    img = Image.new("RGBA", size, shade(.42))
+    img = Image.new("RGBA", size, shade(.74))
     d = ImageDraw.Draw(img)
     w, h = size
-    d.rectangle((1, 1, w - 2, h - 2), fill=shade(.80))
-    d.rectangle((1, 1, w - 3, h - 3), fill=shade(1.12))
-    d.rectangle((2, 2, w - 3, h - 3), fill=shade(1.0))
+    d.rectangle((0, 0, w - 2, h - 2), fill=shade(1.10))
+    d.rectangle((1, 1, w - 2, h - 2), fill=shade(1.0))
     return img
 
 
@@ -694,12 +693,13 @@ def _stone_junction(hor, ver, main, arms):
     rows_l = grey[:, left[1] + 3:right[0] - 3].mean(1)
     joints = [y for y in range(top[1] + 1, bottom[0] - 1) if rows_l[y] == rows_l[max(0, y - 2):y + 3].min() and rows_l[y] < np.median(rows_l)]
     courses = list(zip([top[1]] + joints, joints + [bottom[0]]))
+    gap = c // 24       # l'ombre de la bordure effacée ne compte pas comme un joint
     for side in arms:
         edge = right[0] - 1 if side else left[1]
         for n, (y0, y1) in enumerate(courses):
             # Le rang s'arrête sur un joint entre deux pavés ; un rang sur deux entre un peu plus loin dans la route
             depth = c // 7 if n % 2 else c // 14
-            near = range(edge - depth, edge - 1) if side else range(edge + 2, edge + depth + 1)
+            near = range(edge - gap - depth, edge - gap) if side else range(edge + gap + 1, edge + gap + depth + 1)
             col = grey[y0 + 1:y1, :].mean(0) if y1 - y0 > 1 else grey[y0]
             cut = min(near, key=lambda x: col[x])
             line = slice(cut + 1, c) if side else slice(0, cut)
@@ -709,7 +709,7 @@ def _stone_junction(hor, ver, main, arms):
         for rows in (slice(top[0] - shade, top[1]), slice(bottom[0], bottom[1] + shade)):
             t[rows, curb] = hor[rows, curb]
         # L'ombre de la bordure du bras s'arrête à la borne d'angle
-        road = slice(edge - c // 7, edge + 1) if side else slice(edge, edge + c // 7 + 1)
+        road = slice(edge - gap - c // 7, edge + 1) if side else slice(edge, edge + gap + c // 7 + 1)
         for y in (top[1], top[1] + 1):
             t[y, road] = ver[y, road]
     img = Image.fromarray(t)
@@ -717,7 +717,7 @@ def _stone_junction(hor, ver, main, arms):
     for side in arms:
         u = right if side else left
         for v in (top, bottom):
-            img.paste(_corner_stone((u[1] - u[0] + 2, v[1] - v[0] + 2), color), (u[0] - 1, v[0] - 1))
+            img.paste(_corner_stone((u[1] - u[0], v[1] - v[0]), color), (u[0], v[0]))
     return img
 
 

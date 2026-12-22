@@ -117,7 +117,6 @@ public class AlliedUnit {
                 g2.drawImage(com.siegeofaldoria.util.Relief.outlined(f), cx - spriteW / 2 + lunge - 1, cy - spriteH / 2 - 1, null);
             else g2.drawImage(f, cx - spriteW / 2 + lunge, cy - spriteH / 2, spriteW, spriteH, null);
             if (prev != null) g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, prev);
-            drawHpBar(g2, cx, cy - spriteH / 2 - 4);
             return;
         }
 
@@ -140,18 +139,24 @@ public class AlliedUnit {
             g2.drawLine(cx - 4, cy - 2, cx + 4, cy - 2);
         }
 
-        drawHpBar(g2, cx, cy - 16);
-
         if (fury) {
             g2.setColor(new Color(255, 160, 30, 45));
             g2.fillOval(cx - 15, cy - 15, 30, 30);
         }
     }
 
+    /** Barre de vie, dessinée après toutes les unités. */
+    public void paintBar(Graphics2D g2) {
+        if (alive) drawHpBar(g2, (int) x, (int) y - (anims != null ? spriteH / 2 + 4 : 16));
+    }
+
+    /** Ordonnée des pieds, pour l'ordre de dessin. */
+    public double getFootY() { return y + (anims != null ? spriteH / 2.0 : 11); }
+
     private void drawHpBar(Graphics2D g2, int cx, int by) {
         int barW = 20, bx = cx - barW / 2;
-        g2.setColor(new Color(40, 40, 40, 180));
-        g2.fillRect(bx, by, barW, 3);
+        g2.setColor(new Color(0x0A0A0C));
+        g2.fillRect(bx - 1, by - 1, barW + 2, 5);
         double ratio = hp / maxHp;
         Color hpC = ratio > 0.5 ? new Color(80, 200, 80)
                   : ratio > 0.25 ? new Color(220, 200, 40)

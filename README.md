@@ -193,6 +193,7 @@ Les cartes (forêt : niveaux 1-2, désert : 3, marais `swamp` : 4, forteresse `f
 Le script recadre les tuiles, recale la largeur du chemin, nettoie les bords des droites (touffes en dents de scie)
 et retourne un virage mal orienté par Gemini.
 Les tuiles en T et la croix sont composées à partir des deux droites : le pavé du bras efface la bordure qu'il traverse.
+Les tours sont agrandies et posées sur un socle bleu et or avec un fanion royal (`util/TowerArt.java`) ; ces couleurs sont réservées aux tours actives.
 Tours et unités reçoivent une ombre portée au sol et un mince contour sombre (`util/Relief.java`), ajoutés par le jeu : inutile de les peindre.
 Ordre de dessin : sol, bassins, détails au sol, route, puis arbres et objets. Un bassin trop large est réduit pour ne jamais toucher la route.
 
