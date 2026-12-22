@@ -566,7 +566,7 @@ def process_gates(raw, clear_corner=True):
         g = crop_to_content(chroma_key(half), clear_corner)
         g = g.resize((round(g.width * 128 / g.height), 128), Image.LANCZOS)
         g.putalpha(g.getchannel("A").point(lambda v: 255 if v > 110 else 0))
-        outs.append(g)
+        outs.append(remove_fringe(g))
     return outs
 
 
