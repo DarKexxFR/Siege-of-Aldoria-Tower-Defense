@@ -152,19 +152,21 @@ class StoryView {
         }
         List<Chronicles.Entry> entries = Chronicles.TABS.get(tab).entries();
         if (!known(entries.get(picked[tab]))) picked[tab] = 0;
+        boolean tight = entries.size() > 8; // longue liste : le nom seul
+        int step = tight ? 504 / entries.size() : 64, h = tight ? step - 3 : 56;
         for (int i = 0; i < entries.size(); i++) {
             Chronicles.Entry e = entries.get(i);
-            int k = i, x = 60, y = 160 + i * 64, w = 270;
+            int k = i, x = 60, y = 160 + i * step, w = 270;
             boolean known = known(e), sel = i == picked[tab];
-            panel(g, sel ? Mat.CLOTH : known ? Mat.CARD : Mat.CARD_LOCKED, x, y, w, 56);
-            Rectangle r = new Rectangle(x, y, w, 56);
+            panel(g, sel ? Mat.CLOTH : known ? Mat.CARD : Mat.CARD_LOCKED, x, y, w, h);
+            Rectangle r = new Rectangle(x, y, w, h);
             if (known && !sel && hits.hover(r)) {
                 g.setColor(new Color(255, 206, 110, 70));
-                g.fillRect(x + 4, y + 4, w - 8, 48);
+                g.fillRect(x + 4, y + 4, w - 8, h - 8);
             }
             if (known) {
-                text(g, BOLD, 20, sel ? GOLD : INK, e.name(), x + 16, y + 25);
-                text(g, TEXT, 16, sel ? IVORY : INK_2, e.subtitle(), x + 16, y + 44);
+                text(g, BOLD, tight ? 18 : 20, sel ? GOLD : INK, e.name(), x + 16, y + (tight ? h / 2 + 6 : 25));
+                if (!tight) text(g, TEXT, 16, sel ? IVORY : INK_2, e.subtitle(), x + 16, y + 44);
                 hits.add(r, () -> picked[tab] = k);
             } else {
                 icon(g, LOCK, x + 16, y + 16, 3);

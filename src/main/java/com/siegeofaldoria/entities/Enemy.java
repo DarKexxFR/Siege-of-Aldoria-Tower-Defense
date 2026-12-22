@@ -2,6 +2,7 @@ package com.siegeofaldoria.entities;
 
 import com.siegeofaldoria.Game;
 import com.siegeofaldoria.util.Animation;
+import com.siegeofaldoria.util.DirectionalSprites;
 
 import com.siegeofaldoria.util.Relief;
 import java.awt.*;
@@ -56,6 +57,10 @@ public abstract class Enemy {
     private int offX, offY, barRow, side;
     private double sideways;   // 0 : barre au-dessus de la tête ; 1 : barre décalée sur le côté (file verticale)
 
+    /** Enfoncement dans le sol (0 = debout, 1 = sous terre) et hauteur de saut en pixels : affichage seulement. */
+    protected double sunk = 0;
+    protected int    lift = 0;
+
     // ── Animations directionnelles (prioritaires sur sprite statique) ──────
     // Index = Direction.ordinal() : 0=DOWN 1=UP 2=LEFT 3=RIGHT
     protected Animation[] dirAnims = null;
@@ -97,17 +102,32 @@ public abstract class Enemy {
     }
 
     protected void drawGround(Graphics2D g2) {
+        if (sunk > 0) drawMound(g2);
         if (dirAnims != null) {
             BufferedImage frame = dirAnims[moveDir.ordinal()].getCurrentFrame();
             if (frame != null) sprite = frame;
         }
-        if (sprite != null) {
+        if (sprite != null && sunk < 0.5) {
             // Mesurée une seule fois : l'ombre ne tremble pas pendant la marche
             if (stance == null) stance = Relief.bounds(sprite);
             if (flying) Relief.shadow(g2, (int) x, (int) y + spriteH / 2 - 4, spriteW / 2);
             else Relief.shadow(g2, (int) x, (int) y - spriteH / 2 + stance.y + stance.height - 2, Math.max(16, stance.width * 9 / 10));
         }
         drawSlowRing(g2);
+    }
+
+    /** Terre remuée, là où l'ennemi s'enfonce ou sort du sol. */
+    private void drawMound(Graphics2D g2) {
+        int w = Math.max(20, spriteW * 3 / 5), cy = (int) y + spriteH / 2 - 5;
+        int jolt = (int) (y + x + progress / 5) % 2;
+        g2.setColor(new Color(38, 28, 20));
+        g2.fillOval((int) x - w / 2 - 1, cy - 6, w + 2, 13);
+        g2.setColor(new Color(112, 84, 56));
+        g2.fillOval((int) x - w / 2, cy - 5, w, 11);
+        g2.setColor(new Color(152, 118, 80));
+        g2.fillOval((int) x - w / 3, cy - 5 - jolt, w / 2, 6);
+        g2.fillRect((int) x - w / 2 - 4, cy + 1 + jolt, 3, 3);
+        g2.fillRect((int) x + w / 2 + 2, cy - 2 - jolt, 3, 3);
     }
 
     /** Dessine l'ennemi à sa place dans la file. */
@@ -120,7 +140,7 @@ public abstract class Enemy {
 
     /** Barre de vie, seulement une fois l'ennemi blessé ; dessinée après toutes les unités. */
     public final void paintBar(Graphics2D g2) {
-        if (boss || hp >= maxHp || hp <= 0) return;
+        if (boss || !isHurt() || hp <= 0 || isHidden()) return;
         // Route horizontale : trois hauteurs rapprochées, en alternance. Route verticale : à gauche ou à droite, hors du corps du précédent.
         int half = Math.round((stance != null ? stance.width : size) * 0.5f) + 2;
         int dx = offX + (int) Math.round(side * half * sideways);
@@ -206,7 +226,13 @@ public abstract class Enemy {
 
     private void drawSprite(Graphics2D g2) {
         int px = (int) x - spriteW / 2;
-        int py = (int) y - spriteH / 2;
+        int py = (int) y - spriteH / 2 - lift;
+        Shape clip = null;
+        if (sunk > 0) {   // seul ce qui dépasse du sol est dessiné
+            clip = g2.getClip();
+            g2.clipRect(px - 4, py - 4, spriteW + 8, spriteH);
+            py += (int) (spriteH * sunk);
+        }
 
         // Sprite pixel-perfect
         Object prev = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
@@ -220,6 +246,7 @@ public abstract class Enemy {
         if (hitFlash > 0) {
             g2.drawImage(Relief.flash(sprite), px, py, spriteW, spriteH, null);
         }
+        if (sunk > 0) g2.setClip(clip);
     }
 
     protected void drawFallback(Graphics2D g2) {
@@ -289,13 +316,21 @@ public abstract class Enemy {
 
     /** @param pierce true pour les dégâts magiques, qui ignorent l'armure. */
     public void takeDamage(double dmg, boolean pierce) {
-        if (hp <= 0) return;
+        if (hp <= 0 || isHidden()) return;
         hp -= pierce ? dmg : dmg * (1.0 - armor);
         hitFlash = 0.08;
         timeSinceHit = 0;
     }
 
+    /** Rend des PV à un blessé ; false s'il n'en a pas besoin ou ne peut pas en recevoir. */
+    public boolean heal(double amount) {
+        if (hp <= 0 || hp >= maxHp || isHidden()) return false;
+        hp = Math.min(maxHp, hp + amount);
+        return true;
+    }
+
     public void applySlow(double factor, double dur) {
+        if (isHidden()) return;
         if (boss) { factor = Math.max(factor, 0.6); dur *= 0.5; } // les boss résistent
         if (factor < slowFactor) slowFactor = factor;
         if (dur > slowTimer)     slowTimer  = dur;
@@ -310,6 +345,45 @@ public abstract class Enemy {
         this.moveDir = other.moveDir;
     }
 
+    /** Avance (ou recule) l'ennemi à la distance donnée de l'entrée, le long de sa route. */
+    public void placeAt(double distance) {
+        double left = Math.max(0, distance);
+        for (int i = 1; i < path.size(); i++) {
+            int[] a = path.get(i - 1), b = path.get(i);
+            double len = Math.hypot(b[0] - a[0], b[1] - a[1]) * Game.TILE_SIZE;
+            if (left > len && i < path.size() - 1) { left -= len; continue; }
+            double k = len == 0 ? 0 : Math.min(1, left / len);
+            x = (a[0] + (b[0] - a[0]) * k + 0.5) * Game.TILE_SIZE;
+            y = (a[1] + (b[1] - a[1]) * k + 0.5) * Game.TILE_SIZE;
+            waypointIndex = i;
+            progress = distance;
+            return;
+        }
+    }
+
+    /** Longueur de sa route, en pixels. */
+    public double pathLength() {
+        double sum = 0;
+        for (int i = 1; i < path.size(); i++)
+            sum += Math.hypot(path.get(i)[0] - path.get(i - 1)[0], path.get(i)[1] - path.get(i - 1)[1]);
+        return sum * Game.TILE_SIZE;
+    }
+
+    /** Action sur les autres ennemis (soin…), appelée à chaque image tant qu'il est en vie. */
+    public void act(double dt, List<Enemy> all) {}
+
+    /** Ennemis laissés derrière lui en mourant. */
+    public List<Enemy> onDeath() { return Collections.emptyList(); }
+
+    /** Charge sa planche de marche 8 × 4 ; {@code height} = hauteur affichée d'une case. */
+    protected void loadWalk(String sheet, int height, double fps) {
+        Animation.Frames[] fr = DirectionalSprites.load("/assets/enemies/" + sheet + ".png", 8, height);
+        if (fr == null) return;
+        spriteW = fr[0].w();
+        spriteH = fr[0].h();
+        dirAnims = DirectionalSprites.animations(fr, fps);
+    }
+
     /** Récupère les ennemis invoqués depuis la dernière frame. */
     public List<Enemy> popSpawned() {
         if (spawned.isEmpty()) return Collections.emptyList();
@@ -321,6 +395,11 @@ public abstract class Enemy {
     // ── Getters ────────────────────────────────────────────────────────────
     public double    getX()           { return x; }
     public double    getY()           { return y; }
+    /** Sous terre : on ne peut ni le viser, ni le blesser. */
+    public boolean   isHidden()       { return false; }
+    /** Les soldats peuvent l'arrêter et le frapper. */
+    public boolean   isGrounded()     { return !flying && !isHidden(); }
+    protected boolean isHurt()        { return hp < maxHp; }
     public boolean   isAlive()        { return hp > 0; }
     public boolean   hasReachedEnd()  { return reachedEnd; }
     public int       getGoldReward()  { return goldReward; }

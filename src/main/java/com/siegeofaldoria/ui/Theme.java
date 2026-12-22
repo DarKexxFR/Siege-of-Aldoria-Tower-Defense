@@ -408,7 +408,8 @@ public final class Theme {
             boolean slime = type.equals("slim");
             BufferedImage sheet = SpriteManager.load("/assets/enemies/" + switch (type) {
                 case "slim"   -> "slime_spritesheet";
-                case "goblin" -> "goblin_walk";
+                case "goblin", "wolf", "shaman", "scorpion", "wisp", "skeleton", "golem" -> type + "_walk";
+                case "shield" -> "shieldbearer_walk";
                 case "orc"    -> "orc3_run_with_shadow";
                 case "troll"  -> "troll_walk";
                 case "dragon" -> "dragon_fly";
@@ -428,10 +429,23 @@ public final class Theme {
                 if (k >= 1) k = Math.min(slime ? 5 : 3, Math.floor(k)); // agrandissement entier : pixels réguliers
                 BufferedImage c = crop(sheet.getSubimage(frame % 8 * cw, (slime ? 1 : row) * ch, cw, ch));
                 img = fit(c, Math.max(1, (int) Math.round(c.getWidth() * k)), 9999);
+                if (type.equals("shield")) img = withShield(img, k * ch / 46);
             }
             CACHE.put(key, img);
         }
         return img;
+    }
+
+    /** Le porte-bouclier de face, bouclier au bras comme en jeu ; {@code k} = agrandissement par rapport au jeu. */
+    private static BufferedImage withShield(BufferedImage img, double k) {
+        BufferedImage out = new BufferedImage(img.getWidth(), img.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = out.createGraphics();
+        g.drawImage(img, 0, 0, null);
+        g.translate(img.getWidth() * 0.66, img.getHeight() * 0.7);
+        g.scale(k, k);
+        com.siegeofaldoria.enemies.ShieldBearer.paintShield(g, 0, 0, 12, false);
+        g.dispose();
+        return out;
     }
 
     // ── Icônes en pixels ───────────────────────────────────────────────────

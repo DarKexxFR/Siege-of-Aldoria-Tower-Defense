@@ -17,6 +17,55 @@ Fichier : `assets/enemies/troll_walk.png` — 512×256 px
 Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, le personnage centré et de même taille dans chaque case. Ligne 1 : cycle de marche de 8 images vers le BAS (face caméra). Ligne 2 : cycle de marche vers le HAUT (de dos). Ligne 3 : cycle de marche vers la GAUCHE (profil). Ligne 4 : cycle de marche vers la DROITE (profil). Personnage : énorme troll de pierre gris-brun, peau rocheuse avec mousse, défenses blanches, massue de pierre, démarche lourde. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
 ```
 
+## wolf_walk
+Fichier : `assets/enemies/wolf_walk.png` — 512×256 px
+
+```
+Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, le personnage centré et de même taille dans chaque case. Ligne 1 : cycle de marche de 8 images vers le BAS (face caméra). Ligne 2 : cycle de marche vers le HAUT (de dos). Ligne 3 : cycle de marche vers la GAUCHE (profil). Ligne 4 : cycle de marche vers la DROITE (profil). Personnage : loup gris efflanqué et affamé, côtes visibles, pelage hirsute gris-brun, ventre plus clair, yeux jaunes, oreilles dressées, langue pendante, quatre pattes en course allongée, sans collier, sans cavalier. Le personnage tient entièrement dans sa case, sans toucher ni dépasser les cases voisines, avec un espace vide autour. Contours nets et opaques : aucun halo flou, aucune fumée, aucune particule détachée. Aucune teinte rose, violette ou magenta sur le personnage. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## shaman_walk
+Fichier : `assets/enemies/shaman_walk.png` — 512×256 px
+
+```
+Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, le personnage centré et de même taille dans chaque case. Ligne 1 : cycle de marche de 8 images vers le BAS (face caméra). Ligne 2 : cycle de marche vers le HAUT (de dos). Ligne 3 : cycle de marche vers la GAUCHE (profil). Ligne 4 : cycle de marche vers la DROITE (profil). Personnage : vieux chamane gobelin à la peau verte, voûté, coiffe d'os et de cornes, robe rapiécée bleu canard, colliers d'os, long bâton de bois mort surmonté d'un petit cristal vert ; il tient toujours le bâton de la même main. Le personnage tient entièrement dans sa case, sans toucher ni dépasser les cases voisines, avec un espace vide autour. Contours nets et opaques : aucun halo flou, aucune fumée, aucune particule détachée. Aucune teinte rose, violette ou magenta sur le personnage. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## scorpion_walk
+Fichier : `assets/enemies/scorpion_walk.png` — 512×256 px
+
+```
+Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, le personnage centré et de même taille dans chaque case. Ligne 1 : cycle de marche de 8 images vers le BAS (face caméra). Ligne 2 : cycle de marche vers le HAUT (de dos). Ligne 3 : cycle de marche vers la GAUCHE (profil). Ligne 4 : cycle de marche vers la DROITE (profil). Personnage : scorpion géant des sables, carapace ocre et brun orangé, deux grosses pinces en avant, queue recourbée au-dessus du dos avec un dard rouge sombre, huit pattes qui bougent en alternance. Le personnage tient entièrement dans sa case, sans toucher ni dépasser les cases voisines, avec un espace vide autour. Contours nets et opaques : aucun halo flou, aucune fumée, aucune particule détachée. Aucune teinte rose, violette ou magenta sur le personnage. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## wisp_walk
+Fichier : `assets/enemies/wisp_walk.png` — 512×256 px
+
+```
+Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, le personnage centré et de même taille dans chaque case. Ligne 1 : cycle de flottement de 8 images vers le BAS (face caméra). Ligne 2 : cycle de flottement vers le HAUT (de dos). Ligne 3 : cycle de flottement vers la GAUCHE (profil). Ligne 4 : cycle de flottement vers la DROITE (profil). Personnage : feu follet, âme d'un druide : flamme flottante bleu-vert au cœur presque blanc, deux yeux sombres et tristes, bois de cerf faits de la même flamme, sans jambes ni bras ; la flamme ondule d'une image à l'autre. Le personnage tient entièrement dans sa case, sans toucher ni dépasser les cases voisines, avec un espace vide autour. Contours nets et opaques : aucun halo flou, aucune fumée, aucune particule détachée. Aucune teinte rose, violette ou magenta sur le personnage. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## skeleton_walk
+Fichier : `assets/enemies/skeleton_walk.png` — 512×256 px
+
+```
+Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, le personnage centré et de même taille dans chaque case. Ligne 1 : cycle de marche de 8 images vers le BAS (face caméra). Ligne 2 : cycle de marche vers le HAUT (de dos). Ligne 3 : cycle de marche vers la GAUCHE (profil). Ligne 4 : cycle de marche vers la DROITE (profil). Personnage : squelette guerrier aux os ivoire salis de terre, orbites noires avec une petite lueur verte, casque de fer fendu, lambeaux de cape brune, épée rouillée à la main, aucun bouclier. Le personnage tient entièrement dans sa case, sans toucher ni dépasser les cases voisines, avec un espace vide autour. Contours nets et opaques : aucun halo flou, aucune fumée, aucune particule détachée. Aucune teinte rose, violette ou magenta sur le personnage. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## shieldbearer_walk
+Fichier : `assets/enemies/shieldbearer_walk.png` — 512×256 px
+
+```
+Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, le personnage centré et de même taille dans chaque case. Ligne 1 : cycle de marche de 8 images vers le BAS (face caméra). Ligne 2 : cycle de marche vers le HAUT (de dos). Ligne 3 : cycle de marche vers la GAUCHE (profil). Ligne 4 : cycle de marche vers la DROITE (profil). Personnage : orc massif à la peau verte en armure lourde de fer sombre, casque à cornes courtes, défenses, épée courte à la main, SANS AUCUN BOUCLIER, l'autre bras replié devant le torse. Le personnage tient entièrement dans sa case, sans toucher ni dépasser les cases voisines, avec un espace vide autour. Contours nets et opaques : aucun halo flou, aucune fumée, aucune particule détachée. Aucune teinte rose, violette ou magenta sur le personnage. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+```
+
+## golem_walk
+Fichier : `assets/enemies/golem_walk.png` — 512×256 px
+
+```
+Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, le personnage centré et de même taille dans chaque case. Ligne 1 : cycle de marche de 8 images vers le BAS (face caméra). Ligne 2 : cycle de marche vers le HAUT (de dos). Ligne 3 : cycle de marche vers la GAUCHE (profil). Ligne 4 : cycle de marche vers la DROITE (profil). Personnage : golem trapu de basalte gris très sombre, bras énormes qui touchent presque le sol, petite tête enfoncée dans les épaules, fissures de lave orange vif sur tout le corps, yeux de braise, démarche lourde. Le personnage tient entièrement dans sa case, sans toucher ni dépasser les cases voisines, avec un espace vide autour. Contours nets et opaques : aucun halo flou, aucune fumée, aucune particule détachée. Aucune teinte rose, violette ou magenta sur le personnage. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+```
+
 ## dragon_fly
 Fichier : `assets/enemies/dragon_fly.png` — 512×256 px
 

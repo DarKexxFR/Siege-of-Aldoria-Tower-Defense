@@ -55,6 +55,12 @@ WALK_SHEET = (
     "Ligne 4 : cycle de marche vers la DROITE (profil). "
 )
 
+CLEAN = (
+    "Le personnage tient entièrement dans sa case, sans toucher ni dépasser les cases voisines, avec un espace vide autour. "
+    "Contours nets et opaques : aucun halo flou, aucune fumée, aucune particule détachée. "
+    "Aucune teinte rose, violette ou magenta sur le personnage. "
+)
+
 # nom -> (chemin dans assets/, taille finale (w, h), prompt)
 CATALOG = {
     "goblin_walk": ("enemies/goblin_walk.png", (512, 256),
@@ -63,6 +69,20 @@ CATALOG = {
     "troll_walk": ("enemies/troll_walk.png", (512, 256),
         WALK_SHEET + "Personnage : énorme troll de pierre gris-brun, peau rocheuse avec mousse, défenses blanches, "
         "massue de pierre, démarche lourde. "),
+    "wolf_walk": ("enemies/wolf_walk.png", (512, 256),
+        WALK_SHEET + "Personnage : loup gris efflanqué et affamé, côtes visibles, pelage hirsute gris-brun, ventre plus clair, yeux jaunes, oreilles dressées, langue pendante, quatre pattes en course allongée, sans collier, sans cavalier. " + CLEAN),
+    "shaman_walk": ("enemies/shaman_walk.png", (512, 256),
+        WALK_SHEET + "Personnage : vieux chamane gobelin à la peau verte, voûté, coiffe d'os et de cornes, robe rapiécée bleu canard, colliers d'os, long bâton de bois mort surmonté d'un petit cristal vert ; il tient toujours le bâton de la même main. " + CLEAN),
+    "scorpion_walk": ("enemies/scorpion_walk.png", (512, 256),
+        WALK_SHEET + "Personnage : scorpion géant des sables, carapace ocre et brun orangé, deux grosses pinces en avant, queue recourbée au-dessus du dos avec un dard rouge sombre, huit pattes qui bougent en alternance. " + CLEAN),
+    "wisp_walk": ("enemies/wisp_walk.png", (512, 256),
+        WALK_SHEET.replace("marche", "flottement") + "Personnage : feu follet, âme d'un druide : flamme flottante bleu-vert au cœur presque blanc, deux yeux sombres et tristes, bois de cerf faits de la même flamme, sans jambes ni bras ; la flamme ondule d'une image à l'autre. " + CLEAN),
+    "skeleton_walk": ("enemies/skeleton_walk.png", (512, 256),
+        WALK_SHEET + "Personnage : squelette guerrier aux os ivoire salis de terre, orbites noires avec une petite lueur verte, casque de fer fendu, lambeaux de cape brune, épée rouillée à la main, aucun bouclier. " + CLEAN),
+    "shieldbearer_walk": ("enemies/shieldbearer_walk.png", (512, 256),
+        WALK_SHEET + "Personnage : orc massif à la peau verte en armure lourde de fer sombre, casque à cornes courtes, défenses, épée courte à la main, SANS AUCUN BOUCLIER, l'autre bras replié devant le torse. " + CLEAN),
+    "golem_walk": ("enemies/golem_walk.png", (512, 256),
+        WALK_SHEET + "Personnage : golem trapu de basalte gris très sombre, bras énormes qui touchent presque le sol, petite tête enfoncée dans les épaules, fissures de lave orange vif sur tout le corps, yeux de braise, démarche lourde. " + CLEAN),
     "dragon_fly": ("enemies/dragon_fly.png", (512, 256),
         WALK_SHEET.replace("marche", "vol") + "Personnage : dragon rouge corrompu aux yeux rouge sang, "
         "grandes ailes membraneuses qui battent, vu de dessus. "),
@@ -1134,7 +1154,8 @@ def remove_fringe(img, reach=2):
 # Sprites dont le violet ou le rouge sombre fait partie du dessin : seul leur bord est nettoyé
 PURPLE_SPRITES = {"malkarath", "mage", "mage_tower"}
 RED_SPRITES = {"dragon_fly", "ignaros", "ignaros_fly1", "ignaros_fly2"}
-SPRITE_FILES = [f"enemies/{n}.png" for n in ("goblin_walk", "troll_walk", "dragon_fly", "ignaros", "malkarath")] + \
+SPRITE_FILES = [f"enemies/{n}.png" for n in ("goblin_walk", "troll_walk", "dragon_fly", "ignaros", "malkarath", "wolf_walk", "shaman_walk",
+                                                  "scorpion_walk", "wisp_walk", "skeleton_walk", "shieldbearer_walk", "golem_walk")] + \
     [f"towers/{n}.png" for n in ("archer", "druide", "mage", "cannon", "caserne")] + ["units/soldier_walk.png"] + \
     [f"ui/{n}.png" for n in ("troll_walk", "ignaros_fly1", "ignaros_fly2", "malkarath", "mage_tower", "cannon_tower", "barracks",
                              "keep", "castle", "portal_forest", "portal_desert")]

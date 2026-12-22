@@ -346,7 +346,7 @@ public class Game implements Runnable {
     private void applyEnemyBlocking() {
         for (Enemy e : enemies) {
             if (!e.isAlive()) continue;
-            if (e.isFlying()) { e.setBlocked(false); continue; }
+            if (!e.isGrounded()) { e.setBlocked(false); continue; }
             boolean blocked = false;
             for (AlliedUnit u : alliedUnits) {
                 if (!u.isAlive()) continue;
@@ -364,9 +364,11 @@ public class Game implements Runnable {
         while (it.hasNext()) {
             Enemy e = it.next();
             e.update(dt);
+            if (e.isAlive()) e.act(dt, enemies);
             summoned.addAll(e.popSpawned());
             if (!e.isAlive()) {
                 onEnemyKilled(e);
+                summoned.addAll(e.onDeath());
                 it.remove();
             } else if (e.hasReachedEnd()) {
                 lives -= e.getLivesCost();

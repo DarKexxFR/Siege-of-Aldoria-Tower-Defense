@@ -101,7 +101,7 @@ public abstract class Tower {
         double bestScore = 0;
 
         for (Enemy e : enemies) {
-            if (!e.isAlive() || !canTarget(e)) continue;
+            if (!e.isAlive() || e.isHidden() || !canTarget(e)) continue;
             double dx = e.getX() - cx;
             double dy = e.getY() - cy;
             double d2 = dx * dx + dy * dy;

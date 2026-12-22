@@ -73,8 +73,15 @@ Aldor a conclu un marché. Il savait qui en réglerait le prix, et il a barré q
 
 - **Slimes** : les esprits des sources, vidés de leur lumière. Ils cherchent à rentrer chez eux et ne savent plus où c'est.
 - **Gobelins** : les tribus des Collines Grises. On les croit venus pour l'or, ils ramassent le grain.
+- **Loups affamés** : il n'y a plus de gibier à l'est du Mont. Ils suivent la horde parce qu'elle va vers la nourriture.
+- **Chamanes gobelins** : ils soignent les leurs avec la dernière lumière qui leur reste.
 - **Orcs** : les clans des Montagnes Noires. Ceux qui ont refusé de marcher, le Cristal les fait marcher quand même.
+- **Porte-boucliers** : l'ancienne garde des convois de vivres. Urzak en était.
+- **Scorpions des sables** : de petits insectes des vergers, devenus énormes quand il n'y a plus eu qu'eux.
 - **Trolls** : ils dormaient sous les pierres, bercés par la Pierre de l'Aube. Son chant s'est arrêté.
+- **Feux follets** : les âmes des druides des marais, qui cherchent l'endroit où la Pierre chantait.
+- **Squelettes** : aux Marécages, les gardiens des tombes ; sur le Mont, les deux cents exilés morts de froid. *« Mal'Karath ne les commande pas. Il leur a demandé. »*
+- **Golems de lave** : la montagne elle-même, que la Pierre n'endort plus.
 - **Dragons** : les petits d'Ignaros. Aucun serment ne les lie, ils suivent leur père.
 
 ---
