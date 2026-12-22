@@ -169,7 +169,6 @@ public abstract class Tower {
         if (f.length < 3) return false;
         BufferedImage img = f[Math.min(level, 3) - 1];
         TowerArt.Art art = TowerArt.of(img, level, fliesPennant());
-        Relief.shadow(g2, px + ts / 2, py + ts - 3, art.base());
         g2.drawImage(art.img(), px + ts / 2 - art.ax(), py + ts - 1 - art.ay() + (recoil > 0 ? 1 : 0), null);
         return true;
     }
@@ -181,6 +180,27 @@ public abstract class Tower {
         int ts = Game.TILE_SIZE;
 
         if (!drawSprite(g2, px, py, ts)) drawBody(g2, px, py, ts);
+    }
+
+    private void drawSpecialWave(Graphics2D g2) {
+        int cx = (int) getCenterX(), cy = (int) getCenterY();
+        float ft = 1.0f - (float) (specialFlash / 0.5);
+        int r = 22 + (int) (ft * specialFlashRadius);
+        int alpha = Math.max(0, Math.min(255, (int) ((specialFlash / 0.5) * 210)));
+        g2.setColor(new Color(topColor.getRed(), topColor.getGreen(), topColor.getBlue(), alpha));
+        g2.setStroke(new BasicStroke(3f));
+        g2.drawOval(cx - r, cy - r, r * 2, r * 2);
+        if (r > 35) {
+            g2.setColor(new Color(255, 255, 255, alpha / 3));
+            g2.setStroke(new BasicStroke(1.5f));
+            g2.drawOval(cx - r + 12, cy - r + 12, (r - 12) * 2, (r - 12) * 2);
+        }
+    }
+
+    /** Ombre et onde du coup spécial, sous toutes les tours et unités. */
+    public void drawGround(Graphics2D g2) {
+        if (hasSprite()) Relief.shadow(g2, col * Game.TILE_SIZE + Game.TILE_SIZE / 2, (row + 1) * Game.TILE_SIZE - 3, 48);
+        if (specialFlash > 0 && specialCooldown > 0 && specialUnlocked) drawSpecialWave(g2);
     }
 
     /** Niveau, portée et recharge : dessinés après toutes les tours et unités, pour rester visibles. */
@@ -232,21 +252,6 @@ public abstract class Tower {
         if (specialCooldown > 0 && specialUnlocked) {
             int cx = (int) getCenterX();
             int cy = (int) getCenterY();
-
-            // Anneau d'expansion à l'activation
-            if (specialFlash > 0) {
-                float ft = 1.0f - (float)(specialFlash / 0.5);
-                int r = 22 + (int)(ft * specialFlashRadius);
-                int alpha = Math.min(255, (int)((specialFlash / 0.5) * 210));
-                g2.setColor(new Color(topColor.getRed(), topColor.getGreen(), topColor.getBlue(), alpha));
-                g2.setStroke(new BasicStroke(3f));
-                g2.drawOval(cx - r, cy - r, r * 2, r * 2);
-                if (r > 35) {
-                    g2.setColor(new Color(255, 255, 255, alpha / 3));
-                    g2.setStroke(new BasicStroke(1.5f));
-                    g2.drawOval(cx - r + 12, cy - r + 12, (r - 12) * 2, (r - 12) * 2);
-                }
-            }
 
             // Barre de recharge sous la tour
             int bx  = col * Game.TILE_SIZE + 4;

@@ -1131,6 +1131,45 @@ def remove_fringe(img, reach=2):
     return img
 
 
+# Sprites dont le violet ou le rouge sombre fait partie du dessin : seul leur bord est nettoyé
+PURPLE_SPRITES = {"malkarath", "mage", "mage_tower"}
+RED_SPRITES = {"dragon_fly", "ignaros", "ignaros_fly1", "ignaros_fly2"}
+SPRITE_FILES = [f"enemies/{n}.png" for n in ("goblin_walk", "troll_walk", "dragon_fly", "ignaros", "malkarath")] + \
+    [f"towers/{n}.png" for n in ("archer", "druide", "mage", "cannon", "caserne")] + ["units/soldier_walk.png"] + \
+    [f"ui/{n}.png" for n in ("troll_walk", "ignaros_fly1", "ignaros_fly2", "malkarath", "mage_tower", "cannon_tower", "barracks",
+                             "keep", "castle", "portal_forest", "portal_desert")]
+
+
+def despill(img, name, reach=3):
+    """Retire le liseré pourpre laissé par le fond magenta : là où rouge et bleu dominent tous deux le vert, l'excès est ôté.
+    Les contours redeviennent noirs. Un second passage ne change plus rien."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+    a = np.asarray(img.convert("RGBA")).astype(float)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    spill = np.clip(np.minimum(r, b) - g, 0, None)
+    solid = Image.new("L", (img.width + 2 * reach, img.height + 2 * reach), 0)
+    solid.paste(img.convert("RGBA").getchannel("A").point(lambda v: 255 if v > 110 else 0), (reach, reach))
+    core = np.asarray(solid.filter(ImageFilter.MinFilter(2 * reach + 1)))[reach:-reach, reach:-reach] > 0
+    if name in PURPLE_SPRITES:
+        use = ~core & (r > .8 * b) & (r + g + b < 330)      # contour sombre seulement : la robe et les runes restent violettes
+    elif name in RED_SPRITES:
+        use = ~core & (r < 1.9 * b)                         # les écailles cramoisies ne bougent pas
+    else:
+        use = np.ones_like(core)
+    a[..., 0] = np.where(use, r - spill, r)
+    a[..., 2] = np.where(use, b - spill, b)
+    return Image.fromarray(a.astype(np.uint8))
+
+
+def despill_all():
+    from PIL import Image
+    for rel in SPRITE_FILES:
+        out = ASSETS / rel
+        despill(Image.open(out), out.stem).save(out)
+        print(f"  ✅ {rel}")
+
+
 def process_portraits(raw, clear_corner=True):
     """3×2 bustes sur fond magenta → 6 portraits détourés de 192 px au plus (taille du cadre des dialogues)."""
     from PIL import Image
@@ -1203,6 +1242,18 @@ def process(raw, name, clear_corner=True):
         return ASSETS / rel
     if name.startswith("tiles_"):
         return process_tiles(raw, name[len("tiles_"):])
+    # Planches d'ennemis et de tours
+    img = crop_to_content(chroma_key(raw), clear_corner)
+    packed = repack_grid(img, *GRIDS[name], size) if name in GRIDS else None
+    if name in GRIDS and packed is None:
+        print(f"  ⚠  {name} : grille {GRIDS[name][0]}x{GRIDS[name][1]} non détectée, image simplement redimensionnée")
+    img = packed if packed is not None else img.resize(size, Image.LANCZOS)
+    # Pixels semi-transparents résiduels : tout ou rien, pour un rendu pixel art propre
+    img.putalpha(img.getchannel("A").point(lambda a: 255 if a > 110 else 0))
+    out = ASSETS / rel
+    out.parent.mkdir(parents=True, exist_ok=True)
+    despill(img, out.stem).save(out)
+    return out
 
 
 def import_folder(folder, clear_corner=True):
@@ -1301,11 +1352,14 @@ def main():
                     help="importer les images téléchargées depuis Gemini (nommées comme l'asset)")
     ap.add_argument("--keep-corner", action="store_true",
                     help="ne pas effacer le coin bas-droit (filigrane Gemini) à l'import")
+    ap.add_argument("--despill", action="store_true", help="retirer le liseré magenta des sprites déjà en place")
     ap.add_argument("--write-prompts", action="store_true", help="écrire tools/PROMPTS_GEMINI.md")
     ap.add_argument("--force", action="store_true", help="écraser les fichiers existants")
     ap.add_argument("--model", default=DEFAULT_MODEL, help=f"modèle image (défaut : {DEFAULT_MODEL})")
     args = ap.parse_args()
 
+    if args.despill:
+        return despill_all()
     if args.write_prompts:
         return write_prompts_file()
     if args.import_dir:

@@ -133,6 +133,13 @@ public class GamePanel extends JPanel {
         for (AlliedUnit u : game.getAlliedUnits()) pieces.add(new Piece(u.getFootY(), u::draw));
         for (Enemy e : game.getEnemies()) if (!e.isFlying()) pieces.add(new Piece(e.getFootY(), e::paint));
         pieces.sort(java.util.Comparator.comparingDouble(Piece::footY));
+
+        // 1. Au sol : ombres, halos et ondes de choc, toujours sous les sprites
+        for (Tower t : game.getTowers()) t.drawGround(g2);
+        for (AlliedUnit u : game.getAlliedUnits()) u.drawGround(g2);
+        for (Enemy e : game.getEnemies()) e.paintGround(g2);
+        Effects.drawGround(g2);
+        // 2. Tours et unités mêlées, triées par la position de leurs pieds ; les volants au-dessus
         for (Piece p : pieces) p.draw().accept(g2);
         for (Enemy e : game.getEnemies()) if (e.isFlying()) e.paint(g2);
 
@@ -172,6 +179,7 @@ public class GamePanel extends JPanel {
             preview.drawRangePreview(g2);
             java.awt.Composite c = g2.getComposite();
             g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, canAfford ? 0.85f : 0.4f));
+            preview.drawGround(g2);
             preview.draw(g2);
             g2.setComposite(c);
         }

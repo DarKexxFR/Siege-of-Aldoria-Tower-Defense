@@ -53,7 +53,8 @@ public abstract class Enemy {
 
     // ── Place dans la file (affichage seulement : tirs et trajets n'en dépendent pas) ──
     private static int crowd = 0;
-    private int offX, offY, barRow;
+    private int offX, offY, barRow, side;
+    private double sideways;   // 0 : barre au-dessus de la tête ; 1 : barre décalée sur le côté (file verticale)
 
     // ── Animations directionnelles (prioritaires sur sprite statique) ──────
     // Index = Direction.ordinal() : 0=DOWN 1=UP 2=LEFT 3=RIGHT
@@ -84,6 +85,29 @@ public abstract class Enemy {
         offX   = (int) Math.round((n * 0.754877666 % 1.0 - 0.5) * 6);
         offY   = (int) Math.round((n * 0.618033989 % 1.0 - 0.5) * 10);
         barRow = n % 3;
+        side   = n / 2 % 2 == 0 ? -1 : 1;
+    }
+
+    /** Ombre et halos, dessinés avant toutes les tours et unités. */
+    public final void paintGround(Graphics2D g2) {
+        int dx = boss ? 0 : offX, dy = boss ? 0 : offY;
+        g2.translate(dx, dy);
+        drawGround(g2);
+        g2.translate(-dx, -dy);
+    }
+
+    protected void drawGround(Graphics2D g2) {
+        if (dirAnims != null) {
+            BufferedImage frame = dirAnims[moveDir.ordinal()].getCurrentFrame();
+            if (frame != null) sprite = frame;
+        }
+        if (sprite != null) {
+            // Mesurée une seule fois : l'ombre ne tremble pas pendant la marche
+            if (stance == null) stance = Relief.bounds(sprite);
+            if (flying) Relief.shadow(g2, (int) x, (int) y + spriteH / 2 - 4, spriteW / 2);
+            else Relief.shadow(g2, (int) x, (int) y - spriteH / 2 + stance.y + stance.height - 2, Math.max(16, stance.width * 9 / 10));
+        }
+        drawSlowRing(g2);
     }
 
     /** Dessine l'ennemi à sa place dans la file. */
@@ -94,12 +118,16 @@ public abstract class Enemy {
         g2.translate(-dx, -dy);
     }
 
-    /** Barre de vie, dessinée après toutes les unités ; trois rangées en alternance, pour ne pas se souder à celle du voisin. */
+    /** Barre de vie, seulement une fois l'ennemi blessé ; dessinée après toutes les unités. */
     public final void paintBar(Graphics2D g2) {
-        int dx = boss ? 0 : offX;
-        g2.translate(dx, -barRow * 7);
+        if (boss || hp >= maxHp || hp <= 0) return;
+        // Route horizontale : trois hauteurs rapprochées, en alternance. Route verticale : à gauche ou à droite, hors du corps du précédent.
+        int half = Math.round((stance != null ? stance.width : size) * 0.5f) + 2;
+        int dx = offX + (int) Math.round(side * half * sideways);
+        int dy = (int) Math.round((2 - barRow * 5) * (1 - sideways) + 10 * sideways) + (int) Math.round(offY * sideways);
+        g2.translate(dx, dy);
         drawHpBar(g2);
-        g2.translate(-dx, barRow * 7);
+        g2.translate(-dx, -dy);
     }
 
     /** Ordonnée des pieds, pour l'ordre de dessin. */
@@ -117,6 +145,8 @@ public abstract class Enemy {
     public void update(double dt) {
         if (hitFlash > 0) hitFlash -= dt;
         timeSinceHit += dt;
+        boolean vertical = moveDir == Direction.UP || moveDir == Direction.DOWN;
+        sideways = Math.max(0, Math.min(1, sideways + (vertical ? 4 : -4) * dt));
 
         // Slow tick
         if (slowTimer > 0) {
@@ -171,20 +201,12 @@ public abstract class Enemy {
         }
 
         if (sprite != null) drawSprite(g2);
-        else {
-            drawSlowRing(g2);
-            drawFallback(g2);
-        }
+        else                drawFallback(g2);
     }
 
     private void drawSprite(Graphics2D g2) {
         int px = (int) x - spriteW / 2;
         int py = (int) y - spriteH / 2;
-
-        // Ombre portée : mesurée une seule fois, elle ne tremble pas pendant la marche
-        if (stance == null) stance = Relief.bounds(sprite);
-        Relief.shadow(g2, (int) x, py + stance.y + stance.height - 2, Math.max(16, stance.width * 9 / 10));
-        drawSlowRing(g2);
 
         // Sprite pixel-perfect
         Object prev = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);

@@ -108,8 +108,6 @@ public class AlliedUnit {
                 g2.setColor(new Color(255, 160, 30, 60));
                 g2.fillOval(cx - 16, cy - 14, 32, 30);
             }
-            java.awt.Rectangle b = com.siegeofaldoria.util.Relief.bounds(anims[0].getCurrentFrame());
-            com.siegeofaldoria.util.Relief.shadow(g2, cx, cy - spriteH / 2 + b.y + b.height - 2, Math.max(14, b.width * 4 / 5));
             int lunge = swing > 0 ? (facing == 2 ? -2 : facing == 3 ? 2 : 0) : 0;
             Object prev = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
             g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
@@ -145,9 +143,17 @@ public class AlliedUnit {
         }
     }
 
-    /** Barre de vie, dessinée après toutes les unités. */
+    /** Ombre, dessinée avant toutes les tours et unités. */
+    public void drawGround(Graphics2D g2) {
+        if (!alive || anims == null) return;
+        int cx = (int) x, cy = (int) y;
+        java.awt.Rectangle b = com.siegeofaldoria.util.Relief.bounds(anims[0].getCurrentFrame());
+        com.siegeofaldoria.util.Relief.shadow(g2, cx, cy - spriteH / 2 + b.y + b.height - 2, Math.max(14, b.width * 4 / 5));
+    }
+
+    /** Barre de vie, seulement une fois le soldat blessé ; dessinée après toutes les unités. */
     public void paintBar(Graphics2D g2) {
-        if (alive) drawHpBar(g2, (int) x, (int) y - (anims != null ? spriteH / 2 + 4 : 16));
+        if (alive && hp < maxHp) drawHpBar(g2, (int) x, (int) y - (anims != null ? spriteH / 2 + 4 : 16));
     }
 
     /** Ordonnée des pieds, pour l'ordre de dessin. */

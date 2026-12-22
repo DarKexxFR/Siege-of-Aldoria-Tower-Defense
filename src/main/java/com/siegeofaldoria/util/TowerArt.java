@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Habillage des tours : le sprite agrandi, posé sur un socle de pierre cerclé de bleu et d'or, avec un fanion royal.
+ * Habillage des tours : le sprite agrandi, posé sur un socle de pierre sombre à liseré bleu royal, avec un fanion royal.
  * Aucun élément de décor ne porte ces couleurs : une tour active se reconnaît au premier coup d'œil.
  */
 public final class TowerArt {
@@ -18,8 +18,8 @@ public final class TowerArt {
     /** Agrandissement par niveau, pour une planche de 96 × 128 px par niveau. */
     private static final double[] SCALE = {0.645, 0.60, 0.56};
     private static final int W = 84, H = 104, RIM = 5;
-    private static final Color INK = new Color(0x0A0C12), BLUE = new Color(0x2F5FC4), BLUE_DARK = new Color(0x1E3F8C),
-            GOLD = new Color(0xF0C04C), STONE = new Color(0xC9C2AE), STONE_DARK = new Color(0x98917F);
+    private static final Color INK = new Color(0x0A0C12), BLUE = new Color(0x3A5A9C), GOLD = new Color(0xC99F48),
+            STONE = new Color(0x7D7A72), STONE_DARK = new Color(0x5C5A56), SIDE = new Color(0x4A4B50), SIDE_DARK = new Color(0x33353B);
     private static final Map<BufferedImage, Art> CACHE = new WeakHashMap<>();
 
     public static Art of(BufferedImage sprite, int level, boolean pennant) {
@@ -35,13 +35,13 @@ public final class TowerArt {
 
         BufferedImage out = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = out.createGraphics();
-        // Socle : contour, bandeau bleu, filet d'or, dalle claire
+        // Socle : pierre sombre, fin liseré bleu royal en haut du bandeau
         drum(g, cx, cy, rx + 1, ry + 1, RIM, INK);
-        drum(g, cx, cy, rx, ry, RIM, BLUE_DARK);
-        drum(g, cx, cy, rx, ry, RIM - 2, BLUE);
-        disc(g, cx, cy, rx, ry, GOLD);
-        disc(g, cx, cy, rx - 2, ry - 1, STONE_DARK);
-        disc(g, cx, cy, rx - 3, ry - 2, STONE);
+        drum(g, cx, cy, rx, ry, RIM, SIDE_DARK);
+        drum(g, cx, cy, rx, ry, RIM - 1, SIDE);
+        drum(g, cx, cy, rx, ry, 2, BLUE);
+        disc(g, cx, cy, rx, ry, STONE_DARK);
+        disc(g, cx, cy, rx - 1, ry - 1, STONE);
         if (pennant) pennant(g, cx - rx + 4, cy - 1, 30 + 4 * level);
         g.drawImage(Relief.outlined(body), cx - b.x - b.width / 2 - 1, cy + ry - 2 - b.y - b.height, null);
         g.dispose();
@@ -78,7 +78,7 @@ public final class TowerArt {
         for (int y = 0; y < src.getHeight(); y++) for (int x = 0; x < src.getWidth(); x++) {
             int p = src.getRGB(x, y), r = p >> 16 & 255, v = p >> 8 & 255, b = p & 255;
             if (v > r + 12 && v > b + 8)
-                p = p & 0xFF000000 | (int) (v * .30) << 16 | (int) (v * .60) << 8 | Math.min(255, (int) (v * 1.3));
+                p = p & 0xFF000000 | (int) (v * .34) << 16 | (int) (v * .56) << 8 | Math.min(255, (int) (v * 1.12));
             out.setRGB(x, y, p);
         }
         return out;

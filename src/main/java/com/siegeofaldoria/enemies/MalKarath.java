@@ -75,11 +75,6 @@ public class MalKarath extends com.siegeofaldoria.entities.Enemy {
         int cx = (int) x, cy = (int) y;
         int r  = size / 2;
 
-        // Aura pulsante
-        int ar = r + 8 + (int)(Math.sin(anim * 4) * 4);
-        g2.setColor(new Color(140, 40, 200, 50));
-        g2.fillOval(cx - ar, cy - ar, ar * 2, ar * 2);
-
         if (dirAnims != null) {
             super.draw(g2); // sprite + anneau de ralentissement (pas de barre : boss)
             drawShield(g2, cx, cy, Math.max(r, spriteH / 2));
@@ -113,6 +108,15 @@ public class MalKarath extends com.siegeofaldoria.entities.Enemy {
 
         drawShield(g2, cx, cy, r);
         drawSlowRing(g2);
+    }
+
+    @Override
+    protected void drawGround(Graphics2D g2) {
+        // Aura pulsante
+        int ar = size / 2 + 8 + (int) (Math.sin(anim * 4) * 4);
+        g2.setColor(new Color(140, 40, 200, 50));
+        g2.fillOval((int) x - ar, (int) y - ar, ar * 2, ar * 2);
+        super.drawGround(g2);
     }
 
     private void drawShield(Graphics2D g2, int cx, int cy, int r) {

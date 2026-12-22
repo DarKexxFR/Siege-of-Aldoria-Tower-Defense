@@ -53,7 +53,14 @@ public final class Effects {
 
     public static void draw(Graphics2D g2) {
         Composite prev = g2.getComposite();
-        for (Effect e : EFFECTS) e.draw(g2);
+        for (Effect e : EFFECTS) if (!(e instanceof Shockwave)) e.draw(g2);
+        g2.setComposite(prev);
+    }
+
+    /** Ondes de choc : au sol, donc sous les tours et les unités. */
+    public static void drawGround(Graphics2D g2) {
+        Composite prev = g2.getComposite();
+        for (Effect e : EFFECTS) if (e instanceof Shockwave) e.draw(g2);
         g2.setComposite(prev);
     }
 
