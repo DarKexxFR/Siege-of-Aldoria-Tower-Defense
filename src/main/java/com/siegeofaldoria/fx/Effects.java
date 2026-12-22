@@ -53,7 +53,14 @@ public final class Effects {
 
     public static void draw(Graphics2D g2) {
         Composite prev = g2.getComposite();
-        for (Effect e : EFFECTS) e.draw(g2);
+        for (Effect e : EFFECTS) if (!(e instanceof Shockwave)) e.draw(g2);
+        g2.setComposite(prev);
+    }
+
+    /** Ondes de choc : au sol, donc sous les tours et les unités. */
+    public static void drawGround(Graphics2D g2) {
+        Composite prev = g2.getComposite();
+        for (Effect e : EFFECTS) if (e instanceof Shockwave) e.draw(g2);
         g2.setComposite(prev);
     }
 
@@ -114,11 +121,11 @@ public final class Effects {
         @Override void draw(Graphics2D g2) {
             float a = alpha();
             int r = (int) (radius * (1.0 - a * 0.7));
-            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, a * 0.8f));
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, a * 0.6f));
             g2.setColor(color);
-            g2.setStroke(new BasicStroke(3f));
+            g2.setStroke(new BasicStroke(2f));
             g2.drawOval((int) x - r, (int) y - r, r * 2, r * 2);
-            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, a * 0.25f));
+            g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, a * 0.12f));
             g2.fillOval((int) x - r, (int) y - r, r * 2, r * 2);
         }
     }

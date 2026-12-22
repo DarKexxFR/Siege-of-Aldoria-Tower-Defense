@@ -37,14 +37,14 @@ public class Ignaros extends Dragon {
     @Override protected String spritePath() { return "/assets/enemies/ignaros.png"; }
 
     @Override
-    public void draw(java.awt.Graphics2D g2) {
+    protected void drawGround(java.awt.Graphics2D g2) {
         if (dirAnims != null) {
             // Aura de braises : on distingue le boss des dragons ordinaires
             int r = 38 + (int) (Math.sin(wingAnim * 0.7) * 3) + (rageLeft > 0 ? 8 : 0);
             g2.setColor(new Color(255, rageLeft > 0 ? 90 : 60, 20, rageLeft > 0 ? 70 : 45));
             g2.fillOval((int) x - r, (int) y - r - 6, r * 2, r * 2);
         }
-        super.draw(g2);
+        super.drawGround(g2);
     }
 
     @Override

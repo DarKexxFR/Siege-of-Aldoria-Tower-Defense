@@ -3,6 +3,7 @@ package com.siegeofaldoria.entities;
 import com.siegeofaldoria.Game;
 import com.siegeofaldoria.util.Animation;
 
+import com.siegeofaldoria.util.Relief;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -48,6 +49,12 @@ public abstract class Enemy {
     protected BufferedImage sprite  = null;
     protected int           spriteW = 0;
     protected int           spriteH = 0;
+    private Rectangle       stance;
+
+    // ── Place dans la file (affichage seulement : tirs et trajets n'en dépendent pas) ──
+    private static int crowd = 0;
+    private int offX, offY, barRow, side;
+    private double sideways;   // 0 : barre au-dessus de la tête ; 1 : barre décalée sur le côté (file verticale)
 
     // ── Animations directionnelles (prioritaires sur sprite statique) ──────
     // Index = Direction.ordinal() : 0=DOWN 1=UP 2=LEFT 3=RIGHT
@@ -70,7 +77,61 @@ public abstract class Enemy {
             y = path.get(0)[1] * Game.TILE_SIZE + Game.TILE_SIZE / 2.0;
             waypointIndex = 1;
         }
+        setPlaceInLine(crowd++);
     }
+
+    /** Décale légèrement l'ennemi sur la route et alterne la hauteur de sa barre de vie avec celle de ses voisins. */
+    public final void setPlaceInLine(int n) {
+        offX   = (int) Math.round((n * 0.754877666 % 1.0 - 0.5) * 6);
+        offY   = (int) Math.round((n * 0.618033989 % 1.0 - 0.5) * 10);
+        barRow = n % 3;
+        side   = n / 2 % 2 == 0 ? -1 : 1;
+    }
+
+    /** Ombre et halos, dessinés avant toutes les tours et unités. */
+    public final void paintGround(Graphics2D g2) {
+        int dx = boss ? 0 : offX, dy = boss ? 0 : offY;
+        g2.translate(dx, dy);
+        drawGround(g2);
+        g2.translate(-dx, -dy);
+    }
+
+    protected void drawGround(Graphics2D g2) {
+        if (dirAnims != null) {
+            BufferedImage frame = dirAnims[moveDir.ordinal()].getCurrentFrame();
+            if (frame != null) sprite = frame;
+        }
+        if (sprite != null) {
+            // Mesurée une seule fois : l'ombre ne tremble pas pendant la marche
+            if (stance == null) stance = Relief.bounds(sprite);
+            if (flying) Relief.shadow(g2, (int) x, (int) y + spriteH / 2 - 4, spriteW / 2);
+            else Relief.shadow(g2, (int) x, (int) y - spriteH / 2 + stance.y + stance.height - 2, Math.max(16, stance.width * 9 / 10));
+        }
+        drawSlowRing(g2);
+    }
+
+    /** Dessine l'ennemi à sa place dans la file. */
+    public final void paint(Graphics2D g2) {
+        int dx = boss ? 0 : offX, dy = boss ? 0 : offY;
+        g2.translate(dx, dy);
+        draw(g2);
+        g2.translate(-dx, -dy);
+    }
+
+    /** Barre de vie, seulement une fois l'ennemi blessé ; dessinée après toutes les unités. */
+    public final void paintBar(Graphics2D g2) {
+        if (boss || hp >= maxHp || hp <= 0) return;
+        // Route horizontale : trois hauteurs rapprochées, en alternance. Route verticale : à gauche ou à droite, hors du corps du précédent.
+        int half = Math.round((stance != null ? stance.width : size) * 0.5f) + 2;
+        int dx = offX + (int) Math.round(side * half * sideways);
+        int dy = (int) Math.round((2 - barRow * 5) * (1 - sideways) + 10 * sideways) + (int) Math.round(offY * sideways);
+        g2.translate(dx, dy);
+        drawHpBar(g2);
+        g2.translate(-dx, -dy);
+    }
+
+    /** Ordonnée des pieds, pour l'ordre de dessin. */
+    public double getFootY() { return y + (boss ? 0 : offY) + (sprite != null ? spriteH : size) / 2.0; }
 
     /**
      * Le multiplicateur de difficulté s'applique pleinement aux PV,
@@ -84,6 +145,8 @@ public abstract class Enemy {
     public void update(double dt) {
         if (hitFlash > 0) hitFlash -= dt;
         timeSinceHit += dt;
+        boolean vertical = moveDir == Direction.UP || moveDir == Direction.DOWN;
+        sideways = Math.max(0, Math.min(1, sideways + (vertical ? 4 : -4) * dt));
 
         // Slow tick
         if (slowTimer > 0) {
@@ -139,30 +202,23 @@ public abstract class Enemy {
 
         if (sprite != null) drawSprite(g2);
         else                drawFallback(g2);
-
-        drawHpBar(g2);
-        drawSlowRing(g2);
     }
 
     private void drawSprite(Graphics2D g2) {
         int px = (int) x - spriteW / 2;
         int py = (int) y - spriteH / 2;
 
-        // Ombre portée
-        g2.setColor(new Color(0, 0, 0, 55));
-        g2.fillOval(px + 4, py + spriteH - 6, spriteW - 8, 8);
-
         // Sprite pixel-perfect
         Object prev = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
         g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                             RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        g2.drawImage(sprite, px, py, spriteW, spriteH, null);
+        if (sprite.getWidth() == spriteW && sprite.getHeight() == spriteH) g2.drawImage(Relief.fighter(sprite), px - 1, py - 1, null);
+        else g2.drawImage(sprite, px, py, spriteW, spriteH, null);
         if (prev != null)
             g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, prev);
 
         if (hitFlash > 0) {
-            g2.setColor(new Color(255, 255, 255, 70));
-            g2.fillOval(px + 2, py + 2, spriteW - 4, spriteH - 4);
+            g2.drawImage(Relief.flash(sprite), px, py, spriteW, spriteH, null);
         }
     }
 
@@ -190,33 +246,40 @@ public abstract class Enemy {
 
     protected void drawHpBar(Graphics2D g2) {
         if (boss) return; // barre dédiée en haut de l'écran
-        int drawW = (sprite != null) ? spriteW : size;
-        int drawH = (sprite != null) ? spriteH : size;
-        int barW  = Math.max(20, drawW + 4);
-        int barH  = 5;
+        if (stance == null && sprite != null) stance = Relief.bounds(sprite);
+        int drawW = stance != null ? stance.width : size;
+        int drawH = sprite != null ? spriteH : size;
+        int barW  = Math.max(16, Math.min(34, Math.round(drawW * 0.67f)));
         int bx    = (int) x - barW / 2;
-        int by    = (int) y - drawH / 2 - 12;
+        int by    = (int) y - drawH / 2 - 8;
         double ratio = Math.max(0, hp / maxHp);
 
-        g2.setColor(new Color(40, 0, 0));
-        g2.fillRect(bx, by, barW, barH);
-        Color hpColor = ratio > 0.5 ? new Color(50, 200, 50)
-                      : ratio > 0.25 ? new Color(220, 180, 0)
-                      : new Color(200, 40, 40);
-        g2.setColor(hpColor);
-        g2.fillRect(bx, by, (int)(barW * ratio), barH);
-        g2.setColor(new Color(0, 0, 0, 180));
-        g2.setStroke(new BasicStroke(1f));
-        g2.drawRect(bx, by, barW, barH);
+        g2.setColor(new Color(0x0A0A0C));
+        g2.fillRect(bx - 1, by - 1, barW + 2, 6);
+        g2.setColor(new Color(74, 14, 14));
+        g2.fillRect(bx, by, barW, 4);
+        Color c = ratio > 0.5 ? new Color(66, 210, 66)
+                : ratio > 0.25 ? new Color(235, 190, 20)
+                : new Color(225, 52, 46);
+        int fill = ratio > 0 ? Math.max(1, (int) Math.round(barW * ratio)) : 0;
+        g2.setColor(c);
+        g2.fillRect(bx, by, fill, 4);
+        g2.setColor(new Color(255, 255, 255, 80));
+        g2.fillRect(bx, by, fill, 1);
     }
 
     protected void drawSlowRing(Graphics2D g2) {
         if (slowTimer <= 0) return;
-        int r = ((sprite != null) ? Math.max(spriteW, spriteH) : size) / 2 + 3;
+        // Halo discret posé au sol, sous les pieds : il ne masque pas le sprite
+        int w  = Math.max(22, (stance != null ? stance.width : size) + 6), h = w * 2 / 5;
+        int cy = (int) y + (stance != null ? stance.y + stance.height - spriteH / 2 : size / 2) - 2;
         boolean rooted = slowFactor <= 0.15;
-        g2.setColor(rooted ? new Color(90, 230, 60, 190) : new Color(100, 180, 255, 180));
-        g2.setStroke(new BasicStroke(rooted ? 3f : 2f));
-        g2.drawOval((int) x - r, (int) y - r, r * 2, r * 2);
+        Color c = rooted ? new Color(110, 225, 80) : new Color(110, 190, 255);
+        g2.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 60));
+        g2.fillOval((int) x - w / 2, cy - h / 2, w, h);
+        g2.setColor(new Color(c.getRed(), c.getGreen(), c.getBlue(), 190));
+        g2.setStroke(new BasicStroke(1.5f));
+        g2.drawOval((int) x - w / 2, cy - h / 2, w, h);
     }
 
     // ── Combat ─────────────────────────────────────────────────────────────

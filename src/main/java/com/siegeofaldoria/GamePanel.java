@@ -95,9 +95,7 @@ public class GamePanel extends JPanel {
         GameState st = game.getState();
         game.getGameMap().setShowGateLabels(st == GameState.PREP || st == GameState.WAVE_COMPLETE);
         game.getGameMap().draw(g2);
-        drawTowers(g2);
-        drawAlliedUnits(g2);
-        drawEnemies(g2);
+        drawField(g2);
         drawProjectiles(g2);
         Effects.draw(g2);
         drawLifeFlash(g2);
@@ -127,22 +125,28 @@ public class GamePanel extends JPanel {
         }
     }
 
-    private void drawTowers(Graphics2D g2) {
-        { // de haut en bas : une tour haute recouvre correctement celle de la rangée du dessus
-            java.util.List<Tower> ts = new java.util.ArrayList<>(game.getTowers());
-            ts.sort(java.util.Comparator.comparingInt(Tower::getRow));
-            for (Tower t : ts) t.draw(g2);
-        }
-    }
+    /** Tours et unités au sol, du fond vers l'avant : une tour haute passe devant la route qui la longe par le haut. */
+    private void drawField(Graphics2D g2) {
+        record Piece(double footY, java.util.function.Consumer<Graphics2D> draw) {}
+        java.util.List<Piece> pieces = new java.util.ArrayList<>();
+        for (Tower t : game.getTowers()) pieces.add(new Piece((t.getRow() + 1) * Game.TILE_SIZE - 6, t::draw));
+        for (AlliedUnit u : game.getAlliedUnits()) pieces.add(new Piece(u.getFootY(), u::draw));
+        for (Enemy e : game.getEnemies()) if (!e.isFlying()) pieces.add(new Piece(e.getFootY(), e::paint));
+        pieces.sort(java.util.Comparator.comparingDouble(Piece::footY));
 
-    private void drawEnemies(Graphics2D g2) {
-        // Terrestres d'abord, volants ensuite (ils passent au-dessus)
-        for (Enemy e : game.getEnemies()) if (!e.isFlying()) e.draw(g2);
-        for (Enemy e : game.getEnemies()) if (e.isFlying())  e.draw(g2);
-    }
+        // 1. Au sol : ombres, halos et ondes de choc, toujours sous les sprites
+        for (Tower t : game.getTowers()) t.drawGround(g2);
+        for (AlliedUnit u : game.getAlliedUnits()) u.drawGround(g2);
+        for (Enemy e : game.getEnemies()) e.paintGround(g2);
+        Effects.drawGround(g2);
+        // 2. Tours et unités mêlées, triées par la position de leurs pieds ; les volants au-dessus
+        for (Piece p : pieces) p.draw().accept(g2);
+        for (Enemy e : game.getEnemies()) if (e.isFlying()) e.paint(g2);
 
-    private void drawAlliedUnits(Graphics2D g2) {
-        for (AlliedUnit u : game.getAlliedUnits()) u.draw(g2);
+        // Repères par-dessus tout le monde
+        for (Tower t : game.getTowers()) t.drawMarks(g2);
+        for (AlliedUnit u : game.getAlliedUnits()) u.paintBar(g2);
+        for (Enemy e : game.getEnemies()) e.paintBar(g2);
     }
 
     private void drawProjectiles(Graphics2D g2) {
@@ -175,6 +179,7 @@ public class GamePanel extends JPanel {
             preview.drawRangePreview(g2);
             java.awt.Composite c = g2.getComposite();
             g2.setComposite(java.awt.AlphaComposite.getInstance(java.awt.AlphaComposite.SRC_OVER, canAfford ? 0.85f : 0.4f));
+            preview.drawGround(g2);
             preview.draw(g2);
             g2.setComposite(c);
         }

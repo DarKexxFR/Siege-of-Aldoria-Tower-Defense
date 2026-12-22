@@ -28,13 +28,15 @@ class StoryView {
     StoryView(Game game, Hits hits) { this.game = game; this.hits = hits; }
 
     // ── Portraits ──────────────────────────────────────────────────────────
+    private static boolean painted(Speaker s) {
+        return StoryView.class.getResource("/assets/ui/portrait_" + s.name().toLowerCase() + ".png") != null;
+    }
+
     /** Portrait d'un personnage : /assets/ui/portrait_nom.png s'il existe, sinon l'emblème de son ordre. */
     private static BufferedImage portrait(Speaker s, int w, int h) {
         String key = "portrait:" + s + w + "x" + h;
         return cached(key, w, h, g -> {
-            String file = "portrait_" + s.name().toLowerCase();
-            boolean painted = StoryView.class.getResource("/assets/ui/" + file + ".png") != null;
-            BufferedImage img = painted ? art(file) : switch (s) {
+            BufferedImage img = painted(s) ? art("portrait_" + s.name().toLowerCase()) : switch (s) {
                 case EDRIC     -> art("castle");
                 case MAELLE    -> tower("archer", 3, w, h);
                 case OSWIN     -> tower("druide", 3, w, h);
@@ -57,10 +59,15 @@ class StoryView {
         return k >= 1 && k / fill > 0.85 ? zoom(s, k) : fit(zoom(s, k + 1), w, h);
     }
 
-    static void medallion(Graphics2D g, Speaker s, int x, int y, int size) {
+    static void medallion(Graphics2D g, Speaker s, int x, int y, int size) { medallion(g, s, x, y, size, false); }
+
+    private static void medallion(Graphics2D g, Speaker s, int x, int y, int size, boolean mirror) {
         panel(g, s.foe ? Mat.CLOTH_RED : Mat.CLOTH, x, y, size, size);
-        int m = Math.max(6, size / 14);
-        g.drawImage(portrait(s, size - 2 * m, size - 2 * m), x + m, y + m, null);
+        int m = painted(s) ? 4 : Math.max(6, size / 14); // un buste descend jusqu'au bord du cadre
+        int in = size - 2 * m;
+        // Les bustes regardent à droite : on les retourne quand le texte est à gauche
+        if (mirror && painted(s)) g.drawImage(portrait(s, in, in), x + m + in, y + m, -in, in, null);
+        else                      g.drawImage(portrait(s, in, in), x + m, y + m, null);
     }
 
     // ── Scène de dialogue ──────────────────────────────────────────────────
@@ -88,7 +95,7 @@ class StoryView {
             drop(g, x, y, w, h, 7);
             panel(g, Mat.PARCHMENT, x, y, w, h);
             drop(g, px, y - 46, size, size, 5);
-            medallion(g, l.who(), px, y - 46, size);
+            medallion(g, l.who(), px, y - 46, size, foe);
             text(g, BOLD, 28, foe ? RED_INK : INK, l.who().label, tx, y + 40);
             text(g, TEXT, 18, INK_2, l.who().role, tx + 12 + width(g, BOLD, 28, l.who().label), y + 40);
             typed(g, wrap(g, MED, 23, l.text(), w - size - 80), game.getSceneLetters(), 23, INK, tx, y + 76, 29, false);
@@ -171,15 +178,14 @@ class StoryView {
         int x = 350, y = 160, w = 750, h = 504, pw = w - 60;
         drop(g, x, y, w, h, 5);
         panel(g, Mat.CARD, x, y, w, h);
-        boolean foe = e.art().startsWith("foe:") || e.art().startsWith("who:") && Speaker.valueOf(e.art().substring(4)).foe;
-        panel(g, foe ? Mat.CLOTH_RED : Mat.CLOTH, x + 20, y + 20, 150, 150);
+        boolean foe = e.art().startsWith("foe:");
         String a = e.art().substring(4);
-        BufferedImage img = switch (e.art().substring(0, 4)) {
-            case "who:" -> portrait(Speaker.valueOf(a), 130, 130);
-            case "foe:" -> enemy(a, 0, (int) (System.nanoTime() / 140_000_000L % 8), 126, 126);
-            default     -> cached("entry:" + a, 130, 130, q -> stand(q, sharp(art(a), 130, 130), 65, 130));
-        };
-        stand(g, img, x + 95, y + 160);
+        if (e.art().startsWith("who:")) medallion(g, Speaker.valueOf(a), x + 20, y + 20, 150);
+        else {
+            panel(g, foe ? Mat.CLOTH_RED : Mat.CLOTH, x + 20, y + 20, 150, 150);
+            stand(g, foe ? enemy(a, 0, (int) (System.nanoTime() / 140_000_000L % 8), 126, 126)
+                         : cached("entry:" + a, 130, 130, q -> stand(q, sharp(art(a), 130, 130), 65, 130)), x + 95, y + 160);
+        }
         text(g, TITLE, 42, INK, e.name(), x + 194, y + 84);
         text(g, MED, 20, INK_2, e.subtitle(), x + 196, y + 116);
 

@@ -128,8 +128,8 @@ Appuyez sur `[X]` pendant une vague, ou cliquez sur le bouton de vitesse à droi
 | 5 | Forteresse | Difficile+ | 310 |
 | 6 | Mont du Dragon | Expert (boss) | 350 |
 
-Chaque niveau a son propre décor. Le Désert Brûlant a **deux entrées** (ouest et nord, qui se rejoignent) et le
-Mont du Dragon une **fourche** : les ennemis au sol alternent entre les deux routes, boss et dragons gardent la route
+Chaque niveau a son propre décor. Le Désert Brûlant et la Forteresse ont **deux entrées** qui se
+rejoignent ; les Marécages Sombres et le Mont du Dragon ont une **fourche** : les ennemis au sol alternent entre les deux routes, boss et dragons gardent la route
 principale. Les plaques « Entrée » / « Sortie » ne s'affichent qu'entre les vagues.
 Terminer un niveau avec 2 ou 3 étoiles donne +25 / +50 or au départ du suivant.
 Étoiles : 3 ★ avec 15 vies ou plus, 2 ★ avec 8 vies ou plus, 1 ★ sinon.
@@ -173,17 +173,30 @@ aussi d'icône dans la boutique.
 Les cartes (forêt : niveaux 1-2, désert : 3, marais `swamp` : 4, forteresse `fortress` : 5, volcan : 6) utilisent, par thème, dans `assets/tiles/` :
 - `<thème>_ground/_path/_deco/_water.png` : textures de base (sol, chemin, décor, eau), import de `tiles_<thème>`
   (4 carrés) — à faire en premier pour un nouveau thème ;
-- `<thème>_road.png` : chemin auto-raccordé (horizontal, vertical, 4 virages, puis 4 embranchements en T composés
-  automatiquement par le script), import de `<thème>_road` (planche 3 × 2) ;
+- `<thème>_road.png` : chemin auto-raccordé (horizontal, vertical, 4 virages, puis 4 embranchements en T et une croix
+  composés automatiquement par le script), import de `<thème>_road` (planche 3 × 2) ;
 - `<thème>_litter1.png, 2…` (optionnel) : débris posés sur ~13 % des cases libres ; ceux de la forêt (rochers moussus,
   fougère, cailloux, rondins) sont générés par `tools/forest_litter.py` à partir de l'image `forest_eau` ;
 - `<thème>_groundvar.png` : variantes de sol carrées posées par taches (planche horizontale, côté = hauteur),
   import de `<thème>_sol` (planche 2 × 2) ;
+- `<thème>_decal1.png, 2…` : pour les thèmes listés dans `DECALS` (`gemini_assets.py`), la planche `<thème>_sol` est
+  découpée objet par objet ; le jeu pose chacun entier, jamais sur la route, un bassin, un arbre ou une porte ;
 - `<thème>_pool1/2.png` : bassins (étang, oasis, cratère de lave…), import de `<thème>_eau` (`volcano_lave` pour le volcan) ;
+- `<thème>_marsh.png` (marais) : grand marécage tiré de la mare de `<thème>_eau` ; dans la forteresse, `_pool2` est le tronçon
+  de la douve, répété sur toute la hauteur de la carte et franchi par la route ;
+- `fortress_mark_*.png` (impacts de boulets, fissures) : dessinées par `tools/fortress_marks.py`, à plat sur les dalles, sans bloquer de case ;
+- objets des planches 8 × 5 `<thème>_objets` (fond magenta) : pour le volcan, `_obstacle1…` va sur les
+  cases bloquées et `_prop1…` au milieu de cases constructibles (l'objet disparaît quand on y bâtit). Pour les autres biomes, `_obj_<nom>.png` sert aux scènes composées à la main dans `GameMap.scenes()` : une case décorée y est bloquée,
+  une case nue est constructible. Échelles par objet dans `NAMED_OBJECTS`, contrastes sol / route dans `TONES` ;
 - `<thème>_gate_entry/exit.png` : portail d'entrée et porte du royaume, import de `<thème>_portes` (fond magenta).
+  Images conservées mais plus affichées : seules les plaques « Entrée » / « Sortie » marquent les bords de la route.
 Le script recadre les tuiles, recale la largeur du chemin, nettoie les bords des droites (touffes en dents de scie)
 et retourne un virage mal orienté par Gemini.
-Les tuiles en T sont composées à partir des deux droites : chaque pixel vient de celle qui y a du chemin.
+Les tuiles en T et la croix sont composées à partir des deux droites : le pavé du bras efface la bordure qu'il traverse.
+Les tours sont agrandies et posées sur un socle de pierre sombre à liseré bleu royal, avec un fanion (`util/TowerArt.java`) ; ces couleurs sont réservées aux tours actives.
+Le liseré pourpre laissé par le fond magenta est retiré à l'import ; `gemini_assets.py --despill` le retire des sprites déjà en place.
+Tours et unités reçoivent une ombre portée au sol et un mince contour sombre (`util/Relief.java`), ajoutés par le jeu : inutile de les peindre.
+Ordre de dessin : sol, bassins, détails au sol, route, puis arbres et objets. Un bassin trop large est réduit pour ne jamais toucher la route.
 
 ## 🔧 Prérequis
 

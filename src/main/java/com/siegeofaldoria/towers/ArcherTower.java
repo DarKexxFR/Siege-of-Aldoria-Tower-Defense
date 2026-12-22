@@ -52,4 +52,7 @@ public class ArcherTower extends Tower {
             if (++count >= 5) break;
         }
     }
+
+    /** Dès le niveau 2, la tour porte ses propres bannières. */
+    @Override protected boolean fliesPennant() { return level == 1; }
 }

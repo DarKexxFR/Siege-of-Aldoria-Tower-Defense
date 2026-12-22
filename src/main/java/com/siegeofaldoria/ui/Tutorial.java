@@ -74,11 +74,11 @@ public class Tutorial {
         String title, body, button = null;
         switch (step) {
             case GOAL -> {
-                title  = "Défendez la porte";
-                body   = "Ils sortent du portail et suivent la route. Chaque ennemi qui atteint la porte vous coûte des vies. Quand il n'y en a plus, c'est perdu.";
+                title  = "Défendez la sortie";
+                body   = "Ils arrivent par l'entrée et suivent la route. Chaque ennemi qui atteint la sortie vous coûte des vies. Quand il n'y en a plus, c'est perdu.";
                 button = "Suite";
-                target(g, 2, 2 * T - 20, 80, 102, false);
-                target(g, MAP_W - 84, 11 * T - 34, 82, 112, false);
+                target(g, 2, 2 * T - 2, 80, 70, false);
+                target(g, MAP_W - 84, 11 * T - 2, 82, 70, false);
                 target(g, 10, BAR_Y + 8, 100, 44, false);
             }
             case PICK -> {
