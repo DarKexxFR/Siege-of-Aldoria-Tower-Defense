@@ -1,307 +1,134 @@
 package com.siegeofaldoria.ui;
 
-import java.awt.BasicStroke;
+import static com.siegeofaldoria.ui.Theme.*;
+
 import java.awt.Color;
-import java.awt.Font;
-import java.awt.FontMetrics;
 import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.awt.event.MouseEvent;
-import java.awt.event.MouseListener;
+import java.awt.Rectangle;
 import java.util.Map;
 
 import com.siegeofaldoria.Game;
+import com.siegeofaldoria.GameState;
 import com.siegeofaldoria.map.WaveManager;
+import com.siegeofaldoria.ui.Theme.Mat;
 
 /**
- * Sidebar panel showing purchasable towers, the next wave preview and key hints.
+ * Colonne de droite : or, tours à acheter et prochaine vague sur un étendard,
+ * puis pause, vitesse et paramètres sur le mur.
  */
-public class TowerShop implements MouseListener {
+public class TowerShop {
 
-    private static final int ITEM_H  = 62;
-    private static final int ITEM_GAP = 4;
-    private static final int TOP     = 42;
-    private static final int PADDING = 10;
+    private static final int X      = Game.TILE_SIZE * Game.MAP_COLS;
+    private static final int CARD_X = X + 18, CARD_Y = 76, CARD_W = 164, CARD_H = 70, CARD_STEP = 76;
+
+    private record Item(String id, String name, int cost, String role, String tip) {}
+
+    private static final Item[] ITEMS = {
+        new Item("archer",  "Archer",  60,  "Tire aussi en l'air", "Tir rapide sur une seule cible, au sol ou en vol."),
+        new Item("druide",  "Druide",  90,  "Ralentit un groupe",  "Ses lianes ralentissent une zone, mais ratent les volants."),
+        new Item("mage",    "Mage",    100, "Contre les blindés",  "Gros dégâts magiques qui ralentissent la cible."),
+        new Item("cannon",  "Canon",   130, "Dégâts de zone",      "Lent et puissant. Il dévaste les groupes."),
+        new Item("caserne", "Caserne", 110, "Bloque la route",     "Ses soldats retiennent les ennemis au sol, pas les volants."),
+    };
 
     private final Game         game;
     private final InputHandler input;
-    private final int          sidebarX;
+    private final Hits         hits;
+    private final Tooltip      tooltip;
 
-    private static final ShopItem[] ITEMS = {
-        new ShopItem("archer",  "Archer",   60,  "Rapide · Cible unique",
-                     "Vise aussi les volants.",
-                     new Color(130, 100, 50),  new Color(200, 170, 80)),
-        new ShopItem("druide",  "Druide",   90,  "Lianes · Ralentit AoE",
-                     "Les lianes ratent les volants.",
-                     new Color(70, 250, 130),  new Color(90, 230, 20)),
-        new ShopItem("mage",    "Mage",    100,  "Magie · Ralentit",
-                     "Ideal contre les blindes.",
-                     new Color(70, 50, 130),   new Color(140, 100, 220)),
-        new ShopItem("cannon",  "Canon",   130,  "AoE · Lent, puissant",
-                     "Devaste les groupes.",
-                     new Color(80, 80, 80),    new Color(50, 50, 50)),
-        new ShopItem("caserne", "Caserne", 110,  "Soldats · Bloque",
-                     "Inutile contre les volants.",
-                     new Color(110, 80, 40),   new Color(180, 140, 70)),
-    };
-
-    public TowerShop(Game game, InputHandler input) {
-        this.game     = game;
-        this.input    = input;
-        this.sidebarX = Game.TILE_SIZE * Game.MAP_COLS;
+    public TowerShop(Game game, InputHandler input, Hits hits, Tooltip tooltip) {
+        this.game = game; this.input = input; this.hits = hits; this.tooltip = tooltip;
     }
 
-    private static int itemY(int i) { return TOP + i * (ITEM_H + ITEM_GAP); }
+    public void draw(Graphics2D g) {
+        g.drawImage(cached("sidebar", Game.SIDEBAR_W, Game.SCREEN_H, q -> {
+            q.drawImage(stone(Game.SIDEBAR_W, Game.SCREEN_H, 8, 0.62), 0, 0, null);
+            q.setColor(OUTLINE);
+            q.fillRect(0, 0, 2, Game.SCREEN_H - 60);
+            q.setColor(new Color(0, 0, 0, 90));
+            q.fillRect(2, 0, 6, Game.SCREEN_H);
+            banner(q, 10, 6, 180, 630, 34, false);
+            rod(q, 12, 2, 176);
+            icon(q, COIN, 24, 30, 4);
+        }), X, 0, null);
+        g.setColor(OUTLINE);
+        g.fillRect(X - 2, 0, 2, Game.TILE_SIZE * Game.MAP_ROWS);
 
-    // ── Draw ───────────────────────────────────────────────────────────────
-    public void draw(Graphics2D g2) {
-        int x = sidebarX;
-        int w = Game.SIDEBAR_W;
-        int h = Game.SCREEN_H;
+        String gold = num(game.getGold());
+        text(g, BOLD, 42, OUTLINE, gold, X + 64, 62);
+        text(g, BOLD, 42, GOLD, gold, X + 64, 60);
 
-        // Background
-        g2.setColor(new Color(30, 25, 20));
-        g2.fillRect(x, 0, w, h);
-        g2.setColor(new Color(80, 60, 40));
-        g2.setStroke(new BasicStroke(2f));
-        g2.drawLine(x, 0, x, h);
-
-        if (!game.isInSession()) { drawBestiary(g2, x, w); return; }
-
-        // Title
-        g2.setColor(new Color(230, 190, 100));
-        g2.setFont(new Font("Serif", Font.BOLD, 16));
-        g2.drawString("Tours", x + PADDING, 26);
-        g2.setFont(new Font("SansSerif", Font.BOLD, 13));
-        g2.setColor(new Color(255, 215, 0));
-        String gold = "Or : " + game.getGold();
-        g2.drawString(gold, x + w - PADDING - g2.getFontMetrics().stringWidth(gold), 26);
-        g2.setColor(new Color(80, 60, 40));
-        g2.drawLine(x + PADDING, 34, x + w - PADDING, 34);
-
-        int hovered = hoveredItem();
-        for (int i = 0; i < ITEMS.length; i++) drawItem(g2, ITEMS[i], i, x, itemY(i), i == hovered);
-
-        int y = itemY(ITEMS.length) + 6;
-        y = drawWavePreview(g2, x, y);
-        drawHints(g2, x, Math.max(y + 8, h - 112));
+        for (int i = 0; i < ITEMS.length; i++) drawItem(g, ITEMS[i], i);
+        drawNextWave(g);
+        drawControls(g);
     }
 
-    private void drawItem(Graphics2D g2, ShopItem item, int index, int x, int y, boolean hovered) {
-        int w  = Game.SIDEBAR_W - PADDING * 2;
-        boolean isSelected = item.id.equals(input.getSelectedTowerType());
-        boolean canAfford  = game.getGold() >= item.cost;
+    private void drawItem(Graphics2D g, Item it, int i) {
+        int y = CARD_Y + i * CARD_STEP;
+        Rectangle r = new Rectangle(CARD_X, y, CARD_W, CARD_H);
+        boolean active = game.canBuild();
+        boolean chosen = it.id.equals(input.getSelectedTowerType());
+        boolean afford = game.getGold() >= it.cost;
 
-        Color bg = isSelected ? new Color(80, 65, 30)
-                 : hovered    ? new Color(58, 48, 34)
-                 : canAfford  ? new Color(45, 38, 28)
-                              : new Color(35, 30, 25);
-        g2.setColor(bg);
-        g2.fillRoundRect(x + PADDING, y, w, ITEM_H, 8, 8);
-
-        if (isSelected || hovered) {
-            g2.setColor(isSelected ? new Color(220, 180, 60) : new Color(120, 95, 55));
-            g2.setStroke(new BasicStroke(isSelected ? 2f : 1f));
-            g2.drawRoundRect(x + PADDING, y, w, ITEM_H, 8, 8);
+        if (chosen) {
+            panel(g, Mat.FRAME, CARD_X - 6, y - 4, CARD_W + 12, CARD_H + 8);
         }
-
-        // Tower icon (sprite du niveau 1 s'il existe, sinon pastille de couleur)
-        java.awt.image.BufferedImage icon =
-            com.siegeofaldoria.entities.Tower.spriteFor("/assets/towers/" + item.id + ".png", 1);
-        if (icon != null) {
-            int ih = 50, iw = ih * icon.getWidth() / icon.getHeight();
-            Object prev = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
-            g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-            g2.drawImage(icon, x + PADDING + 21 - iw / 2, y + 2, iw, ih, null);
-            if (prev != null) g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, prev);
-        } else {
-            g2.setColor(item.baseColor);
-            g2.fillRoundRect(x + PADDING + 6, y + 8, 30, 30, 6, 6);
-            g2.setColor(item.topColor);
-            g2.fillOval(x + PADDING + 11, y + 13, 20, 20);
+        panel(g, afford ? Mat.PARCHMENT : Mat.PARCHMENT_DIM, CARD_X, y, CARD_W, CARD_H);
+        if (active && hits.hover(r) && !chosen) {
+            g.setColor(new Color(255, 255, 255, 70));
+            g.fillRect(CARD_X + 4, y + 4, CARD_W - 8, CARD_H - 8);
         }
+        stand(g, tower(it.id, 1, 46, 54), CARD_X + 31, y + 63);
+        text(g, BOLD, 19, INK, it.name, CARD_X + 60, y + 22);
+        text(g, TEXT, 13.5f, afford ? INK_2 : INK, it.role, CARD_X + 60, y + 38);
+        coins(g, 19, afford ? INK : RED_INK, String.valueOf(it.cost), CARD_X + 60, y + 60);
+        key(g, String.valueOf(i + 1), CARD_X + CARD_W - 6, y + 44, true);
 
-        // Hotkey badge
-        g2.setColor(new Color(20, 16, 12));
-        g2.fillRoundRect(x + PADDING + 4, y + ITEM_H - 18, 16, 14, 4, 4);
-        g2.setColor(new Color(200, 180, 130));
-        g2.setFont(new Font("SansSerif", Font.BOLD, 10));
-        g2.drawString(String.valueOf(index + 1), x + PADDING + 9, y + ITEM_H - 7);
-
-        // Name + cost
-        g2.setColor(canAfford ? new Color(230, 210, 160) : new Color(120, 100, 80));
-        g2.setFont(new Font("SansSerif", Font.BOLD, 12));
-        g2.drawString(item.name, x + PADDING + 42, y + 17);
-        g2.setColor(canAfford ? new Color(255, 215, 0) : new Color(160, 80, 80));
-        g2.setFont(new Font("SansSerif", Font.BOLD, 11));
-        String cost = item.cost + " or";
-        FontMetrics fm = g2.getFontMetrics();
-        g2.drawString(cost, x + PADDING + w - fm.stringWidth(cost) - 6, y + 17);
-
-        // Description
-        g2.setColor(new Color(160, 140, 110));
-        g2.setFont(new Font("SansSerif", Font.PLAIN, 10));
-        g2.drawString(item.description, x + PADDING + 42, y + 33);
-        g2.setColor(new Color(125, 110, 85));
-        g2.setFont(new Font("SansSerif", Font.ITALIC, 9));
-        g2.drawString(item.tip, x + PADDING + 42, y + 48);
+        if (!active) return;
+        hits.add(r, () -> input.setSelectedTowerType(chosen ? null : it.id));
+        if (hits.hover(r)) tooltip.show(r, it.name, afford ? it.tip : it.tip + " Il manque " + (it.cost - game.getGold()) + " or.");
     }
 
-    private static final String[][] BESTIARY = {
-        {"Slime",      "Rapide, fragile. 1 vie."},
-        {"Gobelin",    "Tres rapide. 1 vie."},
-        {"Orc",        "Resistant, armure 10%. 1 vie."},
-        {"Troll",      "Armure 20%, se regenere. 2 vies."},
-        {"Dragon",     "VOLANT : ignore les soldats. 3 vies."},
-        {"Ignaros",    "Boss volant, accesses de rage."},
-        {"Mal'Karath", "Boss final : invoque, se protege."},
-    };
-    private static final Color[] BESTIARY_COLORS = {
-        new Color(50, 125, 230), new Color(120, 200, 70), new Color(60, 160, 60), new Color(130, 100, 60),
-        new Color(200, 50, 30), new Color(150, 20, 40), new Color(110, 40, 150),
-    };
-
-    private void drawBestiary(Graphics2D g2, int x, int w) {
-        g2.setColor(new Color(230, 190, 100));
-        g2.setFont(new Font("Serif", Font.BOLD, 16));
-        g2.drawString("Bestiaire", x + PADDING, 26);
-        g2.setColor(new Color(80, 60, 40));
-        g2.drawLine(x + PADDING, 34, x + w - PADDING, 34);
-        int y = 56;
-        for (int i = 0; i < BESTIARY.length; i++) {
-            g2.setColor(BESTIARY_COLORS[i]);
-            g2.fillOval(x + PADDING, y - 11, 14, 14);
-            g2.setColor(new Color(225, 205, 160));
-            g2.setFont(new Font("SansSerif", Font.BOLD, 12));
-            g2.drawString(BESTIARY[i][0], x + PADDING + 22, y);
-            g2.setColor(new Color(160, 140, 110));
-            g2.setFont(new Font("SansSerif", Font.PLAIN, 10));
-            g2.drawString(BESTIARY[i][1], x + PADDING + 4, y + 15);
-            y += 40;
-        }
-        y += 6;
-        g2.setColor(new Color(80, 60, 40));
-        g2.drawLine(x + PADDING, y - 14, x + w - PADDING, y - 14);
-        g2.setColor(new Color(230, 190, 100));
-        g2.setFont(new Font("Serif", Font.BOLD, 14));
-        g2.drawString("Campagne", x + PADDING, y + 4);
-        g2.setFont(new Font("SansSerif", Font.PLAIN, 11));
-        g2.setColor(new Color(200, 180, 130));
-        g2.drawString("Chapitres : " + game.getUnlockedLevels() + " / " + Game.MAX_LEVELS, x + PADDING, y + 24);
-        g2.setColor(new Color(255, 215, 0));
-        g2.drawString("Etoiles : " + game.getTotalStars() + " / " + Game.MAX_LEVELS * 3, x + PADDING, y + 40);
-        g2.setColor(new Color(140, 120, 90));
-        g2.setFont(new Font("SansSerif", Font.ITALIC, 10));
-        String[] tips = {
-            "2-3 etoiles = or bonus au",
-            "chapitre suivant.",
-            "Progression sauvegardee",
-            "automatiquement.",
-        };
-        int ty = y + 64;
-        for (String t : tips) { g2.drawString(t, x + PADDING, ty); ty += 13; }
-    }
-
-    private int drawWavePreview(Graphics2D g2, int x, int y) {
+    private void drawNextWave(Graphics2D g) {
         WaveManager wm = game.getWaveManager();
-        if (!game.canBuild() || !wm.hasMoreWaves()) return y;
-
+        if (!wm.hasMoreWaves()) {
+            textC(g, MED, 20, GOLD, "Dernière vague", X + 100, 486);
+            icon(g, DAWN, X + 62, 508, 4);
+            return;
+        }
         int next = wm.getCurrentWave() + 1;
-        Map<String, Integer> preview = wm.previewWave(next);
-        int w = Game.SIDEBAR_W - PADDING * 2;
-        int boxH = 26 + preview.size() * 15 + (game.canCallEarly() ? 16 : 0);
-
-        g2.setColor(new Color(22, 18, 14));
-        g2.fillRoundRect(x + PADDING, y, w, boxH, 8, 8);
-        g2.setColor(new Color(70, 55, 35));
-        g2.setStroke(new BasicStroke(1f));
-        g2.drawRoundRect(x + PADDING, y, w, boxH, 8, 8);
-
-        g2.setFont(new Font("SansSerif", Font.BOLD, 11));
-        g2.setColor(new Color(100, 200, 255));
-        g2.drawString("Prochaine vague : " + next, x + PADDING + 8, y + 16);
-
-        int ly = y + 31;
-        g2.setFont(new Font("SansSerif", Font.PLAIN, 11));
-        for (Map.Entry<String, Integer> e : preview.entrySet()) {
-            boolean bossLine = e.getKey().equals("ignaros") || e.getKey().equals("malkarath");
-            g2.setColor(bossLine ? new Color(255, 90, 90) : new Color(190, 175, 140));
-            String label = WaveManager.DISPLAY_NAMES.getOrDefault(e.getKey(), e.getKey());
-            g2.drawString(label, x + PADDING + 12, ly);
-            String n = "x" + e.getValue();
-            g2.drawString(n, x + PADDING + w - g2.getFontMetrics().stringWidth(n) - 10, ly);
-            ly += 15;
+        Map<String, Integer> foes = wm.previewWave(next);
+        text(g, MED, 17, GOLD, "Vague " + next, CARD_X + 6, 478);
+        int n = foes.size(), gap = 4, w = Math.min(52, (CARD_W + gap) / n - gap), i = 0;
+        for (Map.Entry<String, Integer> e : foes.entrySet()) {
+            Lore.Foe foe = Lore.foe(e.getKey());
+            Rectangle r = new Rectangle(CARD_X + i++ * (w + gap), 486, w, 62);
+            panel(g, Mat.CELL, r.x, r.y, r.width, r.height);
+            stand(g, enemy(foe.type(), 0, 0, w - 10, 36), r.x + w / 2, r.y + 42);
+            textC(g, BOLD, w < 36 ? 15 : 17, foe.lives() >= 10 ? PINK : IVORY, "×" + e.getValue(), r.x + w / 2, r.y + 57);
+            if (hits.hover(r)) tooltip.show(r, foe.name(), foe.text());
         }
-        if (game.canCallEarly()) {
-            g2.setFont(new Font("SansSerif", Font.BOLD, 10));
-            g2.setColor(new Color(255, 200, 60));
-            g2.drawString("[N] Appeler en avance (bonus)", x + PADDING + 8, ly);
+        icon(g, DAWN, X + 81, 560, 2);
+    }
+
+    private void drawControls(Graphics2D g) {
+        GameState st = game.getState();
+        boolean live = st == GameState.PLAYING || st == GameState.PAUSED;
+        Rectangle p = hits.button(g, Mat.STONE, X + 12, 676, 54, 44, live ? game::togglePause : null);
+        if (live) iconC(g, st == GameState.PAUSED ? PLAY : PAUSE, p, 3);
+        else {
+            g.setColor(new Color(0x7D879F));
+            for (int dx : new int[]{18, 30}) g.fillRect(p.x + dx, p.y + 12, 6, 21);
         }
-        return y + boxH;
+        if (hits.hover(p)) tooltip.show(p, st == GameState.PAUSED ? "Reprendre (Espace)" : "Pause (Espace)", null);
+
+        Rectangle s = hits.button(g, Mat.STONE, X + 72, 676, 58, 44, game.canBuild() ? game::cycleSpeed : null);
+        icon(g, FAST, s.x + 8, s.y + 15, 2);
+        text(g, BOLD, 20, game.getGameSpeed() > 1 ? GOLD : IVORY, "×" + game.getGameSpeed(), s.x + 30, s.y + 29);
+        if (hits.hover(s)) tooltip.show(s, "Vitesse du jeu (X)", null);
+
+        Rectangle o = hits.button(g, Mat.STONE, X + 136, 676, 54, 44, game.canBuild() ? game::goToSettings : null);
+        iconC(g, GEAR, o, 3);
+        if (hits.hover(o)) tooltip.show(o, "Paramètres (P)", null);
     }
-
-    private void drawHints(Graphics2D g2, int x, int y) {
-        g2.setFont(new Font("SansSerif", Font.PLAIN, 10));
-        String[] lines = {
-            "[1]-[5] choisir  [Maj+clic] en serie",
-            "[Clic droit]/[ESC] annuler",
-            "[U] ameliorer  [S] vendre",
-            "[A] capacite  [T] ciblage",
-            "[X] vitesse  [N] vague anticipee",
-            "[ESPACE] pause  [P] parametres",
-            "[Q] quitter (en pause)",
-        };
-        // Encadré sombre ; touches en doré, descriptions en clair
-        int bw = Game.SIDEBAR_W - PADDING * 2;
-        g2.setColor(new Color(10, 10, 14, 235));
-        g2.fillRoundRect(x + PADDING, y - 13, bw, lines.length * 14 + 8, 8, 8);
-        g2.setColor(new Color(90, 70, 45));
-        g2.drawRoundRect(x + PADDING, y - 13, bw, lines.length * 14 + 8, 8, 8);
-        FontMetrics fm = g2.getFontMetrics();
-        for (String l : lines) {
-            int cx = x + PADDING + 7;
-            for (String part : l.split("(?=\\[)|(?<=\\])")) {
-                g2.setColor(part.startsWith("[") ? new Color(255, 205, 90) : new Color(0xB8, 0xB8, 0xC0));
-                g2.drawString(part, cx, y);
-                cx += fm.stringWidth(part);
-            }
-            y += 14;
-        }
-    }
-
-    private int hoveredItem() {
-        int mx = input.getMouseX(), my = input.getMouseY();
-        if (mx < sidebarX + PADDING || mx > sidebarX + Game.SIDEBAR_W - PADDING) return -1;
-        for (int i = 0; i < ITEMS.length; i++)
-            if (my >= itemY(i) && my <= itemY(i) + ITEM_H) return i;
-        return -1;
-    }
-
-    // ── Mouse (shop clicks) ────────────────────────────────────────────────
-    @Override
-    public void mousePressed(MouseEvent e) {
-        synchronized (game.lock) {
-            if (e.getX() < sidebarX || !game.canBuild()) return;
-            int idx = hoveredItemAt(e.getX(), e.getY());
-            if (idx < 0) return;
-            String id = ITEMS[idx].id;
-            input.setSelectedTowerType(id.equals(input.getSelectedTowerType()) ? null : id);
-        }
-    }
-
-    private int hoveredItemAt(int mx, int my) {
-        if (mx < sidebarX + PADDING || mx > sidebarX + Game.SIDEBAR_W - PADDING) return -1;
-        for (int i = 0; i < ITEMS.length; i++)
-            if (my >= itemY(i) && my <= itemY(i) + ITEM_H) return i;
-        return -1;
-    }
-
-    @Override public void mouseClicked(MouseEvent e)  {}
-    @Override public void mouseReleased(MouseEvent e) {}
-    @Override public void mouseEntered(MouseEvent e)  {}
-    @Override public void mouseExited(MouseEvent e)   {}
-
-    // ── Inner record ──────────────────────────────────────────────────────
-    private record ShopItem(String id, String name, int cost, String description, String tip,
-                            Color baseColor, Color topColor) {}
 }

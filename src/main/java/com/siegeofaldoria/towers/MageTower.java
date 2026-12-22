@@ -18,7 +18,7 @@ public class MageTower extends Tower {
 
     public MageTower(int col, int row) {
         super(col, row);
-        name            = "Mage Tower";
+        name            = "Tour de mage";
         spritePath      = "/assets/towers/mage.png";
         cost            = 100;
         range           = 160;

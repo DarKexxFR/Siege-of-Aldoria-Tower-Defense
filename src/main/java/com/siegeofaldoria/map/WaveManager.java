@@ -41,11 +41,6 @@ public class WaveManager {
     private static final double[] BOOST_STEP  = {0.18, 0.19, 0.21, 0.23, 0.26, 0.30};
     private static final double[] INTERVAL_DEC = {0.03, 0.03, 0.035, 0.04, 0.04, 0.045};
 
-    /** Noms affichés dans l'aperçu de vague. */
-    public static final Map<String, String> DISPLAY_NAMES = Map.of(
-        "slim", "Slimes", "goblin", "Gobelins", "orc", "Orcs", "troll", "Trolls",
-        "dragon", "Dragons", "ignaros", "IGNAROS", "malkarath", "MAL'KARATH");
-
     public WaveManager(Game game) {
         this.game = game;
         this.paths = game.getGameMap().getPaths();

@@ -30,29 +30,7 @@ public class Game implements Runnable {
     public static final int SCREEN_W   = TILE_SIZE * MAP_COLS + SIDEBAR_W;
     public static final int SCREEN_H   = TILE_SIZE * MAP_ROWS + 60;
 
-    // ── Campaign map node positions (pixels inside the map area) ──────────
-    public static final int   MAX_LEVELS = 6;
-    public static final int[] MAP_NODE_X = {160, 320, 510, 700, 570, 360};
-    public static final int[] MAP_NODE_Y = {530, 420, 500, 380, 260, 170};
-    public static final int   MAP_NODE_R = 38;
-
-    // ── Settings panel layout ─────────────────────────────────────────────
-    public static final int SET_PNL_W  = 420;
-    public static final int SET_PNL_H  = 320;
-    public static final int SET_PNL_X  = (TILE_SIZE * MAP_COLS - SET_PNL_W) / 2;
-    public static final int SET_PNL_Y  = (TILE_SIZE * MAP_ROWS - SET_PNL_H) / 2;
-    public static final int SET_MUS_X  = SET_PNL_X + 60;
-    public static final int SET_MUS_Y  = SET_PNL_Y + 100;
-    public static final int SET_MUS_W  = 300;
-    public static final int SET_MUS_H  = 54;
-    public static final int SET_RST_X  = SET_PNL_X + 60;
-    public static final int SET_RST_Y  = SET_PNL_Y + 185;
-    public static final int SET_RST_W  = 300;
-    public static final int SET_RST_H  = 40;
-    public static final int SET_BACK_X = SET_PNL_X + 120;
-    public static final int SET_BACK_Y = SET_PNL_Y + 255;
-    public static final int SET_BACK_W = 180;
-    public static final int SET_BACK_H = 40;
+    public static final int MAX_LEVELS = 6;
 
     public static final int START_LIVES = 20;
     public static final int START_GOLD  = 150;
@@ -158,6 +136,8 @@ public class Game implements Runnable {
         state = GameState.SETTINGS;
     }
 
+    public void goToBestiary() { if (state == GameState.MENU) state = GameState.BESTIARY; }
+
     public void backFromSettings() {
         confirmReset = false;
         state = previousState;
@@ -189,17 +169,24 @@ public class Game implements Runnable {
         lifeFlash    = 0;
         currentLevel = level;
 
-        // Bonus gold based on stars earned on the previous level
-        int bonusGold = 0;
-        if (level > 1) {
-            int prevStars = levelStars[level - 2];
-            if (prevStars >= 3) bonusGold = 50;
-            else if (prevStars >= 2) bonusGold = 25;
-        }
-        gold        = START_GOLD + (level - 1) * 40 + bonusGold;
+        gold        = startingGold(level);
         gameMap     = new GameMap(level);
         waveManager = new WaveManager(this);
         state = GameState.PREP;
+    }
+
+    /** Or de départ d'un niveau, bonus des étoiles du niveau précédent compris. */
+    public int startingGold(int level) {
+        return START_GOLD + (level - 1) * 40 + (level > 1 ? starBonus(levelStars[level - 2]) : 0);
+    }
+
+    /** Or offert au chapitre suivant selon les étoiles gagnées. */
+    public static int starBonus(int stars) { return stars >= 3 ? 50 : stars == 2 ? 25 : 0; }
+
+    /** Enchaîne sur le chapitre suivant après une victoire. */
+    public void nextLevel() {
+        if (currentLevel < MAX_LEVELS) selectLevel(currentLevel + 1);
+        else goToCampaignMap();
     }
 
     /** Retry the current level without touching campaign data. */
@@ -234,7 +221,7 @@ public class Game implements Runnable {
             }
             case VICTORY   -> AudioManager.play("victory.mp3",   false);
             case GAME_OVER -> AudioManager.play("game_over.mp3", false);
-            case SETTINGS  -> {} // garde la musique en cours
+            case SETTINGS, BESTIARY -> {} // garde la musique en cours
         }
     }
 
@@ -331,7 +318,7 @@ public class Game implements Runnable {
                 int bonus = waveManager.waveClearBonus();
                 gold += bonus;
                 Effects.floatingText(TILE_SIZE * MAP_COLS / 2.0, TILE_SIZE * MAP_ROWS / 2.0,
-                                     "Vague terminee !  +" + bonus + " or", new Color(255, 215, 0));
+                                     "Vague terminée !  +" + bonus + " or", new Color(255, 215, 0));
                 state = GameState.WAVE_COMPLETE;
             } else {
                 onVictory();
@@ -367,7 +354,7 @@ public class Game implements Runnable {
     /** Une partie est chargée (jeu, fin de partie ou paramètres ouverts depuis le jeu). */
     public boolean isInSession() {
         GameState s = state == GameState.SETTINGS ? previousState : state;
-        return s != GameState.MENU && s != GameState.CAMPAIGN_MAP && s != GameState.SETTINGS;
+        return s != GameState.MENU && s != GameState.CAMPAIGN_MAP && s != GameState.BESTIARY && s != GameState.SETTINGS;
     }
 
     public int getTotalStars() {
@@ -418,12 +405,14 @@ public class Game implements Runnable {
     public boolean callNextWaveEarly() {
         if (state != GameState.PLAYING) return false;
         if (waveManager.isWaveInProgress() || !waveManager.hasMoreWaves() || enemies.isEmpty()) return false;
-        int bonus = 10 + enemies.size() * 3;
+        int bonus = earlyCallBonus();
         gold += bonus;
-        Effects.floatingText(TILE_SIZE * MAP_COLS / 2.0, 80, "Vague anticipee !  +" + bonus + " or", new Color(255, 200, 60));
+        Effects.floatingText(TILE_SIZE * MAP_COLS / 2.0, 80, "Vague anticipée !  +" + bonus + " or", new Color(255, 200, 60));
         waveManager.startNextWave();
         return true;
     }
+
+    public int earlyCallBonus() { return 10 + enemies.size() * 3; }
 
     public boolean canCallEarly() {
         return state == GameState.PLAYING && !waveManager.isWaveInProgress()

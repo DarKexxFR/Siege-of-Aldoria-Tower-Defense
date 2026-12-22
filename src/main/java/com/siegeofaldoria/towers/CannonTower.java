@@ -18,7 +18,7 @@ public class CannonTower extends Tower {
 
     public CannonTower(int col, int row) {
         super(col, row);
-        name            = "Cannon Tower";
+        name            = "Tour de canon";
         spritePath      = "/assets/towers/cannon.png";
         cost            = 130;
         range           = 176;

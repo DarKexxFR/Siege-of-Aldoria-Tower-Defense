@@ -6,6 +6,7 @@ package com.siegeofaldoria;
 public enum GameState {
     MENU,
     CAMPAIGN_MAP,
+    BESTIARY,
     SETTINGS,
     PREP,
     PLAYING,

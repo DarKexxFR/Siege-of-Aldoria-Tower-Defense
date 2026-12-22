@@ -12,7 +12,7 @@ public class DruideTower extends Tower {
     
     public DruideTower(int col, int row) {
         super(col, row);
-        name            = "Druide Tower";
+        name            = "Cercle druidique";
         spritePath      = "/assets/towers/druide.png";
         cost            = 90;
         range           = 150;
