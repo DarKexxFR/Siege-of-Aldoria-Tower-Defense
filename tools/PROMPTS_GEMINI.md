@@ -80,6 +80,13 @@ Fichier : `assets/units/soldier_walk.png` — 512×256 px
 Planche de sprites (sprite sheet) en grille régulière de 8 colonnes et 4 lignes, chaque case de même taille, le personnage centré et de même taille dans chaque case. Ligne 1 : cycle de marche de 8 images vers le BAS (face caméra). Ligne 2 : cycle de marche vers le HAUT (de dos). Ligne 3 : cycle de marche vers la GAUCHE (profil). Ligne 4 : cycle de marche vers la DROITE (profil). Personnage : soldat de la Garde du Roi, armure bleue et or, bouclier rond, épée courte. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
 ```
 
+## portraits
+Fichier : `assets/ui/portrait_edric.png` — taille libre
+
+```
+Planche de 3 colonnes × 2 lignes de portraits en buste (tête et épaules), de face légèrement tournés vers la droite, même taille et même cadrage, bien séparés les uns des autres, dans cet ordre exact. Ligne 1 : un roi d'une quarantaine d'années, barbe courte, cernes, couronne d'or simple, cape bleue et or ; une capitaine des rangers, cheveux tressés, capuche verte, arc dans le dos, regard dur ; un vieux druide, longue barbe grise mêlée de feuilles, bois de cerf, robe brune et verte. Ligne 2 : une ingénieure robuste, lunettes de protection sur le front, visage noirci de poudre, tablier de cuir, sourire en coin ; une archiviste mage, cheveux gris argent en chignon, robe violette, livre serré contre elle ; un vieux chef orc à la peau verte, défense cassée, épaulières de fer usées, regard fatigué. Ce sont des bustes, pas des personnages en pied. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.
+```
+
 ## tiles_forest
 Fichier : `assets/tiles/forest_ground.png` — taille libre
 

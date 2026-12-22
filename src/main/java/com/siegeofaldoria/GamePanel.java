@@ -22,6 +22,7 @@ import com.siegeofaldoria.ui.Theme;
 import com.siegeofaldoria.ui.Tooltip;
 import com.siegeofaldoria.ui.TowerPopup;
 import com.siegeofaldoria.ui.TowerShop;
+import com.siegeofaldoria.ui.Tutorial;
 
 /**
  * Swing panel — owns rendering and wires up all UI components.
@@ -34,6 +35,7 @@ public class GamePanel extends JPanel {
     private final HUD          hud;
     private final TowerPopup   popup;
     private final Screens      screens;
+    private final Tutorial     tutorial;
     private final Hits         hits;
     private final Tooltip      tooltip = new Tooltip();
 
@@ -48,6 +50,8 @@ public class GamePanel extends JPanel {
         this.hud   = new HUD(game, input, hits);
         this.popup = new TowerPopup(game, input, hits);
         this.screens = new Screens(game, hits);
+        this.tutorial = new Tutorial(game, input, hits);
+        input.setTutorial(tutorial);
 
         setPreferredSize(new Dimension(Game.SCREEN_W, Game.SCREEN_H));
         setBackground(Color.BLACK);
@@ -102,6 +106,7 @@ public class GamePanel extends JPanel {
         // Au-dessus des bandeaux du HUD : on peut gérer ses tours même en pause
         drawPlacementPreview(g2);
         popup.draw(g2);
+        tutorial.draw(g2);
         if (!game.canBuild()) tooltip.clear();
     }
 

@@ -43,6 +43,19 @@ mvn package            # → target/SiegeOfAldoria.jar
 
 Toutes ces actions ont aussi leur bouton à l'écran, avec la touche indiquée dessus ou dans son infobulle.
 La liste des raccourcis se trouve dans les **Paramètres**, la description des ennemis dans le **Bestiaire** (menu).
+Pendant un dialogue, `ESPACE` ou un clic passe à la réplique suivante, et `ESC` passe la scène.
+
+## 🎓 Tutoriel
+
+Au premier lancement du chapitre 1, Maëlle guide les premiers gestes : choisir et poser une tour, ouvrir sa fiche, lancer
+une vague, mettre en pause. **Passer le tutoriel** le ferme pour de bon ; le bouton **Tutoriel** du menu le relance.
+
+## 📖 Histoire
+
+Une source de la forêt devient noire, et votre avant-poste est le seul encore debout sur la route.
+Chaque chapitre s'ouvre et se conclut par un dialogue (joué une seule fois), et les personnages réagissent pendant les vagues.
+Les **Chroniques** (menu) rassemblent le royaume, les personnages, les ennemis et les scènes à revoir : leurs pages
+arrachées se retrouvent en gagnant des chapitres. L'histoire complète, fin comprise, est dans [`LORE.md`](LORE.md).
 
 ## 🗼 Tours
 

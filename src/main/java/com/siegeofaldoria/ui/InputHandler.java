@@ -30,11 +30,14 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
     private int    mouseY            = -1;
     private String selectedTowerType = null;
     private Tower  selectedTower     = null;
+    private Tutorial tutorial;
 
     /** Boutons de l'interface, déclarés à chaque rendu. */
     private final Hits hits;
 
     public InputHandler(Game game, Hits hits) { this.game = game; this.hits = hits; }
+
+    public void setTutorial(Tutorial t) { tutorial = t; }
 
     // ── Mouse ──────────────────────────────────────────────────────────────
     @Override
@@ -141,9 +144,10 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
         switch (e.getKeyCode()) {
             case KeyEvent.VK_SPACE, KeyEvent.VK_ENTER -> {
                 switch (st) {
-                    case MENU                -> game.goToCampaignMap();
+                    case MENU                -> game.openCampaign();
+                    case STORY               -> game.advanceScene();
                     case PLAYING, PAUSED     -> game.togglePause();
-                    case PREP, WAVE_COMPLETE -> game.startNextWave();
+                    case PREP, WAVE_COMPLETE -> { if (!tutorial.consumeSpace()) game.startNextWave(); }
                     case VICTORY             -> game.nextLevel();
                     case GAME_OVER           -> game.goToCampaignMap();
                     default -> {}
@@ -157,7 +161,8 @@ public class InputHandler implements MouseListener, MouseMotionListener, KeyList
             case KeyEvent.VK_ESCAPE -> {
                 switch (st) {
                     case SETTINGS     -> game.backFromSettings();
-                    case CAMPAIGN_MAP, BESTIARY -> game.setState(GameState.MENU);
+                    case STORY        -> game.endScene();
+                    case CAMPAIGN_MAP, BESTIARY, CHRONICLES -> game.setState(GameState.MENU);
                     case VICTORY, GAME_OVER     -> game.goToCampaignMap();
                     default -> {
                         if (selectedTowerType == null && selectedTower == null && st == GameState.PLAYING)

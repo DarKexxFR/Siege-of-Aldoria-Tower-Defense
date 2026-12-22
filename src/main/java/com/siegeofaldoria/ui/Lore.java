@@ -1,6 +1,6 @@
 package com.siegeofaldoria.ui;
 
-/** Textes affichés par l'interface : chapitres et bestiaire. */
+/** Textes courts de l'interface : chapitres et bestiaire. Le récit est dans {@code story.Story}. */
 final class Lore {
 
     private Lore() {}
@@ -14,20 +14,28 @@ final class Lore {
         "L'étreinte de l'oubli", "Le dernier rempart", "L'aube ou les cendres"
     };
     static final String[] INTROS = {
-        "Les esprits de la forêt se sont corrompus. Les Rangers tiennent la ligne.",
-        "Les plaines brûlent. Chaque tour bâtie est une famille sauvée.",
-        "Le désert cache des armées entières. La chaleur est votre ennemie.",
-        "Les eaux noires dissimulent les trolls. Chaque placement est irréversible.",
-        "La Forteresse n'a jamais été assiégée. Ce soir, tout change.",
-        "Mal'Karath attend au sommet. C'est ici que tout se termine."
+        "Les esprits des sources se sont vidés de leur lumière. Les Rangers tiennent la lisière.",
+        "Des familles fuient sur la route. Tenez jusqu'à la dernière charrette.",
+        "Isaure cherche une stèle sous les ruines. Donnez-lui le temps de la lire.",
+        "Le chant de la Pierre s'est tu, et les trolls se réveillent.",
+        "Les dragons sont sur Pierre-Grise. Derrière ces murs, il n'y a plus que la capitale.",
+        "Un dragon prisonnier de sa parole, et l'homme qui la tient."
     };
     static final String[] VICTORIES = {
-        "La forêt tient. Mais l'armée de Mal'Karath ne fait que commencer.",
-        "Les plaines sont sauvées. La horde recule pour mieux se reformer.",
-        "Le désert est libre. Les survivants marchent vers la capitale.",
-        "Les marécages sont purifiés. Les druides pleurent leurs terres perdues.",
-        "La Forteresse tient ! La route vers la capitale est protégée.",
-        "Mal'Karath est vaincu. Ignaros s'envole, libéré. Aldoria vit."
+        "La lisière est tenue. Dans les sacs des gobelins, pas d'or : des miettes de grain.",
+        "Les charrettes sont passées. Un chef orc a posé sa hache, et il a des choses à dire.",
+        "La stèle est lue. Le roi voudrait qu'elle ne l'ait jamais été.",
+        "Les trolls se rendorment. La voix de Mal'Karath, elle, ne quitte plus personne.",
+        "Pierre-Grise tient. Edric a donné sa parole devant un orc, et devant vous.",
+        "Le serment est rompu. L'aube se lève sur les deux versants."
+    };
+    static final String[] DEFEATS = {
+        "La lisière est perdue. Maëlle a gardé le chemin en mémoire : on y retourne.",
+        "La route est coupée. Il reste des charrettes derrière, on ne peut pas s'arrêter là.",
+        "Les ruines sont tombées. Isaure n'a lu que la moitié de la stèle.",
+        "La boue a tout avalé. Oswin dit qu'elle rend parfois ce qu'on lui a pris.",
+        "La porte a cédé, le donjon tient encore. Berthe recharge.",
+        "La Pierre s'éteint. Pas tout à fait. Pas encore."
     };
 
     /** Fiche d'ennemi : type interne, nom, vies perdues s'il passe, description. */
@@ -39,8 +47,8 @@ final class Lore {
         new Foe("orc",       "Orc",        1,  "Résistant, avec 10 % d'armure."),
         new Foe("troll",     "Troll",      2,  "20 % d'armure. Il se régénère si on le laisse souffler."),
         new Foe("dragon",    "Dragon",     3,  "Il vole : les soldats et les lianes ne l'arrêtent pas."),
-        new Foe("ignaros",   "Ignaros",    10, "Le dragon asservi. Il vole, et ses accès de rage le font accélérer."),
-        new Foe("malkarath", "Mal'Karath", 20, "Le nécromancien. Il invoque des slimes et se protège d'un bouclier."),
+        new Foe("ignaros",   "Ignaros",    10, "Le gardien asservi. Il vole, et ses accès de rage le font accélérer."),
+        new Foe("malkarath", "Mal'Karath", 20, "Le sorcier banni. Il invoque des slimes et se protège d'un bouclier."),
     };
 
     static Foe foe(String type) {

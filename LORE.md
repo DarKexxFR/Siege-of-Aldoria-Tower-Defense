@@ -1,123 +1,123 @@
 # Lore — Siege of Aldoria
 
-## Le Monde
+> ⚠️ Ce document raconte **toute** l'histoire, fin comprise. Dans le jeu, elle se découvre chapitre après chapitre :
+> dialogues avant et après chaque bataille, répliques pendant les vagues, et pages à débloquer dans les **Chroniques** (menu).
 
-Le Royaume d'Aldoria fut fondé il y a trois siècles par le Roi **Aldor le Fondateur**, qui unifia les peuples des forêts, des plaines et des déserts sous une seule couronne. La source de toute magie et de toute vie dans ce royaume est la **Pierre de l'Aube** — un cristal ancien enfoui dans les profondeurs du Mont du Dragon, là où le premier roi scella un pacte avec les forces de la nature.
+## En une phrase
 
-Pendant des générations, Aldoria vécut en paix. Ses forêts abritaient des esprits bienveillants, ses plaines nourrissaient des millions de sujets, et ses mages gardaient jalousement les secrets de la Pierre.
-
----
-
-## Le Conflit
-
-**Mal'Karath**, ancien membre du Conseil des Arcanes, fut banni il y a cent ans pour avoir tenté de s'emparer de la Pierre de l'Aube. Contraint à l'exil dans les terres mortes au-delà du Mont du Dragon, il passa des décennies à forger sa vengeance dans l'obscurité.
-
-Un matin de cendres, il revint.
-
-Armé d'un fragment de **Cristal Noir** — l'antithèse corrompue de la Pierre de l'Aube — Mal'Karath contamina les sources magiques du royaume une par une. La corruption se répandit comme un poison invisible, transformant la nature elle-même en armée d'ombres.
+Un royaume qui n'a jamais manqué de rien découvre, en pleine invasion, que sa lumière a été volée à ceux qui l'attaquent.
 
 ---
 
-## Les Ennemis du Pacte des Ombres
+## Le monde
 
-**Les Slimes**
-Autrefois esprits des sources et des rivières, gardiens invisibles de la forêt, les Slimes furent les premières victimes de la corruption. Leurs corps lumineux se dissolvèrent en une masse noire et acide. Rapides et insaisissables, ils précèdent toujours la grande armée — éclaireurs malgré eux.
+**Aldoria**, le royaume de l'Ouest : des forêts, des plaines à blé, un désert et des marais réunis sous une seule couronne. Il s'arrête au **Mont du Dragon**. Les cartes officielles laissent en blanc ce qu'il y a derrière.
 
-**Les Gobelins**
-Les tribus gobelins des Collines Grises n'avaient nul besoin d'être corrompues. Avides de pillage, elles rejoignirent le Pacte des Ombres pour l'or et le chaos que Mal'Karath leur promit. Rusés et rapides, ils courent en meutes et débordent les défenseurs par le nombre.
+**L'Est**, de l'autre côté du Mont : les Collines Grises des gobelins, les Montagnes Noires des orcs. Une terre froide et sans soleil. Les plus vieux chants orcs y parlent pourtant de cerisiers.
 
-**Les Orcs**
-Peuple guerrier des Montagnes Noires, les Orcs auraient pu rester neutres. Mal'Karath leur laissa le choix : se battre pour lui, ou voir leurs clans s'éteindre. Ils choisirent de combattre. Puissants, résistants, et portant une honte secrète, chaque Orc abattu est une âme libérée.
+**La Pierre de l'Aube**, au sommet du Mont. Sa lumière ne se voit pas : elle fait chanter les sources, lever les graines, et garde endormi ce qui doit dormir. Elle ne crée rien. **Elle déplace.** Ce qu'elle donne ici, elle le prend ailleurs.
 
-**Les Trolls**
-Endormis sous les pierres et les marécages depuis des siècles, les Trolls de Pierre furent réveillés par les rituels de Mal'Karath. Ces géants ne connaissent pas la peur ni la douleur. Lents comme des rochers qui roulent, ils broient tout sur leur passage — et ce qu'ils ne détruisent pas, ils le piétinent.
-
-**Le Dragon Ignaros**
-Gardien originel de la Pierre de l'Aube, **Ignaros** est l'être le plus ancien d'Aldoria. Mal'Karath passa dix ans à tisser sa corruption autour du dragon endormi avant que celui-ci n'ouvre les yeux — des yeux devenus rouge sang. Ignaros n'est plus le protecteur du royaume. Il en est désormais le bourreau.
+**Le Cristal Noir**, l'ombre de la Pierre : le creux qui reste là où la lumière a été retirée trop longtemps. Il ne commande pas, il vide. Une source vidée devient un slime. Un guerrier vidé avance tant qu'on ne l'arrête pas. Celui qui le porte ne vieillit plus.
 
 ---
 
-## Les Défenseurs d'Aldoria
+## Le secret
 
-**Archers — Les Rangers de la Forêt**
-Formés dès l'enfance dans les clairières de la Forêt d'Aldoria, les Rangers sont des tireurs d'élite capables d'atteindre un gobelin entre deux arbres dans l'obscurité totale. Leur connaissance du terrain leur permet d'exploiter chaque angle de tir. Discrets, précis, et terriblement efficaces.
+La légende dit qu'Aldor le Fondateur gravit le Mont et que le gardien de la Pierre, le dragon **Ignaros**, récompensa son courage.
 
-**Druides — Les Tisserands de Nature**
-Moines des cercles anciens, les Druides communient avec la terre, l'eau et le vent. Là où leurs lianes s'enracinent, les ennemis s'enlisent. Leur pouvoir d'enracinement peut figer une armée entière le temps d'un souffle — mais la corruption de Mal'Karath ronge les terres qu'ils aiment, et chaque sort leur coûte un peu de leur âme.
+La stèle du désert dit autre chose :
 
-**Mages — Les Érudits de la Tour d'Ivoire**
-L'Académie Arcaniste d'Aldoria forma pendant des siècles les esprits les plus brillants du royaume. Leurs sorts ralentissent, brûlent et désintègrent. La Nova — leur sort ultime — peut enrober tout un champ de bataille d'une brume magique qui paralyse les plus rapides des ennemis. Mais un Mage seul ne peut pas tenir indéfiniment.
+> *« La Pierre éclairera l'Ouest. L'Est paiera. »*
 
-**Canonniers — Les Ingénieurs Royaux**
-Pragmatiques, méthodiques, et sans pitié. Les Ingénieurs de la Garde Royale ne croient pas à la magie — ils croient en la poudre noire et à l'acier. Leurs canons explosent dans des gerbes dévastatrices qui n'épargnent rien dans un rayon de plusieurs mètres. Lents à recharger, mais chaque tir vaut dix flèches.
-
-**Caserne — La Garde du Roi**
-L'élite de l'armée d'Aldoria, ces soldats ont juré fidélité au Roi Edric III jusqu'à leur dernier souffle. Déployés en escouades permanentes, ils prennent position sur les chemins ennemis pour bloquer l'avancée et attaquer au corps-à-corps. Sous l'effet de la Fureur — rituel de combat ancien — leur résistance et leur force doublent, au prix de leur espérance de vie.
+Aldor a conclu un marché. Il savait qui en réglerait le prix, et il a barré quarante villages de la carte. Le serment lie aussi Ignaros, qui doit obéir **à celui qui tient la Pierre**. Aldor pensait que ce serait toujours un roi d'Aldoria.
 
 ---
 
-## La Campagne — Les Six Chapitres
+## Chronologie
 
-### Chapitre I — La Forêt d'Aldoria
-*"Les premières ombres"*
-
-Les Slimes et Gobelins corrompus émergent à l'orée de la Forêt Éternelle. Les Rangers d'Aldoria, surpris par la soudaineté de l'invasion, improvisent leurs premières lignes de défense entre les arbres centenaires. La guerre commence ici, dans le silence des bois — un silence que le craquement des branches brisées rompt pour toujours.
-
-*L'ennemi ne s'attendait pas à de la résistance. Montrez-leur qu'ils ont eu tort.*
-
----
-
-### Chapitre II — Les Plaines du Roi
-*"La marée monte"*
-
-La horde franchit la forêt et déferle sur les Plaines Royales, terres agricoles qui nourrissent le cœur du royaume. Les villages brûlent à l'horizon. Des colonnes de réfugiés fuient vers la capitale. Le Roi Edric III ordonne le déploiement de la Garde sur les routes ouvertes — chaque tour bâtie ici est une famille sauvée.
-
-*Ils sont plus nombreux qu'hier. Demain, ils seront plus nombreux encore.*
+| Date | Événement |
+|---|---|
+| An 1 | Serment d'Aldor. L'Ouest fleurit, l'Est s'éteint. Construction de Pierre-Grise, face au Mont. |
+| An 200 environ | L'archiviste Mal'Karath lit la stèle et demande au Conseil des Arcanes de partager la lumière. Il est chassé à l'est du Mont avec deux cents fidèles, en plein hiver. Lui seul survit. Son nom est rayé des registres. |
+| Le siècle suivant | Il trouve un éclat de Cristal Noir dans les mines mortes de l'Est. Il ne veut plus partager. |
+| Il y a peu | Il prend la Pierre, et Ignaros avec elle. La lumière recule, à commencer par le désert. |
+| An 300 environ | Une source de la forêt devient noire. Le jeu commence. |
 
 ---
 
-### Chapitre III — Le Désert Brûlant
-*"Les sables rougis"*
+## Les personnages
 
-À l'est, les forces de Mal'Karath percent par le Désert de Sable Rouge. La chaleur écrasante et les mirages dissimulent des armées d'Orcs et de Gobelins. Les Druides peinent à tisser leurs lianes dans ce sol aride. Les canonniers trouvent en revanche un terrain idéal — les explosions résonnent à des lieues à la ronde.
+**Le Commandant**, c'est vous. Vous teniez un avant-poste dont personne ne retenait le nom, sur une route où il ne passait rien. C'est pour cela qu'il est encore debout.
 
-*Le sable garde la mémoire du sang versé. Il en gardera beaucoup ce jour-là.*
+**Edric III**, roi d'Aldoria, dernier descendant d'Aldor. Il connaît le prix du blé dans chaque village. Il apprend la vérité au chapitre 3, ordonne le silence, et finit par faire lire la stèle devant ses soldats.
 
----
+**Maëlle**, capitaine des Rangers *(tour d'archers)*. Elle se bat pour la charrette qui est derrière elle, pas pour une couronne.
 
-### Chapitre IV — Les Marécages Sombres
-*"L'étreinte de l'oubli"*
+**Oswin**, doyen des druides *(cercle druidique)*. Il a écrit quatre fois au Conseil que le chant de la Pierre faiblissait. Personne n'a ouvert ses lettres.
 
-Les Marécages de l'Oubli, terre sacrée des Druides depuis des siècles, sont désormais infestés. Les eaux noires dissimulent des Trolls endormis. Les gaz empoisonnés ralentissent les défenseurs. Mal'Karath a choisi ce lieu délibérément — ici, les fondations des tours s'enfoncent dans la boue. Ici, même les Druides ont peur.
+**Berthe**, ingénieure royale *(tour de canon)*. Elle croit à la poudre bien sèche. C'est elle qui donne la première gamelle au prisonnier orc.
 
-*La boue avale les erreurs. Chaque placement de tour est irréversible.*
+**Isaure**, archiviste de la Tour d'Ivoire *(tour de mage)*. Elle cherche depuis vingt ans pourquoi il manque toujours les mêmes registres.
 
----
+**La Garde du Roi** *(caserne)* tient la route au corps à corps. À Pierre-Grise, presque aucun de ses soldats n'est parti après la lecture de la stèle.
 
-### Chapitre V — La Forteresse
-*"Le dernier rempart"*
+**Urzak**, chef de clan orc. Mal'Karath lui a laissé le choix : marcher sur l'Ouest, ou regarder les siens mourir de faim. Il pose sa hache au chapitre 2.
 
-La Forteresse de Pierre-Grise, citadelle bâtie par Aldor le Fondateur, est assiégée pour la première fois de son histoire. Le Roi Edric III commande en personne depuis les remparts. Les Dragons apparaissent en nombre. Si la Forteresse tombe, la capitale est ouverte. Il n'y a pas de retraite possible — les ponts ont été détruits derrière les derniers défenseurs.
+**Mal'Karath**, l'archiviste banni. Il a raison sur la faute, et tort sur le remède. Sur son bâton sont gravés deux cents noms. Le sien n'y est pas.
 
-*Aldoria a survécu à trois siècles de paix. Elle survivra à cette nuit de guerre.*
+**Ignaros**, gardien de la Pierre. Il n'a pas trahi : il est prisonnier de sa parole.
 
 ---
 
-### Chapitre VI — Le Mont du Dragon
-*"L'aube ou les cendres"*
+## Ceux d'en face
 
-Au sommet du Mont du Dragon, dans les flammes qui éclairent la Pierre de l'Aube corrompue, Mal'Karath attend. Ignaros — le dragon corrompu — mène l'assaut final. L'air brûle, les pierres fondent, et les défenseurs d'Aldoria donnent tout ce qui leur reste. Si Mal'Karath n'est pas arrêté ici, le royaume disparaîtra sous les cendres pour l'éternité.
-
-*Certains soirs, on dit que la Pierre de l'Aube brille encore sous la corruption — comme si elle attendait d'être libérée.*
+- **Slimes** : les esprits des sources, vidés de leur lumière. Ils cherchent à rentrer chez eux et ne savent plus où c'est.
+- **Gobelins** : les tribus des Collines Grises. On les croit venus pour l'or, ils ramassent le grain.
+- **Orcs** : les clans des Montagnes Noires. Ceux qui ont refusé de marcher, le Cristal les fait marcher quand même.
+- **Trolls** : ils dormaient sous les pierres, bercés par la Pierre de l'Aube. Son chant s'est arrêté.
+- **Dragons** : les petits d'Ignaros. Aucun serment ne les lie, ils suivent leur père.
 
 ---
 
-## Épilogue (victoire)
+## La campagne
 
-La Pierre de l'Aube est purifiée. Mal'Karath, défait, se dissout dans le Cristal Noir qu'il avait forgé — piégé pour l'éternité dans la même prison qu'il avait créée pour le monde.
+### Prologue : la source noire
+Les armées du roi sont à dix jours de marche. Votre avant-poste est le seul encore debout. *« Je ne vous demande pas de vaincre. Je vous demande du temps. »*
 
-Ignaros, libéré de la corruption, s'envole vers les hauteurs du ciel et disparaît. Certains disent qu'il monte la garde, quelque part entre les nuages, pour que plus jamais une telle obscurité ne menace Aldoria.
+### Chapitre 1 : Forêt d'Aldoria, *les premières ombres*
+Des choses sortent des sources. Maëlle n'a plus que vous comme renfort. Après la bataille, on trouve sur les gobelins des sacs à grain, tous vides.
 
-Le Roi Edric III rebâtit. Les forêts repoussent. Les sources redeviennent claires. Et les tours, celles qui ont tenu, restent debout — monuments silencieux à ceux qui ont choisi de défendre plutôt que de fuir.
+### Chapitre 2 : Plaines du Roi, *la marée monte*
+Il faut tenir jusqu'à la dernière charrette de réfugiés. Un chef orc se rend : *« Demande à ta Pierre où elle prend sa lumière, petit roi. »*
+
+### Chapitre 3 : Désert Brûlant, *les sables rougis*
+Le désert était un verger. Isaure déterre la stèle d'Aldor. Edric reconnaît son propre sceau et ordonne le silence.
+
+### Chapitre 4 : Marécages Sombres, *l'étreinte de l'oubli*
+Les trolls se réveillent sur les tombes des druides. Mal'Karath parle à travers l'eau noire : les deux cents exilés, le froid, et ce qu'il veut désormais. *« Que l'aube s'éteigne pour tout le monde. »*
+
+### Chapitre 5 : Forteresse, *le dernier rempart*
+La stèle est lue à voix haute dans la cour de Pierre-Grise, et les soldats restent. Urzak appelle les siens par leur nom depuis les remparts. Edric promet de défaire le serment d'Aldor.
+
+### Chapitre 6 : Mont du Dragon, *l'aube ou les cendres*
+Ignaros d'abord (vague 9), Mal'Karath ensuite (vague 10).
+
+### Épilogue
+Le Cristal Noir se fend : au milieu, il restait un peu de lumière. Edric pose la main sur la Pierre et reprend la parole de son ancêtre. Ignaros est libre.
+
+Cette année-là, les moissons d'Aldoria furent maigres. Et pour la première fois depuis trois siècles, le blé leva dans les Montagnes Noires.
+
+Les tours sont restées debout, sur la route entre l'Est et l'Ouest. On y allume des feux, pour guider les voyageurs.
 
 **Aldoria vit.**
+
+---
+
+## Pour modifier l'histoire
+
+| Quoi | Où |
+|---|---|
+| Personnages, dialogues, répliques en bataille | `story/Story.java` |
+| Pages des Chroniques et chapitre qui les débloque | `story/Chronicles.java` |
+| Phrases courtes (annonce, victoire, défaite, bestiaire) | `ui/Lore.java` |
+| Portraits | `assets/ui/portrait_<nom>.png`, prompt `portraits` dans `tools/PROMPTS_GEMINI.md`. Sans image, l'emblème de l'ordre est affiché. |

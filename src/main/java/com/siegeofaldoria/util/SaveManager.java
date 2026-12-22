@@ -19,18 +19,18 @@ public final class SaveManager {
 
     private SaveManager() {}
 
-    public record SaveData(int unlockedLevels, int[] stars, int[] bestScores, boolean music) {}
+    public record SaveData(int unlockedLevels, int[] stars, int[] bestScores, boolean music, int seenScenes) {}
 
     public static SaveData load(int maxLevels) {
         int[] stars = new int[maxLevels];
         int[] best  = new int[maxLevels];
-        if (!Files.exists(FILE)) return new SaveData(1, stars, best, true);
+        if (!Files.exists(FILE)) return new SaveData(1, stars, best, true, 0);
         Properties p = new Properties();
         try (InputStream in = Files.newInputStream(FILE)) {
             p.load(in);
         } catch (IOException e) {
             System.err.println("[SaveManager] Lecture impossible : " + e.getMessage());
-            return new SaveData(1, stars, best, true);
+            return new SaveData(1, stars, best, true, 0);
         }
         int unlocked = clamp(parse(p.getProperty("unlocked"), 1), 1, maxLevels);
         for (int i = 0; i < maxLevels; i++) {
@@ -38,7 +38,7 @@ public final class SaveManager {
             best[i]  = Math.max(0, parse(p.getProperty("best." + (i + 1)), 0));
         }
         boolean music = !"false".equals(p.getProperty("music"));
-        return new SaveData(unlocked, stars, best, music);
+        return new SaveData(unlocked, stars, best, music, parse(p.getProperty("scenes"), 0));
     }
 
     public static void save(SaveData d) {
@@ -49,6 +49,7 @@ public final class SaveManager {
             p.setProperty("best."  + (i + 1), String.valueOf(d.bestScores()[i]));
         }
         p.setProperty("music", String.valueOf(d.music()));
+        p.setProperty("scenes", String.valueOf(d.seenScenes()));
         try {
             Files.createDirectories(DIR);
             try (OutputStream out = Files.newOutputStream(FILE)) {

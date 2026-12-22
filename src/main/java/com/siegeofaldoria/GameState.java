@@ -7,6 +7,8 @@ public enum GameState {
     MENU,
     CAMPAIGN_MAP,
     BESTIARY,
+    CHRONICLES,
+    STORY,
     SETTINGS,
     PREP,
     PLAYING,

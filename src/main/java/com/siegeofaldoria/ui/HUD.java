@@ -29,7 +29,7 @@ public class HUD {
         drawBottomBar(g);
         drawBossBar(g);
         boolean busy = input.getSelectedTower() != null || input.getSelectedTowerType() != null;
-        if (game.getState() == GameState.PREP && game.getTowers().isEmpty() && !busy) drawChapterScroll(g);
+        if (game.getState() == GameState.PREP && game.getTowers().isEmpty() && !busy && !game.isTutorial()) drawChapterScroll(g);
         if (game.getState() == GameState.PAUSED) drawPause(g, busy);
     }
 
