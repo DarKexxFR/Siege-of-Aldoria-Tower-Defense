@@ -312,6 +312,10 @@ def _tileable(img, shift=(0.5, 0.5)):
     return Image.composite(img, shifted, mask)
 
 
+# Agrandissement du sol principal, quand ses motifs seraient plus petits que ceux de la planche <thème>_sol
+GROUND_ZOOM = {"volcano": 1.6}
+
+
 def process_tiles(raw, theme):
     """4 carrés (sol, chemin, décor, eau) → <thème>_ground/_path/_deco/_water.png.
     Sol, chemin et eau deviennent des textures raccordables à l'échelle commune (40 %)."""
@@ -319,11 +323,11 @@ def process_tiles(raw, theme):
     raw = raw.convert("RGBA").resize((1024, 256), Image.LANCZOS)
     tiles_dir = ASSETS / "tiles"
 
-    def tex(box):
+    def tex(box, zoom=1.0):
         t = _tileable(raw.crop(box))
-        return t.resize((round(t.width * 0.4), round(t.height * 0.4)), Image.LANCZOS)
+        return t.resize((round(t.width * 0.4 * zoom), round(t.height * 0.4 * zoom)), Image.LANCZOS)
 
-    tex((18, 18, 238, 238)).save(tiles_dir / f"{theme}_ground.png")
+    tex((18, 18, 238, 238), GROUND_ZOOM.get(theme, 1.0)).save(tiles_dir / f"{theme}_ground.png")
     tex((276, 30, 492, 226)).save(tiles_dir / f"{theme}_path.png")
     tex((786, 18, 1006, 238)).save(tiles_dir / f"{theme}_water.png")
     _fade(raw.crop((532, 10, 748, 226)).resize((96, 96), Image.LANCZOS), 0.3).save(tiles_dir / f"{theme}_deco.png")
