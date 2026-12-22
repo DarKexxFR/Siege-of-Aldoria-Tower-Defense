@@ -184,8 +184,9 @@ Les cartes (forêt : niveaux 1-2, désert : 3, marais `swamp` : 4, forteresse `f
 - `<thème>_pool1/2.png` : bassins (étang, oasis, cratère de lave…), import de `<thème>_eau` (`volcano_lave` pour le volcan) ;
 - `<thème>_marsh.png` (marais) : grand marécage tiré de la mare de `<thème>_eau` ; dans la forteresse, `_pool2` est le tronçon
   de la douve, répété sur toute la hauteur de la carte et franchi par la route ;
-- objets des planches 8 × 5 `<thème>_objets` (fond magenta) : pour la forêt, le désert et le volcan, `_obstacle1…` va sur les
-  cases bloquées et `_prop1…` au milieu de cases constructibles (l'objet disparaît quand on y bâtit). Pour le marais et la
+- `fortress_mark_*.png` (impacts de boulets, fissures) : dessinées par `tools/fortress_marks.py`, à plat sur les dalles, sans bloquer de case ;
+- objets des planches 8 × 5 `<thème>_objets` (fond magenta) : pour le désert et le volcan, `_obstacle1…` va sur les
+  cases bloquées et `_prop1…` au milieu de cases constructibles (l'objet disparaît quand on y bâtit). Pour la forêt, le marais et la
   forteresse, `_obj_<nom>.png` sert aux scènes composées à la main dans `GameMap.scenes()` : une case décorée y est bloquée,
   une case nue est constructible. Échelles par objet dans `NAMED_OBJECTS`, contrastes sol / route dans `TONES` ;
 - `<thème>_gate_entry/exit.png` : portail d'entrée et porte du royaume, import de `<thème>_portes` (fond magenta).

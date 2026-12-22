@@ -277,7 +277,7 @@ Planche de 8 colonnes × 5 lignes de petits décors de château assiégé, un se
 ```
 
 ## forest_objets
-Fichier : `assets/tiles/forest_prop1.png` — taille libre
+Fichier : `assets/tiles/forest_obj_tent.png` — taille libre
 
 ```
 Planche de 8 colonnes × 5 lignes de petits décors de forêt, un seul objet par case, tous à la même échelle, bien séparés les uns des autres, sans cadre ni grille visible. Ligne 1 : souche, tronc couché, arbre brisé, buisson fleuri, rocher moussu, tas de rondins, champignons bruns, fougère. Ligne 2 : feu de camp éteint, banc en rondin, tonneau, caisse, charrette, panneau, séchoir de chasse, tente de toile. Ligne 3 : clôture, pieux croisés, piège à mâchoires, cailloux et fronde, sacs de grain, cible, râtelier d'arcs, ronces. Ligne 4 : pierre gravée, statue brisée, arche en ruine, autel, lanterne, puits, totem hibou et ours, jarre fêlée. Ligne 5 : crâne de cerf, fagot, petit pont, souche creuse, amanites, herbes fleuries, brouette, ruche sur une branche. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.

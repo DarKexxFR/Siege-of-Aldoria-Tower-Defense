@@ -188,7 +188,7 @@ CATALOG["fortress_objets"] = ("tiles/fortress_obj_tent.png", (0, 0),
     "Ligne 5 : tente rayée, table à cartes, banc, seau, fût couché, grille d'égout, boulet à chaîne, caisse de munitions. ")
 
 
-CATALOG["forest_objets"] = ("tiles/forest_prop1.png", (0, 0),
+CATALOG["forest_objets"] = ("tiles/forest_obj_tent.png", (0, 0),
     "Planche de 8 colonnes × 5 lignes de petits décors de forêt, un seul objet par case, tous à la même échelle, "
     "bien séparés les uns des autres, sans cadre ni grille visible. "
     "Ligne 1 : souche, tronc couché, arbre brisé, buisson fleuri, rocher moussu, tas de rondins, champignons bruns, fougère. "
@@ -576,14 +576,17 @@ def _soften(img, dark=0.62, light=0.8):
 TONES = {
     "tiles_swamp": (0.95, (1.04, 1.05, 1.07), .72), "swamp_eau": (0.95, (1.04, 1.05, 1.07), .72),   # boue sombre et terne
     "swamp_road": (0.85, (1.34, 1.25, 1.10), .88),                                             # planches claires et chaudes
+    "volcano_road": (1.0, (1.15, 1.15, 1.15), 1.0),                                            # pavé détaché de la roche
     "fortress_road": (1.10, (1.27, 1.19, 1.03), .9),                                           # pavé clair et chaud
 }
 COURT_GAINS = (.76, .78, .83)      # dalles de la cour, plus sombres et plus froides que la route
 # Part de la case occupée par la route, bordures comprises
 ROAD_FILL = {"swamp": 0.80}
+# Routes pavées à bordure de pierre : embranchements joints le long d'un rang de pavés, avec une borne aux angles
+STONE_ROADS = {"volcano", "fortress"}
 
 
-def process_road(raw, band=None, fill=0.64):
+def process_road(raw, band=None, fill=0.64, stone=False):
     """3×2 tuiles de chemin → 6 cases de 96 px, recadrées au centre (le chemin y fait ~70 % de la case).
     Les tuiles droites sont recalées sur la largeur réelle de leur chemin pour se raccorder aux virages."""
     from PIL import Image
@@ -613,7 +616,7 @@ def process_road(raw, band=None, fill=0.64):
         if i >= 2:
             tile = _orient_corner(tile, {2: "NE", 3: "NW", 4: "SE", 5: "SW"}[i])
         out.paste(tile, (i * 96, 0))
-    return add_junctions(out)
+    return add_junctions(out, stone)
 
 
 def _band_classes(tile, axis):
@@ -638,7 +641,66 @@ def _band_classes(tile, axis):
     return cls
 
 
-def add_junctions(sheet):
+def _curbs(tile, axis):
+    """Les deux bordures de pierre d'une tuile droite, en (début, fin) : les rangs les plus clairs de chaque côté du pavé."""
+    import numpy as np
+    a = np.asarray(tile.convert("L")).astype(float)
+    prof = a.mean(axis=1 if axis == 0 else 0)
+    n = len(prof)
+    level = (np.median(prof[int(n * .35):int(n * .65)]) + max(prof[: n // 2].max(), prof[n // 2:].max())) / 2
+    out = []
+    for lo, hi in ((n // 12, n * 2 // 5), (n * 3 // 5, n - n // 12)):
+        rows = [i for i in range(lo, hi) if prof[i] > level]
+        out.append((min(rows), max(rows) + 1) if rows else None)
+    return out
+
+
+def _corner_stone(size, color):
+    """Borne d'angle : une pierre de bordure carrée, arête claire en haut à gauche et contour sombre."""
+    from PIL import Image, ImageDraw
+
+    def shade(k):
+        return tuple(min(255, int(v * k)) for v in color) + (255,)
+    img = Image.new("RGBA", size, shade(.42))
+    d = ImageDraw.Draw(img)
+    w, h = size
+    d.rectangle((1, 1, w - 2, h - 2), fill=shade(.80))
+    d.rectangle((1, 1, w - 3, h - 3), fill=shade(1.12))
+    d.rectangle((2, 2, w - 3, h - 3), fill=shade(1.0))
+    return img
+
+
+def _stone_junction(hor, ver, main, arms):
+    """Embranchement pavé, à bords francs. main : axe de la route ; arms : côtés ouverts (0 = gauche ou haut, 1 = droite ou bas).
+    Le pavé du bras s'arrête sur un joint entre deux rangs, sa bordure s'arrête à la borne d'angle."""
+    import numpy as np
+    from PIL import Image
+    if main == "h":     # même construction, axes échangés
+        t = _stone_junction(ver.swapaxes(0, 1), hor.swapaxes(0, 1), "v", arms)
+        return Image.fromarray(np.asarray(t).swapaxes(0, 1))
+    c = hor.shape[0]
+    (top, bottom), (left, right) = _curbs(Image.fromarray(hor), 0), _curbs(Image.fromarray(ver), 1)
+    t = ver.copy()
+    lines = hor[top[1] + 3:bottom[0] - 3, :, :3].astype(float).mean(axis=(0, 2))
+    shade = c // 24     # ombre portée le long des bordures
+    for side in arms:
+        edge = right[0] if side else left[1]
+        near = range(edge - c // 9, edge - 1) if side else range(edge + 2, edge + c // 9 + 1)
+        cut = min(near, key=lambda i: lines[i])
+        paving, curb = (slice(cut, c), slice(right[1], c)) if side else (slice(0, cut + 1), slice(0, left[0]))
+        t[top[1]:bottom[0], paving] = hor[top[1]:bottom[0], paving]
+        for rows in (slice(top[0] - shade, top[1]), slice(bottom[0], bottom[1] + shade)):
+            t[rows, curb] = hor[rows, curb]
+    img = Image.fromarray(t)
+    color = np.median(hor[top[0] + 1:top[1] - 1, :, :3].reshape(-1, 3), axis=0)
+    for side in arms:
+        u = right if side else left
+        for v in (top, bottom):
+            img.paste(_corner_stone((u[1] - u[0] + 2, v[1] - v[0] + 2), color), (u[0] - 1, v[0] - 1))
+    return img
+
+
+def add_junctions(sheet, stone=False):
     """Ajoute 5 tuiles composées à partir des deux droites : T (N-S-E, N-S-O, E-O-N, E-O-S) et croix.
     Le pavé du bras efface la bordure intérieure de la route principale ; les deux bordures se rejoignent aux angles."""
     import numpy as np
@@ -651,6 +713,10 @@ def add_junctions(sheet):
     ys, xs = np.mgrid[0:c, 0:c]
     out = Image.new("RGBA", (11 * c, c))
     out.paste(sheet, (0, 0))
+    if stone:
+        for k, (main, arms) in enumerate((("v", (1,)), ("v", (0,)), ("h", (0,)), ("h", (1,)), ("v", (0, 1)))):
+            out.paste(_stone_junction(hor, ver, main, arms), ((6 + k) * c, 0))
+        return out
     half = c // 2
     everywhere = np.ones((c, c), dtype=bool)
     for k, (main, arm) in enumerate((("v", xs >= half), ("v", xs < half), ("h", ys < half), ("h", ys >= half),
@@ -749,12 +815,7 @@ def _match_tone(img, ref, strength=0.7):
 # À revoir si la planche est refaite avec une autre disposition.
 # Planche d'objets <thème>_objets (8 × 5) : case (ligne, colonne) → usage dans le jeu, puis échelle.
 # obstacle : posé sur les cases bloquées ; float : posé sur l'eau ; prop : simple détail au sol
-OBJECTS = {"forest": {
-    "obstacle": (.42, [(0, 4), (3, 0), (0, 2), (3, 5), (0, 3), (3, 2), (1, 7), (0, 0), (3, 6), (3, 3), (4, 7), (3, 1)]),
-    "prop":     (.27, [(1, 0), (2, 5), (0, 6), (4, 2), (1, 5), (1, 2), (2, 4), (4, 4), (2, 0), (3, 4), (0, 1), (4, 5),
-                       (1, 1), (2, 6), (0, 7), (4, 6), (3, 7), (2, 1), (4, 1), (2, 3), (4, 0), (1, 3), (1, 6), (2, 2),
-                       (4, 3), (1, 4), (0, 5), (2, 7)]),
-}, "desert": {
+OBJECTS = {"desert": {
     "obstacle": (.42, [(0, 0), (1, 5), (0, 4), (1, 0), (0, 3), (2, 0), (1, 3), (0, 1), (1, 2), (4, 4), (0, 7), (1, 7),
                        (1, 4), (0, 5), (1, 1)]),
     "prop":     (.27, [(2, 2), (3, 7), (2, 1), (0, 2), (3, 2), (2, 3), (4, 1), (2, 6), (3, 3), (4, 5), (0, 6), (3, 4),
@@ -769,7 +830,13 @@ OBJECTS = {"forest": {
 # Thèmes composés à la main (scènes de GameMap) : nom → (case, échelle), 1.0 = taille d'une structure (0,42 de la planche)
 # Petits objets 0.55 à 0.70, structures 0.85 à 1.10
 BASE_SCALE = .42
-NAMED_OBJECTS = {"swamp": {
+NAMED_OBJECTS = {"forest": {
+    "tent": ((1, 7), 1.10), "campfire": ((1, 0), .68), "bench": ((1, 1), .68), "logs": ((0, 5), .72),
+    "sacks": ((2, 4), .62), "barrel": ((1, 2), .58), "target": ((2, 5), .70), "bow_rack": ((2, 6), .70),
+    "well": ((3, 5), .95), "cart": ((1, 4), .88), "arch": ((3, 2), 1.10), "standing_stone": ((3, 0), .90),
+    "rock": ((0, 4), .85), "bush": ((0, 3), .70), "fern": ((0, 7), .60), "stump": ((0, 0), .80), "trunk": ((0, 1), .90),
+    "beehive": ((4, 7), .95), "mushrooms": ((0, 6), .50), "toadstools": ((4, 4), .50),
+}, "swamp": {
     "dead_tree": ((0, 7), 1.10), "broken_trunk": ((0, 2), 1.05), "root_stump": ((0, 3), .90), "stump": ((0, 0), .85),
     "mossy_stump": ((0, 4), .85), "brambles": ((4, 3), .88), "rock": ((4, 1), .95), "logs": ((0, 5), .90),
     "hollow_log": ((0, 1), .88), "boat": ((3, 1), 1.10), "dock": ((3, 7), .95),
@@ -780,7 +847,7 @@ NAMED_OBJECTS = {"swamp": {
     "ruined_wall": ((0, 1), 1.05), "blocks": ((0, 6), .85), "rubble": ((0, 0), .85),
     "table": ((4, 1), .68), "bench": ((4, 2), .62), "bucket": ((4, 3), .55), "crate": ((1, 6), .62), "barrel": ((1, 5), .60),
     "balls": ((1, 0), .60), "sandbags": ((0, 5), .70), "ammo": ((4, 7), .62), "wheel": ((1, 2), .60),
-    "anvil": ((2, 7), .60), "rack": ((2, 0), .70), "shields": ((2, 2), .58),
+    "anvil": ((2, 7), .60), "rack": ((2, 0), .70), "shields": ((2, 2), .58), "torn_flag": ((3, 1), .70), "polearms": ((2, 3), .66), "debris": ((0, 0), .45),
 }}
 OBJECT_TONES = {"swamp": (1.0, (.90, .98, .96), .85)}         # bois moins rouges
 MUTED = {("swamp", "glow"): (1.1, (.72, .80, .80), .55)}     # lueur ternie, pour rester dans la palette du marais
@@ -1049,7 +1116,7 @@ def process(raw, name, clear_corner=True):
         raw = _tone(raw, *TONES[name])
     if name.endswith("_road"):
         theme = name[:-len("_road")]
-        process_road(raw, ROAD_BAND.get(theme), ROAD_FILL.get(theme, 0.64)).save(ASSETS / rel)
+        process_road(raw, ROAD_BAND.get(theme), ROAD_FILL.get(theme, 0.64), theme in STONE_ROADS).save(ASSETS / rel)
         return ASSETS / rel
     if name.endswith("_sol"):
         from PIL import Image

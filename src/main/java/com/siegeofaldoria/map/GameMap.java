@@ -208,9 +208,9 @@ public class GameMap {
 
         switch (lvl) {
             case 2 -> {
-                // Bosquets de 2-3 arbres ; un étang et des arbres dans chacun des deux U du chemin
-                stones = new int[][]{{1,3},{2,3},{1,2},{3,10},{4,10},{9,9},{10,9},{9,10},{15,5},{15,6},{16,8},
-                                     {18,1},{19,1},{1,12}};
+                // Bosquets, puits et ruine : voir scenes() ; un étang dans chaque U du chemin
+                stones = new int[][]{{1,2},{2,2},{1,3},{2,3},{9,9},{10,9},{9,10},{10,10},{3,10},{4,10},{3,11},{4,11},
+                                     {15,5},{15,6},{18,0},{19,0},{18,1},{19,1},{1,12},{2,12},{1,13},{2,13}};
                 waters = new int[][]{{0,9},{0,10},{1,9},{9,4},{10,4},{9,5},{10,5},{15,13},{16,13},
                                      {3,5},{4,5}};
             }
@@ -221,21 +221,22 @@ public class GameMap {
             case 4 -> {
                 // Une case décorée est une case bloquée : tout le reste est constructible
                 stones = new int[][]{{5,3},{6,3},{5,4},{13,3},{5,7},{6,7},{13,7},{14,7},{0,1},{1,1},{0,2},{1,2},
-                                     {18,6},{19,6},{18,12},{19,12},{18,13},{19,13}};
+                                     {18,6},{19,6},{18,0},{19,0},{18,1},{19,1},{18,11},{19,11},{18,12},{19,12},{18,13},{19,13}};
                 waters = rect(7, 3, 6, 5, rect(6, 4, 1, 3, rect(13, 4, 1, 3, rect(18, 3, 2, 2, new int[0][]))));
             }
             case 5 -> {
                 stones = new int[][]{{14,0},{15,0},{14,1},{15,1},{14,12},{15,12},{14,13},{15,13},{0,6},{1,6},{0,7},{1,7},
-                                     {0,8},{7,3},{8,3},{7,10},{8,10},{15,6},{15,8}};
+                                     {0,8},{4,3},{8,3},{9,3},{10,10},{11,10},{15,6},{15,8}};
                 waters = rect(16, 0, 2, Game.MAP_ROWS, new int[0][]); // la douve ; la route la franchit
             }
             case 6 -> {
-                stones = new int[][]{{1,7},{2,7},{5,1},{6,1},{10,6},{11,6},{15,4},{16,4},{1,9}};
+                stones = new int[][]{{1,3},{1,7},{2,7},{5,1},{6,1},{10,6},{11,6},{15,4},{16,4},{1,9}};
                 waters = new int[][]{{1,0},{1,1},{1,2},{5,8},{6,8},{10,3},{11,3},{15,7},{15,8},{18,11},{19,11}};
             }
             default -> { // level 1
-                // Arbres groupés en bosquets plutôt qu'isolés
-                stones = new int[][]{{1,5},{2,5},{1,4},{7,3},{8,3},{12,8},{13,8},{12,9},{17,5},{18,5},{18,6}};
+                // Bosquets, campement et champ de tir : voir scenes()
+                stones = new int[][]{{1,4},{0,5},{1,5},{2,5},{7,3},{8,3},{12,8},{13,8},{12,9},{13,9},{17,5},{18,5},{17,6},{18,6},
+                                     {10,12},{11,12},{2,12},{3,12},{2,13},{3,13}};
                 waters = new int[][]{{0,8},{0,9},{1,8},{1,9},{18,1},{19,1},{18,2},{6,11},{7,11},{6,12},{7,12}};
             }
         }
@@ -266,6 +267,42 @@ public class GameMap {
 
     private static List<Item> scenes(int lvl) {
         return switch (lvl) {
+            case 1 -> List.of(
+                // Bosquet de l'ouest
+                new Item("tree_dark", 1.45, 4.85), new Item("tree", 0.60, 5.45), new Item("tree_warm", 2.40, 5.50, true),
+                new Item("tree", 1.55, 5.90, true), new Item("fern", 2.55, 5.95),
+                // Bosquet de la première boucle
+                new Item("tree_dark", 7.95, 3.45), new Item("tree", 7.40, 3.90), new Item("tree_warm", 8.55, 3.95, true),
+                new Item("mushrooms", 7.98, 4.00),
+                // Campement
+                new Item("tent", 12.75, 8.95), new Item("logs", 13.65, 8.80), new Item("campfire", 13.35, 9.50),
+                new Item("bench", 12.55, 9.75), new Item("sacks", 13.75, 9.90),
+                // Bosquet de l'est
+                new Item("tree", 17.50, 5.75), new Item("tree_dark", 18.45, 5.85, true), new Item("beehive", 17.20, 6.60),
+                new Item("tree_warm", 18.00, 6.75), new Item("tree", 18.75, 6.95, true),
+                // Champ de tir
+                new Item("target", 10.45, 12.75), new Item("bow_rack", 11.30, 12.90),
+                // Bosquet du sud
+                new Item("tree_dark", 2.60, 12.80), new Item("tree", 3.50, 13.05, true), new Item("tree_warm", 2.35, 13.75),
+                new Item("stump", 3.35, 13.85));
+            case 2 -> List.of(
+                // Bosquet du nord-ouest
+                new Item("tree", 1.45, 2.80), new Item("tree_dark", 2.45, 2.95, true), new Item("tree_warm", 1.15, 3.65),
+                new Item("tree", 2.10, 3.85, true), new Item("bush", 2.75, 3.95),
+                // Bosquet du centre
+                new Item("tree_dark", 9.55, 9.75), new Item("tree", 10.50, 9.90, true), new Item("tree_warm", 10.05, 10.50),
+                new Item("trunk", 10.55, 10.95), new Item("toadstools", 9.35, 10.85),
+                // Halte du puits
+                new Item("well", 3.55, 10.90), new Item("cart", 4.45, 11.10), new Item("sacks", 3.40, 11.65),
+                new Item("barrel", 4.05, 11.75),
+                // Ruine
+                new Item("arch", 15.50, 6.10), new Item("standing_stone", 15.25, 6.80), new Item("fern", 15.80, 6.90),
+                // Bosquet du nord-est
+                new Item("tree_dark", 18.45, 0.95), new Item("tree", 19.40, 1.10, true), new Item("tree_warm", 18.90, 1.75),
+                new Item("bush", 18.30, 1.90),
+                // Bosquet du sud-ouest
+                new Item("tree", 1.50, 12.75), new Item("tree_dark", 2.40, 12.95, true), new Item("tree_warm", 1.80, 13.65),
+                new Item("rock", 2.65, 13.90));
             case 4 -> List.of(
                 // Bosquet de la rive nord-ouest
                 new Item("dead_tree", 5.55, 3.85), new Item("broken_trunk", 6.45, 3.75, true),
@@ -276,8 +313,12 @@ public class GameMap {
                 new Item("rock", 13.50, 3.80), new Item("reeds", 13.05, 3.98),
                 new Item("dock", 6.30, 7.70), new Item("lantern", 5.60, 7.75, true),
                 // Ossements
-                new Item("skull_pike", 19.35, 12.55), new Item("ribs", 18.50, 12.95), new Item("horned_skull", 19.30, 13.30),
+                new Item("dead_tree", 19.40, 11.85, true), new Item("broken_trunk", 18.55, 11.95), new Item("brambles", 19.05, 12.15),
+                new Item("skull_pike", 19.50, 12.75), new Item("ribs", 18.50, 12.95), new Item("horned_skull", 19.30, 13.30),
                 new Item("bones", 18.60, 13.60),
+                // Bois mort du coin nord-est
+                new Item("dead_tree", 18.55, 1.35), new Item("dead_tree", 19.45, 1.15, true), new Item("root_stump", 19.25, 1.85),
+                new Item("brambles", 18.45, 1.90),
                 // Coupe de bois
                 new Item("logs", 0.75, 1.85), new Item("stump", 1.60, 2.00), new Item("hollow_log", 0.90, 2.60),
                 new Item("glow", 1.65, 2.65),
@@ -296,13 +337,53 @@ public class GameMap {
                 new Item("ruined_wall", 0.95, 6.95), new Item("blocks", 1.50, 7.65), new Item("wheel", 0.70, 7.80),
                 new Item("rubble", 0.65, 8.55),
                 // Puits de la cour
-                new Item("well", 8.35, 3.85), new Item("bench", 7.50, 3.85), new Item("bucket", 7.90, 3.98),
+                new Item("well", 9.35, 3.85), new Item("bench", 8.50, 3.85), new Item("bucket", 8.90, 3.98),
+                // La brèche nord a cédé la première : gravats et étendard tombé dans sa boucle
+                new Item("torn_flag", 4.70, 3.70), new Item("rubble", 4.45, 3.95),
                 // Forge
-                new Item("rack", 8.40, 10.80), new Item("anvil", 7.50, 10.85), new Item("shields", 7.95, 10.98),
+                new Item("rack", 11.40, 10.80), new Item("anvil", 10.50, 10.85), new Item("shields", 10.95, 10.98),
                 // Les statues gardent la tête de pont
                 new Item("statue", 15.50, 6.85), new Item("statue", 15.50, 8.85, true));
+            case 6 -> List.of(
+                // Éboulis aux deux bouts de la crevasse
+                new Item("obstacle4", 1.40, 0.92), new Item("obstacle12", 1.25, 3.10), new Item("obstacle4", 1.80, 3.22, true));
             default -> List.of();
         };
+    }
+
+    /** Traces au sol, à plat sous la route et les tours : elles ne bloquent aucune case. */
+    private static List<Item> marks(int lvl) {
+        if (lvl != 5) return List.of();
+        return List.of(
+            // Autour de la brèche nord, la plus pilonnée
+            new Item("mark_impact1", 3.70, 2.10), new Item("mark_crack1", 2.30, 4.60), new Item("mark_impact2", 6.45, 4.55),
+            new Item("mark_impact3", 11.60, 4.50), new Item("mark_crack2", 5.60, 1.55), new Item("obj_debris", 1.90, 4.10),
+            new Item("obj_polearms", 6.30, 1.70),
+            // Quelques coups isolés au sud et sur l'avenue
+            new Item("mark_impact2", 6.60, 11.75, true), new Item("mark_crack1", 11.70, 9.05, true), new Item("mark_crack2", 14.90, 10.40),
+            new Item("obj_debris", 4.55, 10.70, true));
+    }
+
+    /** Niveaux dont tout le décor est composé à la main ; les autres gardent des objets répartis automatiquement. */
+    private static boolean composed(int lvl) { return lvl == 1 || lvl == 2 || lvl == 4 || lvl == 5; }
+
+    /** Image d'un objet de scène : <thème>_obj_<nom>, sinon <thème>_<nom> ; « tree… » est l'arbre du thème en trois teintes. */
+    private java.awt.image.BufferedImage sprite(String name) {
+        String theme = tileThemeFor(level);
+        if (name.startsWith("tree")) {
+            java.awt.image.BufferedImage d = optTile(theme + "_deco");
+            if (d == null) return null;
+            int size = name.equals("tree") ? 64 : name.equals("tree_dark") ? 70 : 58;
+            java.awt.image.BufferedImage out = new java.awt.image.BufferedImage(size, size, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = out.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.drawImage(name.equals("tree") ? d : name.equals("tree_dark") ? tint(d, 0.82, 0.88, 0.80) : tint(d, 1.08, 1.03, 0.88),
+                    0, 0, size, size, null);
+            g.dispose();
+            return out;
+        }
+        java.awt.image.BufferedImage d = optTile(theme + "_obj_" + name);
+        return d != null ? d : optTile(theme + "_" + name);
     }
 
     /** Dessine les scènes du niveau, les objets du fond d'abord : ceux de devant recouvrent un peu leurs voisins. */
@@ -311,7 +392,7 @@ public class GameMap {
         List<Item> sorted = new ArrayList<>(items);
         sorted.sort(java.util.Comparator.comparingDouble(Item::y));
         for (Item it : sorted) {
-            java.awt.image.BufferedImage d = optTile(tileThemeFor(level) + "_obj_" + it.name());
+            java.awt.image.BufferedImage d = sprite(it.name());
             if (d == null) continue;
             int w = d.getWidth(), h = d.getHeight(), x = (int) (it.x() * ts) - w / 2, y = (int) (it.y() * ts) - h;
             if (grid[(int) it.y()][(int) it.x()].getType() != TileType.WATER) {
@@ -474,6 +555,12 @@ public class GameMap {
         }
         for (Pool p : pools)
             if (slabs && p.elongated()) shadeUnderBridges(g2, p.box());
+        for (Item m : marks(level)) {
+            java.awt.image.BufferedImage d = sprite(m.name());
+            if (d == null) continue;
+            int w = d.getWidth(), x = (int) (m.x() * Game.TILE_SIZE) - w / 2, y = (int) (m.y() * Game.TILE_SIZE) - d.getHeight();
+            g2.drawImage(d, m.mirror() ? x + w : x, y, m.mirror() ? -w : w, d.getHeight(), null);
+        }
         if (gvar == null || slabs) {
             List<java.awt.image.BufferedImage> decals = loadVariants(level, "decal", 1);
             // Sans planche d'objets, ceux du sol sont posés deux fois
@@ -1067,10 +1154,7 @@ public class GameMap {
         g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         if (tiles != null) renderTextured(g2, img, tiles);
 
-        List<Item> scenes = tiles != null ? scenes(level) : List.of();
-        drawScenes(g2, scenes);
-
-        for (int r = 0; r < Game.MAP_ROWS && scenes.isEmpty(); r++) {
+        for (int r = 0; r < Game.MAP_ROWS; r++) {
             for (int c = 0; c < Game.MAP_COLS; c++) {
                 int px = c * ts, py = r * ts;
                 Tile tile = grid[r][c];
@@ -1078,8 +1162,9 @@ public class GameMap {
                 Color ground = checker ? th.ground1() : th.ground2();
 
                 if (tiles != null) {
+                    if (composed(level) && tile.getType() == TileType.STONE) continue;
                     if (tile.getType() == TileType.GRASS) {
-                        if (!litter.isEmpty() && rnd.nextInt(100) < (props.isEmpty() ? 13 : 6) && props.stream().noneMatch(p -> p.col() == px / ts && p.row() == py / ts)
+                        if (!litter.isEmpty() && rnd.nextInt(100) < (props.isEmpty() && !composed(level) ? 13 : 5) && props.stream().noneMatch(p -> p.col() == px / ts && p.row() == py / ts)
                                 && !(spritePools && nearWater(c, r))
                                 && !nearGate(gates, px + ts / 2, py + ts / 2)) {
                             java.awt.image.BufferedImage d = litter.get(rnd.nextInt(litter.size()));
@@ -1088,8 +1173,8 @@ public class GameMap {
                             if (rnd.nextBoolean()) g2.drawImage(d, px + dx, py + dy, null);
                             else g2.drawImage(d, px + dx + d.getWidth(), py + dy, -d.getWidth(), d.getHeight(), null);
                         }
-                    } else if (tile.getType() == TileType.STONE && !obstacles.isEmpty()
-                            && (level == 6 || (r + c) % 2 == 0)) { // forêt et désert : en alternance avec les arbres et cactus
+                    } else if (tile.getType() == TileType.STONE && !(level == 6 && c == 1 && r == 3) && !obstacles.isEmpty()
+                            && (level == 6 || (r + c) % 2 == 0)) { // désert : en alternance avec les cactus
                         java.awt.image.BufferedImage d = obstacles.get(nextObstacle++ % obstacles.size());
                         g2.setColor(new Color(0, 0, 0, 55));
                         g2.fillOval(px + ts / 2 - d.getWidth() * 2 / 5, py + ts - 13, d.getWidth() * 4 / 5, 11);
@@ -1172,6 +1257,8 @@ public class GameMap {
                 }
             }
         }
+
+        if (tiles != null) drawScenes(g2, scenes(level));
 
         // Entrée / sortie du chemin
         gateLabels.clear();
