@@ -38,7 +38,7 @@ public class WaveManager {
 
     // Per-level base boost and per-wave step; index = level - 1
     private static final double[] BASE_BOOST  = {1.0, 1.1, 1.25, 1.40, 1.65, 2.10};
-    private static final double[] BOOST_STEP  = {0.18, 0.19, 0.21, 0.18, 0.30, 0.30};
+    private static final double[] BOOST_STEP  = {0.18, 0.19, 0.22, 0.18, 0.30, 0.30};
     private static final double[] INTERVAL_DEC = {0.03, 0.03, 0.035, 0.04, 0.04, 0.045};
 
     public WaveManager(Game game) {

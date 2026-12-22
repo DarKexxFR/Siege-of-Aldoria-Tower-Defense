@@ -108,12 +108,14 @@ public class AlliedUnit {
                 g2.setColor(new Color(255, 160, 30, 60));
                 g2.fillOval(cx - 16, cy - 14, 32, 30);
             }
-            g2.setColor(new Color(0, 0, 0, 55));
-            g2.fillOval(cx - 9, cy + spriteH / 2 - 6, 18, 6);
+            java.awt.Rectangle b = com.siegeofaldoria.util.Relief.bounds(anims[0].getCurrentFrame());
+            com.siegeofaldoria.util.Relief.shadow(g2, cx, cy - spriteH / 2 + b.y + b.height - 2, Math.max(14, b.width * 4 / 5));
             int lunge = swing > 0 ? (facing == 2 ? -2 : facing == 3 ? 2 : 0) : 0;
             Object prev = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
             g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-            g2.drawImage(f, cx - spriteW / 2 + lunge, cy - spriteH / 2, spriteW, spriteH, null);
+            if (f.getWidth() == spriteW && f.getHeight() == spriteH)
+                g2.drawImage(com.siegeofaldoria.util.Relief.outlined(f), cx - spriteW / 2 + lunge - 1, cy - spriteH / 2 - 1, null);
+            else g2.drawImage(f, cx - spriteW / 2 + lunge, cy - spriteH / 2, spriteW, spriteH, null);
             if (prev != null) g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, prev);
             drawHpBar(g2, cx, cy - spriteH / 2 - 4);
             return;

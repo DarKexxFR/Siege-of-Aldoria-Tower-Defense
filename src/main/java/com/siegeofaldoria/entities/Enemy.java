@@ -3,6 +3,7 @@ package com.siegeofaldoria.entities;
 import com.siegeofaldoria.Game;
 import com.siegeofaldoria.util.Animation;
 
+import com.siegeofaldoria.util.Relief;
 import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
@@ -48,6 +49,7 @@ public abstract class Enemy {
     protected BufferedImage sprite  = null;
     protected int           spriteW = 0;
     protected int           spriteH = 0;
+    private Rectangle       stance;
 
     // ── Animations directionnelles (prioritaires sur sprite statique) ──────
     // Index = Direction.ordinal() : 0=DOWN 1=UP 2=LEFT 3=RIGHT
@@ -148,15 +150,16 @@ public abstract class Enemy {
         int px = (int) x - spriteW / 2;
         int py = (int) y - spriteH / 2;
 
-        // Ombre portée
-        g2.setColor(new Color(0, 0, 0, 55));
-        g2.fillOval(px + 4, py + spriteH - 6, spriteW - 8, 8);
+        // Ombre portée : mesurée une seule fois, elle ne tremble pas pendant la marche
+        if (stance == null) stance = Relief.bounds(sprite);
+        Relief.shadow(g2, (int) x, py + stance.y + stance.height - 2, Math.max(14, stance.width * 4 / 5));
 
         // Sprite pixel-perfect
         Object prev = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
         g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                             RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        g2.drawImage(sprite, px, py, spriteW, spriteH, null);
+        if (sprite.getWidth() == spriteW && sprite.getHeight() == spriteH) g2.drawImage(Relief.outlined(sprite), px - 1, py - 1, null);
+        else g2.drawImage(sprite, px, py, spriteW, spriteH, null);
         if (prev != null)
             g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, prev);
 

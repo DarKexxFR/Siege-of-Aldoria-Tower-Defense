@@ -196,7 +196,7 @@ CATALOG["forest_objets"] = ("tiles/forest_obj_tent.png", (0, 0),
     "Ligne 3 : clôture, pieux croisés, piège à mâchoires, cailloux et fronde, sacs de grain, cible, râtelier d'arcs, ronces. "
     "Ligne 4 : pierre gravée, statue brisée, arche en ruine, autel, lanterne, puits, totem hibou et ours, jarre fêlée. "
     "Ligne 5 : crâne de cerf, fagot, petit pont, souche creuse, amanites, herbes fleuries, brouette, ruche sur une branche. ")
-CATALOG["desert_objets"] = ("tiles/desert_prop1.png", (0, 0),
+CATALOG["desert_objets"] = ("tiles/desert_obj_tent.png", (0, 0),
     "Planche de 8 colonnes × 5 lignes de petits décors de désert, un seul objet par case, tous à la même échelle, "
     "bien séparés les uns des autres, sans cadre ni grille visible. "
     "Ligne 1 : cactus, cactus boule, buisson sec, palmier, rocher rouge, cairn, dune avec un os, arbre mort. "
@@ -672,7 +672,7 @@ def _corner_stone(size, color):
 
 def _stone_junction(hor, ver, main, arms):
     """Embranchement pavé, à bords francs. main : axe de la route ; arms : côtés ouverts (0 = gauche ou haut, 1 = droite ou bas).
-    Le pavé du bras s'arrête sur un joint entre deux rangs, sa bordure s'arrête à la borne d'angle."""
+    Les rangs de pavés des deux routes s'emboîtent joint contre joint ; la bordure du bras s'arrête à la borne d'angle."""
     import numpy as np
     from PIL import Image
     if main == "h":     # même construction, axes échangés
@@ -681,16 +681,37 @@ def _stone_junction(hor, ver, main, arms):
     c = hor.shape[0]
     (top, bottom), (left, right) = _curbs(Image.fromarray(hor), 0), _curbs(Image.fromarray(ver), 1)
     t = ver.copy()
-    lines = hor[top[1] + 3:bottom[0] - 3, :, :3].astype(float).mean(axis=(0, 2))
     shade = c // 24     # ombre portée le long des bordures
+    inner = slice(top[1] + 2, bottom[0] - 2)
+    # Même teinte de pavé dans les deux sens
+    def tint(a):
+        return np.median(a[..., :3].reshape(-1, 3).astype(float), axis=0)
+    arm = hor.astype(float)
+    arm[top[1]:bottom[0], :, :3] *= tint(ver[:, left[1] + 2:right[0] - 2]) / tint(hor[inner])
+    arm = np.clip(arm, 0, 255).astype(np.uint8)
+    # Rangs de pavés de la route, séparés par leurs joints sombres
+    grey = ver[..., :3].astype(float).mean(2)
+    rows_l = grey[:, left[1] + 3:right[0] - 3].mean(1)
+    joints = [y for y in range(top[1] + 1, bottom[0] - 1) if rows_l[y] == rows_l[max(0, y - 2):y + 3].min() and rows_l[y] < np.median(rows_l)]
+    courses = list(zip([top[1]] + joints, joints + [bottom[0]]))
     for side in arms:
-        edge = right[0] if side else left[1]
-        near = range(edge - c // 9, edge - 1) if side else range(edge + 2, edge + c // 9 + 1)
-        cut = min(near, key=lambda i: lines[i])
-        paving, curb = (slice(cut, c), slice(right[1], c)) if side else (slice(0, cut + 1), slice(0, left[0]))
-        t[top[1]:bottom[0], paving] = hor[top[1]:bottom[0], paving]
+        edge = right[0] - 1 if side else left[1]
+        for n, (y0, y1) in enumerate(courses):
+            # Le rang s'arrête sur un joint entre deux pavés ; un rang sur deux entre un peu plus loin dans la route
+            depth = c // 7 if n % 2 else c // 14
+            near = range(edge - depth, edge - 1) if side else range(edge + 2, edge + depth + 1)
+            col = grey[y0 + 1:y1, :].mean(0) if y1 - y0 > 1 else grey[y0]
+            cut = min(near, key=lambda x: col[x])
+            line = slice(cut + 1, c) if side else slice(0, cut)
+            t[y0:y1, line] = arm[y0:y1, line]
+            t[y0:y1, cut, :3] = np.minimum(t[y0:y1, cut, :3], (tint(ver[:, left[1] + 2:right[0] - 2]) * .55).astype(np.uint8))
+        curb = slice(right[1], c) if side else slice(0, left[0])
         for rows in (slice(top[0] - shade, top[1]), slice(bottom[0], bottom[1] + shade)):
             t[rows, curb] = hor[rows, curb]
+        # L'ombre de la bordure du bras s'arrête à la borne d'angle
+        road = slice(edge - c // 7, edge + 1) if side else slice(edge, edge + c // 7 + 1)
+        for y in (top[1], top[1] + 1):
+            t[y, road] = ver[y, road]
     img = Image.fromarray(t)
     color = np.median(hor[top[0] + 1:top[1] - 1, :, :3].reshape(-1, 3), axis=0)
     for side in arms:
@@ -815,13 +836,7 @@ def _match_tone(img, ref, strength=0.7):
 # À revoir si la planche est refaite avec une autre disposition.
 # Planche d'objets <thème>_objets (8 × 5) : case (ligne, colonne) → usage dans le jeu, puis échelle.
 # obstacle : posé sur les cases bloquées ; float : posé sur l'eau ; prop : simple détail au sol
-OBJECTS = {"desert": {
-    "obstacle": (.42, [(0, 0), (1, 5), (0, 4), (1, 0), (0, 3), (2, 0), (1, 3), (0, 1), (1, 2), (4, 4), (0, 7), (1, 7),
-                       (1, 4), (0, 5), (1, 1)]),
-    "prop":     (.27, [(2, 2), (3, 7), (2, 1), (0, 2), (3, 2), (2, 3), (4, 1), (2, 6), (3, 3), (4, 5), (0, 6), (3, 4),
-                       (1, 6), (2, 4), (4, 7), (3, 0), (3, 5), (4, 0), (2, 5), (3, 1), (4, 6), (3, 6), (4, 2), (2, 7),
-                       (4, 3)]),
-}, "volcano": {
+OBJECTS = {"volcano": {
     "obstacle": (.42, [(0, 5), (0, 2), (2, 1), (0, 3), (3, 4), (0, 6), (2, 2), (0, 1), (3, 3), (3, 7), (0, 0), (0, 4)]),
     "prop":     (.27, [(3, 0), (1, 1), (2, 4), (1, 0), (4, 4), (0, 7), (1, 2), (3, 5), (2, 7), (1, 4), (3, 2), (4, 2),
                        (2, 0), (1, 5), (4, 6), (2, 5), (1, 3), (3, 1), (4, 3), (2, 6), (4, 0), (1, 6), (4, 7), (2, 3),
@@ -830,7 +845,14 @@ OBJECTS = {"desert": {
 # Thèmes composés à la main (scènes de GameMap) : nom → (case, échelle), 1.0 = taille d'une structure (0,42 de la planche)
 # Petits objets 0.55 à 0.70, structures 0.85 à 1.10
 BASE_SCALE = .42
-NAMED_OBJECTS = {"forest": {
+NAMED_OBJECTS = {"desert": {
+    "tent": ((2, 0), 1.15), "campfire": ((2, 6), .68), "rug": ((2, 1), .85), "amphora": ((2, 2), .68), "dates": ((2, 3), .66),
+    "crate": ((2, 4), .62), "jar": ((4, 6), .55), "palm": ((0, 3), 1.05),
+    "anubis": ((1, 5), 1.05), "obelisk": ((1, 3), 1.15), "column": ((1, 0), .90), "arch": ((1, 2), 1.10),
+    "ruins": ((1, 7), .95), "broken_vase": ((1, 6), .58),
+    "cactus": ((0, 0), 1.05), "barrel_cactus": ((0, 1), .68), "tumbleweed": ((0, 2), .60), "mesa": ((0, 4), 1.05), "cairn": ((0, 5), .80),
+    "dead_tree": ((0, 7), 1.05), "horned_skull": ((3, 7), .72), "ribs": ((4, 1), .85), "bones": ((4, 2), .55), "buried": ((4, 7), .75),
+}, "forest": {
     "tent": ((1, 7), 1.10), "campfire": ((1, 0), .68), "bench": ((1, 1), .68), "logs": ((0, 5), .72),
     "sacks": ((2, 4), .62), "barrel": ((1, 2), .58), "target": ((2, 5), .70), "bow_rack": ((2, 6), .70),
     "well": ((3, 5), .95), "cart": ((1, 4), .88), "arch": ((3, 2), 1.10), "standing_stone": ((3, 0), .90),
@@ -877,6 +899,18 @@ def unmix_magenta(img, sand=False):
     return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), alpha * 255]).astype("uint8"), "RGBA")
 
 
+def _warm_sand(img):
+    """Ramène à l'ocre les grains de sable restés roses au bord des socles ; les os, presque blancs, ne changent pas."""
+    import numpy as np
+    from PIL import Image
+    a = np.asarray(img).astype(float)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    pink = (r > 150) & (g < r * .88) & (b > g * .76)
+    a[..., 1] = np.where(pink, np.maximum(g, r * .76), g)
+    a[..., 2] = np.where(pink, a[..., 1] * .70, b)
+    return Image.fromarray(a.astype(np.uint8))
+
+
 def process_objects(raw, theme):
     """Planche 8 × 5 d'objets sur magenta → {nom du fichier après <thème>_ : sprite détouré, à l'échelle du jeu}."""
     from PIL import Image
@@ -891,6 +925,8 @@ def process_objects(raw, theme):
     for name, (row, col), scale, tone in wanted:
         c = raw.crop((round(col * w), round(row * h), round((col + 1) * w), round((row + 1) * h)))
         c = unmix_magenta(c, theme == "desert")
+        if theme == "desert":
+            c = _warm_sand(c)
         if tone:
             c = _tone(c, *tone)
         c = c.crop(c.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox())

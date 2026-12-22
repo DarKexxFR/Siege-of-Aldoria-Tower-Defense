@@ -185,15 +185,15 @@ Les cartes (forêt : niveaux 1-2, désert : 3, marais `swamp` : 4, forteresse `f
 - `<thème>_marsh.png` (marais) : grand marécage tiré de la mare de `<thème>_eau` ; dans la forteresse, `_pool2` est le tronçon
   de la douve, répété sur toute la hauteur de la carte et franchi par la route ;
 - `fortress_mark_*.png` (impacts de boulets, fissures) : dessinées par `tools/fortress_marks.py`, à plat sur les dalles, sans bloquer de case ;
-- objets des planches 8 × 5 `<thème>_objets` (fond magenta) : pour le désert et le volcan, `_obstacle1…` va sur les
-  cases bloquées et `_prop1…` au milieu de cases constructibles (l'objet disparaît quand on y bâtit). Pour la forêt, le marais et la
-  forteresse, `_obj_<nom>.png` sert aux scènes composées à la main dans `GameMap.scenes()` : une case décorée y est bloquée,
+- objets des planches 8 × 5 `<thème>_objets` (fond magenta) : pour le volcan, `_obstacle1…` va sur les
+  cases bloquées et `_prop1…` au milieu de cases constructibles (l'objet disparaît quand on y bâtit). Pour les autres biomes, `_obj_<nom>.png` sert aux scènes composées à la main dans `GameMap.scenes()` : une case décorée y est bloquée,
   une case nue est constructible. Échelles par objet dans `NAMED_OBJECTS`, contrastes sol / route dans `TONES` ;
 - `<thème>_gate_entry/exit.png` : portail d'entrée et porte du royaume, import de `<thème>_portes` (fond magenta).
   Images conservées mais plus affichées : seules les plaques « Entrée » / « Sortie » marquent les bords de la route.
 Le script recadre les tuiles, recale la largeur du chemin, nettoie les bords des droites (touffes en dents de scie)
 et retourne un virage mal orienté par Gemini.
 Les tuiles en T et la croix sont composées à partir des deux droites : le pavé du bras efface la bordure qu'il traverse.
+Tours et unités reçoivent une ombre portée au sol et un mince contour sombre (`util/Relief.java`), ajoutés par le jeu : inutile de les peindre.
 Ordre de dessin : sol, bassins, détails au sol, route, puis arbres et objets. Un bassin trop large est réduit pour ne jamais toucher la route.
 
 ## 🔧 Prérequis

@@ -2,6 +2,7 @@ package com.siegeofaldoria.entities;
 
 import com.siegeofaldoria.Game;
 import com.siegeofaldoria.entities.Projectile.ProjectileType;
+import com.siegeofaldoria.util.Relief;
 
 import java.awt.*;
 import java.awt.image.BufferedImage;
@@ -167,12 +168,10 @@ public abstract class Tower {
         int dw = dh * img.getWidth() / img.getHeight();
         int dx = px + (ts - dw) / 2;
         int dy = py + ts - 1 - dh + (recoil > 0 ? 1 : 0);
-        g2.setColor(new Color(0, 0, 0, 60));
-        g2.fillOval(px + 5, py + ts - 12, ts - 10, 10);
-        Object prev = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
-        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        g2.drawImage(img, dx, dy, dw, dh, null);
-        if (prev != null) g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, prev);
+        BufferedImage body = Relief.scaled(img, dw, dh);
+        Rectangle b = Relief.bounds(body);
+        Relief.shadow(g2, dx + b.x + b.width / 2, py + ts - 1 - dh + b.y + b.height - 2, b.width);
+        g2.drawImage(Relief.outlined(body), dx - 1, dy - 1, null);
         return true;
     }
 

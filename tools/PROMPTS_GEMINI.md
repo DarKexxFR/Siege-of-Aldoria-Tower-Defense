@@ -284,7 +284,7 @@ Planche de 8 colonnes × 5 lignes de petits décors de forêt, un seul objet par
 ```
 
 ## desert_objets
-Fichier : `assets/tiles/desert_prop1.png` — taille libre
+Fichier : `assets/tiles/desert_obj_tent.png` — taille libre
 
 ```
 Planche de 8 colonnes × 5 lignes de petits décors de désert, un seul objet par case, tous à la même échelle, bien séparés les uns des autres, sans cadre ni grille visible. Ligne 1 : cactus, cactus boule, buisson sec, palmier, rocher rouge, cairn, dune avec un os, arbre mort. Ligne 2 : colonne brisée, bloc sculpté, arche, obélisque, sarcophage, statue de chacal, jarre cassée, ruines. Ligne 3 : tente rayée, tapis et ballots, amphore, panier de dattes, caisse, tonneau, feu de camp éteint, clôture. Ligne 4 : sacs de sable, pieux croisés, cible, râtelier d'armes, boucliers, lance plantée, tas de pierres, crâne à cornes. Ligne 5 : crâne, cage thoracique, os croisés, mâchoire, puits couvert, panneau, jarre, ossements enfouis. Image au format paysage. Pixel art 2D, style jeu tower defense médiéval-fantastique, vue de trois-quarts, posée au sol légèrement inclinée (3/4), contours sombres nets, palette limitée et saturée, éclairage venant du haut à gauche. FOND UNI MAGENTA PUR (#FF00FF) partout derrière les personnages, sans dégradé, sans ombre portée sur le fond, sans texte, sans cadre, sans quadrillage visible.

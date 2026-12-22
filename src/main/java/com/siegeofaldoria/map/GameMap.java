@@ -215,7 +215,9 @@ public class GameMap {
                                      {3,5},{4,5}};
             }
             case 3 -> {
-                stones = new int[][]{{1,7},{2,7},{5,5},{6,8},{8,6},{13,5},{14,8},{18,5},{19,7}};
+                // Campement, ruines, ossuaire et rocailles : voir scenes()
+                stones = new int[][]{{5,7},{6,7},{7,7},{5,8},{6,8},{7,8},{13,5},{14,5},{15,5},{13,6},{14,6},{15,6},
+                                     {18,6},{19,6},{18,7},{19,7},{0,7},{1,7},{0,8},{1,8},{13,1},{14,1}};
                 waters = new int[][]{{0,2},{0,3},{1,2},{1,3},{17,12},{18,12},{19,12},{5,11},{6,11}};
             }
             case 4 -> {
@@ -303,6 +305,21 @@ public class GameMap {
                 // Bosquet du sud-ouest
                 new Item("tree", 1.50, 12.75), new Item("tree_dark", 2.40, 12.95, true), new Item("tree_warm", 1.80, 13.65),
                 new Item("rock", 2.65, 13.90));
+            case 3 -> List.of(
+                // Campement nomade, au bord de l'oasis
+                new Item("palm", 5.35, 7.75), new Item("tent", 6.45, 7.90), new Item("rug", 7.50, 7.90),
+                new Item("amphora", 5.40, 8.55), new Item("campfire", 6.45, 8.65), new Item("dates", 7.30, 8.60),
+                new Item("jar", 5.75, 8.85), new Item("crate", 7.65, 8.90),
+                // Ruines ensablées
+                new Item("arch", 13.70, 5.75), new Item("obelisk", 14.90, 5.90), new Item("column", 15.50, 6.45),
+                new Item("ruins", 13.45, 6.65), new Item("broken_vase", 14.05, 6.85), new Item("anubis", 14.75, 6.97),
+                // Ossuaire
+                new Item("dead_tree", 18.55, 6.80), new Item("horned_skull", 19.40, 6.95), new Item("ribs", 18.75, 7.70),
+                new Item("bones", 19.50, 7.75), new Item("buried", 19.30, 7.98),
+                // Rocailles et cactus
+                new Item("mesa", 0.65, 7.85), new Item("cactus", 1.55, 7.90), new Item("barrel_cactus", 0.50, 8.70),
+                new Item("cairn", 1.35, 8.75), new Item("tumbleweed", 1.80, 8.95),
+                new Item("cactus", 13.45, 1.75), new Item("barrel_cactus", 14.20, 1.70), new Item("tumbleweed", 14.70, 1.85));
             case 4 -> List.of(
                 // Bosquet de la rive nord-ouest
                 new Item("dead_tree", 5.55, 3.85), new Item("broken_trunk", 6.45, 3.75, true),
@@ -365,7 +382,7 @@ public class GameMap {
     }
 
     /** Niveaux dont tout le décor est composé à la main ; les autres gardent des objets répartis automatiquement. */
-    private static boolean composed(int lvl) { return lvl == 1 || lvl == 2 || lvl == 4 || lvl == 5; }
+    private static boolean composed(int lvl) { return lvl <= 5; }
 
     /** Image d'un objet de scène : <thème>_obj_<nom>, sinon <thème>_<nom> ; « tree… » est l'arbre du thème en trois teintes. */
     private java.awt.image.BufferedImage sprite(String name) {

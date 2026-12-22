@@ -104,12 +104,13 @@ public class Dragon extends Enemy {
         int px = (int) x - spriteW / 2;
         int py = (int) y - spriteH / 2 - 8 + bob;
 
-        g2.setColor(new Color(0, 0, 0, 55));
-        g2.fillOval((int) x - spriteW / 3, (int) y + spriteH / 2 - 8, spriteW * 2 / 3, 9);
+        com.siegeofaldoria.util.Relief.shadow(g2, (int) x, (int) y + spriteH / 2 - 4, spriteW / 2);
 
         Object prev = g2.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
         g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        g2.drawImage(frame, px, py, spriteW, spriteH, null);
+        if (frame.getWidth() == spriteW && frame.getHeight() == spriteH)
+            g2.drawImage(com.siegeofaldoria.util.Relief.outlined(frame), px - 1, py - 1, null);
+        else g2.drawImage(frame, px, py, spriteW, spriteH, null);
         if (prev != null) g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, prev);
 
         if (hitFlash > 0) {
